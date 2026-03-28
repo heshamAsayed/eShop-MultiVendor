@@ -4,7 +4,7 @@ using SwiftCart.Application.Services.Interfaces;
 
 namespace SwiftCart.Application.DependencyInjection
 {
-    public static class ServiceConainer
+    public static class ServiceContainer
     {
         public static IServiceCollection AddApplicationLayerSerivces(this IServiceCollection services)
         {

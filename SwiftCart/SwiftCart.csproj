@@ -12,6 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="AutoMapper" Version="16.1.1" />
     <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="9.0.14" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="9.0.14" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="9.0.14" />
@@ -20,8 +21,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Swiftcart.Core\SwiftCart.Core.csproj" />
     <ProjectReference Include="..\SwiftCart.Application\SwiftCart.Application.csproj" />
+    <ProjectReference Include="..\Swiftcart.Infrastructure\SwiftCart.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

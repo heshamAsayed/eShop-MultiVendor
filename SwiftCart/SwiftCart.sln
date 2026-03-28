@@ -8,7 +8,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SwiftCart.Core", "..\Swiftc
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SwiftCart.Application", "..\SwiftCart.Application\SwiftCart.Application.csproj", "{42F4C347-ABDD-E882-1A59-90626B20AA56}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Swiftcart.Infrastructure", "..\Swiftcart.Infrastructure\Swiftcart.Infrastructure.csproj", "{92EF4E46-0DC1-D0DF-E9D0-7914008D9F42}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SwiftCart.Infrastructure", "..\Swiftcart.Infrastructure\SwiftCart.Infrastructure.csproj", "{92EF4E46-0DC1-D0DF-E9D0-7914008D9F42}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
