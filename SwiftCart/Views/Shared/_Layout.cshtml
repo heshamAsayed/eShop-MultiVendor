@@ -1,0 +1,251 @@
+﻿<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="ShopHub - Your one-stop online shopping destination for electronics, fashion, home goods, and more.">
+    <title>ShopHub - Multi-Vendor eCommerce Marketplace</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Cairo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="~/css/style.css">
+    <link rel="stylesheet" href="~/css/header.css">
+    <link rel="stylesheet" href="~/css/footer.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <!-- Top Bar -->
+        <div class="header-top">
+            <div class="container">
+                <div class="header-top-content">
+                    <div class="header-top-left">
+                        <!-- Track Order & Sell on ShopHub Buttons -->
+                        <div class="header-top-actions">
+                            <a href="account.html#orders" class="header-top-action-btn">
+                                <i class="fas fa-truck"></i>
+                                <span>Track Order</span>
+                            </a>
+                            <a href="#" class="header-top-action-btn">
+                                <i class="fas fa-store"></i>
+                                <span>Sell on ShopHub</span>
+                            </a>
+                        </div>
+                    </div>
+                    <div class="header-top-right">
+                        <!-- Language Selector -->
+                        <div class="selector-dropdown">
+                            <button class="selector-btn">
+                                <span>🌐 English</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="selector-menu">
+                                <div class="selector-item active" onclick="setLanguage('en')">
+                                    <span>🇺🇸 English</span>
+                                </div>
+                                <div class="selector-item" onclick="setLanguage('ar')">
+                                    <span>🇸🇦 العربية</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Country Selector -->
+                        <div class="selector-dropdown">
+                            <button class="selector-btn">
+                                <span>🇸🇦 Saudi Arabia</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="selector-menu">
+                                <div class="selector-item active">
+                                    <span>🇸🇦 Saudi Arabia (SAR)</span>
+                                </div>
+                                <div class="selector-item">
+                                    <span>🇦🇪 UAE (AED)</span>
+                                </div>
+                                <div class="selector-item">
+                                    <span>🇪🇬 Egypt (EGP)</span>
+                                </div>
+                                <div class="selector-item">
+                                    <span>🇰🇼 Kuwait (KWD)</span>
+                                </div>
+                                <div class="selector-item">
+                                    <span>🇶🇦 Qatar (QAR)</span>
+                                </div>
+                                <div class="selector-item">
+                                    <span>🇺🇸 United States (USD)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+
+    <!-- Main Content -->
+    <main>
+        @RenderBody()
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <!-- Footer Top -->
+        <div class="footer-top">
+            <div class="container">
+                <div class="footer-top-content">
+                    <div class="footer-newsletter-text">
+                        <h3 class="footer-newsletter-title">Get Special Offers & Savings</h3>
+                        <p class="footer-newsletter-desc">Subscribe to our newsletter and never miss our best deals</p>
+                    </div>
+                    <form class="footer-newsletter-form">
+                        <input type="email" class="footer-newsletter-input" placeholder="Enter your email" required>
+                        <button type="submit" class="footer-newsletter-btn">Subscribe</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Main -->
+        <div class="footer-main">
+            <div class="container">
+                <div class="footer-main-content">
+                    <!-- About -->
+                    <div class="footer-about">
+                        <div class="footer-logo">
+                            <span class="footer-logo-text">Shop<span>Hub</span></span>
+                        </div>
+                        <p class="footer-desc">
+                            ShopHub is your one-stop online shopping destination for electronics, fashion, home goods, and more. We connect millions of buyers with trusted sellers worldwide.
+                        </p>
+                        <div class="footer-social">
+                            <a href="#" class="footer-social-link"><i class="fab fa-facebook-f"></i></a>
+                            <a href="#" class="footer-social-link"><i class="fab fa-twitter"></i></a>
+                            <a href="#" class="footer-social-link"><i class="fab fa-instagram"></i></a>
+                            <a href="#" class="footer-social-link"><i class="fab fa-youtube"></i></a>
+                        </div>
+                    </div>
+
+                    <!-- Quick Links -->
+                    <div class="footer-links">
+                        <h4 class="footer-title">Quick Links</h4>
+                        <ul class="footer-links-list">
+                            <li><a href="about.html" class="footer-link"><i class="fas fa-chevron-right"></i> About Us</a></li>
+                            <li><a href="contact.html" class="footer-link"><i class="fas fa-chevron-right"></i> Contact Us</a></li>
+                            <li><a href="products.html" class="footer-link"><i class="fas fa-chevron-right"></i> Shop</a></li>
+                            <li><a href="#" class="footer-link"><i class="fas fa-chevron-right"></i> FAQs</a></li>
+                            <li><a href="#" class="footer-link"><i class="fas fa-chevron-right"></i> Shipping Info</a></li>
+                            <li><a href="#" class="footer-link"><i class="fas fa-chevron-right"></i> Returns</a></li>
+                        </ul>
+                    </div>
+
+                    <!-- Categories -->
+                    <div class="footer-categories">
+                        <h4 class="footer-title">Categories</h4>
+                        <div class="footer-categories-grid">
+                            <a href="products.html?category=electronics" class="footer-category-link">
+                                <i class="fas fa-circle"></i> Electronics
+                            </a>
+                            <a href="products.html?category=fashion" class="footer-category-link">
+                                <i class="fas fa-circle"></i> Fashion
+                            </a>
+                            <a href="products.html?category=home" class="footer-category-link">
+                                <i class="fas fa-circle"></i> Home & Garden
+                            </a>
+                            <a href="products.html?category=beauty" class="footer-category-link">
+                                <i class="fas fa-circle"></i> Beauty
+                            </a>
+                            <a href="products.html?category=toys" class="footer-category-link">
+                                <i class="fas fa-circle"></i> Toys
+                            </a>
+                            <a href="products.html?category=sports" class="footer-category-link">
+                                <i class="fas fa-circle"></i> Sports
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Contact -->
+                    <div class="footer-contact">
+                        <h4 class="footer-title">Contact Us</h4>
+                        <ul class="footer-contact-list">
+                            <li class="footer-contact-item">
+                                <div class="footer-contact-icon">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                </div>
+                                <div class="footer-contact-text">
+                                    123 Commerce Street<br>Riyadh, Saudi Arabia
+                                </div>
+                            </li>
+                            <li class="footer-contact-item">
+                                <div class="footer-contact-icon">
+                                    <i class="fas fa-phone"></i>
+                                </div>
+                                <div class="footer-contact-text">
+                                    <a href="tel:+966123456789">+966 12 345 6789</a>
+                                </div>
+                            </li>
+                            <li class="footer-contact-item">
+                                <div class="footer-contact-icon">
+                                    <i class="fas fa-envelope"></i>
+                                </div>
+                                <div class="footer-contact-text">
+                                    <a href="mailto:support@shophub.com">support@shophub.com</a>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Bottom -->
+        <div class="footer-bottom">
+            <div class="container">
+                <div class="footer-bottom-content">
+                    <div class="footer-copyright">
+                        © 2024 ShopHub. All Rights Reserved. 
+                        <a href="#">Privacy Policy</a> | <a href="#">Terms of Service</a>
+                    </div>
+                    <div class="footer-payment">
+                        <span class="footer-payment-title">We Accept:</span>
+                        <div class="footer-payment-icons">
+                            <div class="footer-payment-icon visa"><i class="fab fa-cc-visa"></i></div>
+                            <div class="footer-payment-icon mastercard"><i class="fab fa-cc-mastercard"></i></div>
+                            <div class="footer-payment-icon paypal"><i class="fab fa-cc-paypal"></i></div>
+                            <div class="footer-payment-icon apple-pay"><i class="fab fa-apple-pay"></i></div>
+                            <div class="footer-payment-icon cash"><i class="fas fa-money-bill-wave"></i></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Back to Top Button -->
+    <button class="back-to-top">
+        <i class="fas fa-chevron-up"></i>
+    </button>
+
+    <!-- Toast Container -->
+    <div class="toast-container"></div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom JS -->
+    @* <script src="~/js/main.js"></script> *@
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
