@@ -1,0 +1,225 @@
+﻿@model IList<SwiftCart.Models.Category.GetCategories>
+
+<!-- Main Header -->
+<div class="header-main" style="z-index:10">
+    <div class="container">
+        <div class="header-main-content">
+            <!-- Logo -->
+            <div class="header-logo">
+                <a href="index.html">
+                    <span class="header-logo-text">Vender<span>Hub</span></span>
+                </a>
+            </div>
+
+            <!-- Search Bar with Category Dropdown -->
+            <div class="header-search">
+                <div class="search-wrapper">
+                    <div class="search-category">
+                        <button class="search-category-btn" id="categoryBtn">
+                            <span id="selectedCategory">All Categories</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="search-category-menu" id="categoryMenu">
+                            <div class="search-category-header">All Categories</div>
+                            <div class="search-category-item active" data-category="all">
+                                <div class="cat-icon"><i class="fas fa-th-large"></i></div>
+                                <span>All Categories</span>
+                            </div>
+                            @foreach (var category in Model)
+                            {
+                                <a asp-controller="Shop" asp-action="Index" asp-route-categoryId="@category.Id" class="nav-dropdown-item">
+                                    <i class="fas fa-laptop"></i> 
+                                    <span>@category.Name</span>
+                                    <span style="font-size:10px;opacity:0.7;">@category.Description</span>
+                                </a>
+                            }
+
+                            @* <div class="search-category-item" data-category="fashion">
+                                    <div class="cat-icon"><i class="fas fa-tshirt"></i></div>
+                                    <span>Fashion</span>
+                                </div>
+                                <div class="search-category-item" data-category="home">
+                                    <div class="cat-icon"><i class="fas fa-home"></i></div>
+                                    <span>Home & Garden</span>
+                                </div>
+                                <div class="search-category-item" data-category="beauty">
+                                    <div class="cat-icon"><i class="fas fa-spa"></i></div>
+                                    <span>Beauty</span>
+                                </div>
+                                <div class="search-category-item" data-category="sports">
+                                    <div class="cat-icon"><i class="fas fa-futbol"></i></div>
+                                    <span>Sports</span>
+                                </div>
+                                <div class="search-category-item" data-category="toys">
+                                    <div class="cat-icon"><i class="fas fa-gamepad"></i></div>
+                                    <span>Toys & Games</span>
+                                </div> *@
+                        </div>
+                    </div>
+                    <div class="search-input-wrapper">
+                        <input type="text" class="search-input" placeholder="Search for products, brands and more..." id="searchInput">
+                    </div>
+                    <button class="search-btn" id="searchBtn">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Header Actions -->
+            <div class="header-actions">
+                <!-- Wishlist -->
+                <a href="wishlist.html" class="header-action-btn">
+                    <i class="far fa-heart"></i>
+                    <span class="header-action-text">Wishlist</span>
+                    <span class="header-action-count wishlist-count" style="display: none;">0</span>
+                </a>
+
+                <!-- Cart -->
+                <a href="cart.html" class="header-action-btn">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span class="header-action-text">Cart</span>
+                    <span class="header-action-count cart-count" style="display: none;">0</span>
+                </a>
+
+                <!-- User Dropdown -->
+                <div class="user-dropdown">
+                    <button class="user-dropdown-btn">
+                        <i class="far fa-user"></i>
+                        <span class="user-name">User.Identity.Name</span>
+                        <i class="fas fa-chevron-down dropdown-arrow"></i>
+                    </button>
+                    <div class="user-dropdown-menu">
+                      
+                        <div class="user-dropdown-header">
+                            @* @if (User.Identity.IsAuthenticated) *@
+                            @if (false)
+                            {
+                                <div class="user-dropdown-name">Welcome, User.Identity.Name!</div>
+                                <div class="user-dropdown-divider"></div>
+                                <a href="account.html" class="user-dropdown-item">
+                                    <i class="fas fa-user"></i>
+                                    <span>My Account</span>
+                                </a>
+                                <a href="account.html#orders" class="user-dropdown-item">
+                                    <i class="fas fa-box"></i>
+                                    <span>My Orders</span>
+                                </a>
+                                <a href="wishlist.html" class="user-dropdown-item">
+                                    <i class="fas fa-heart"></i>
+                                    <span>Wishlist</span>
+                                </a>
+
+                                <form asp-controller="Account" asp-action="Logout" method="post">
+                                    <button type="submit" class="btn btn-link nav-link">
+                                        <a href="register.html" class="user-dropdown-item">
+                                            <i class="fas fa-user-plus"></i>
+                                            <span>Logout</span>
+                                        </a>
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <div class="user-dropdown-name">Welcome!</div>
+                                <span class="user-dropdown-email">Sign in to your account</span>
+                                <a href="login.html" class="user-dropdown-item">
+                                    <i class="fas fa-sign-in-alt"></i>
+                                    <span>Login</span>
+                                </a>
+                                <a href="register.html" class="user-dropdown-item">
+                                    <i class="fas fa-user-plus"></i>
+                                    <span>Register</span>
+                                </a>
+                            }
+                        </div>
+                        @* <a href="register.html" class="user-dropdown-item">
+                            <i class="fas fa-user-plus"></i>
+                            <span>Register</span>
+                        </a>
+                        <div class="user-dropdown-divider"></div>
+                        <a href="account.html" class="user-dropdown-item">
+                            <i class="fas fa-user"></i>
+                            <span>My Account</span>
+                        </a>
+                        <a href="account.html#orders" class="user-dropdown-item">
+                            <i class="fas fa-box"></i>
+                            <span>My Orders</span>
+                        </a>
+                        <a href="wishlist.html" class="user-dropdown-item">
+                            <i class="fas fa-heart"></i>
+                            <span>Wishlist</span>
+                        </a> *@
+                    </div>
+                </div>
+
+                <!-- Mobile Menu Toggle -->
+                <button class="mobile-menu-toggle">
+                    <div class="hamburger">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Navigation Bar -->
+<nav class="header-nav">
+    <div class="container">
+        <div class="header-nav-content">
+            <a href="products.html" class="nav-categories-btn">
+                <i class="fas fa-bars"></i>
+                <span>All Categories</span>
+            </a>
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="index.html" class="nav-link">Home</a>
+                </li>
+                <li class="nav-item">
+                    <a href="products.html" class="nav-link">
+                        <span>Shop</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </a>
+                    <div class="nav-dropdown">
+                        @foreach (var category in Model)
+                        {
+                            <a href="products.html?category=electronics" class="nav-dropdown-item">
+                                <i class="fas fa-laptop"></i>
+                                <span>@category.Name</span>
+                                <span style="font-size:10px;opacity:0.7;">@category.Description</span>
+                            </a>
+                        }
+                    </div>
+                </li>
+                <li class="nav-item">
+                    <a href="products.html?featured=true" class="nav-link">All Product</a>
+                </li>
+                <li class="nav-item">
+                    <a href="products.html?new=true" class="nav-link">New Arrivals</a>
+                </li>
+                <li class="nav-item">
+                    <a href="about.html" class="nav-link">About Us</a>
+                </li>
+                <li class="nav-item">
+                    <a href="contact.html" class="nav-link">Contact</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+
+
+
+@section ScriptsHeader {
+               window.addEventListener('scroll', function() {
+            const header = document.querySelector('.header');
+            if (window.scrollY > 150) {
+                header.classList.add('sticky');
+            } else {
+                header.classList.remove('sticky');
+            }
+        });
+}

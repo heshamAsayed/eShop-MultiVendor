@@ -15,7 +15,7 @@ namespace SwiftCart.Infrastructure.DependencyInjection
                 => option.UseSqlServer(configuration.GetConnectionString("DefaultConnection"),
                 sqlOption =>
                 {
-                    sqlOption.EnableRetryOnFailure();
+                    //sqlOption.EnableRetryOnFailure();
                     sqlOption.MigrationsAssembly(typeof(AppDBContext).Assembly.FullName);
                 }));
             services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));

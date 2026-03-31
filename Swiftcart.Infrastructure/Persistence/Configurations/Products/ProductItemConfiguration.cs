@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SwiftCart.Core.Entities.Products;
+using System.Text.Json;
 
 namespace SwiftCart.Infrastructure.Persistence.Configurations.Products
 {
@@ -24,24 +25,32 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Products
             builder.Property(pi => pi.VideoUrl)
                 .HasMaxLength(500);
 
-            // For Images list, EF Core لا يدعم List<string> بشكل مباشر
-            // ممكن تستخدم JSON conversion
+            // Handling List<string> Images (Conversion to JSON)
+            // For Images list
             builder.Property(pi => pi.Images)
                 .HasConversion(
-                    v => string.Join(';', v ?? new List<string>()),
-                    v => v.Split(';', StringSplitOptions.RemoveEmptyEntries).ToList()
-                ).Metadata.SetValueComparer(
-                new ValueComparer<List<string>>(
-                    (c1, c2) => c1.SequenceEqual(c2),
+                    v => JsonSerializer.Serialize(v, (JsonSerializerOptions)null!),
+                    v => JsonSerializer.Deserialize<List<string>>(v, (JsonSerializerOptions)null!) ?? new List<string>()
+                )
+                .Metadata.SetValueComparer(new ValueComparer<IReadOnlyCollection<string>>(
+                    (c1, c2) => c1!.SequenceEqual(c2!),
                     c => c.Aggregate(0, (a, v) => HashCode.Combine(a, v.GetHashCode())),
                     c => c.ToList()
-                    ));
+                ));
 
-            // Relationships
-            builder.HasOne(pi => pi.product)
-                .WithOne(p => p.ProductItem)
-                .HasForeignKey<ProductItem>(pi => pi.Id)
+            // Navigation Properties 
+            builder.HasOne(pi => pi.Product)
+                .WithMany(p => p.ProductItems)
+                .HasForeignKey("ProductId")
                 .OnDelete(DeleteBehavior.Cascade);
+
+            //builder.HasOne(pi => pi.Specifications)
+            //    .WithOne()
+            //    .HasForeignKey<ProductItem>("SpecificationsId")
+            //    .OnDelete(DeleteBehavior.Cascade);
+
+            //builder.Metadata.FindNavigation(nameof(ProductItem.Images))!
+            //.SetPropertyAccessMode(PropertyAccessMode.Field);
 
             // Specifications
             builder.OwnsOne(p => p.Specifications, spec =>
@@ -53,6 +62,9 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Products
                 spec.Property(s => s.Battery).HasMaxLength(50);
                 spec.Property(s => s.OperatingSystem).HasMaxLength(50);
             });
+
+
+            builder.HasIndex("ProductId");
         }
     }
 }

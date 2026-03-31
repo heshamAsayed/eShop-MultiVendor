@@ -2,6 +2,11 @@ namespace SwiftCart.Core.Entities.BaseEntities
 {
     public abstract class IdsEntity
     {
-        public int Id { get; set; }
+        public string Id { get; protected set; }
+
+        public IdsEntity()
+        {
+            Id = Guid.NewGuid().ToString();
+        }
     }
 }

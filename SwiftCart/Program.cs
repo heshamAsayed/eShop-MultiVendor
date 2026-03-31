@@ -1,6 +1,9 @@
+using Microsoft.AspNetCore.Identity;
 using SwiftCart.Application.DependencyInjection;
-using SwiftCart.Application.Mapping;
+using SwiftCart.Core.Entities.Identity;
 using SwiftCart.Infrastructure.DependencyInjection;
+using SwiftCart.Infrastructure.Persistence.SeedData;
+using SwiftCart.Infrastructure.Persistence;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,10 +13,27 @@ builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 //builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
 //    .AddEntityFrameworkStores<ApplicationDbContext>();
+builder.Services.AddRazorPages();
 builder.Services.AddControllersWithViews();
+
+// Add DependencyInjection Services
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddApplicationLayerSerivces();
-builder.Services.AddAutoMapper(map => { }, typeof(MappingProfile).Assembly);
+builder.Services.AddAutoMapper(map => { }, typeof(SwiftCart.Application.Mapping.MappingProfile).Assembly);
+builder.Services.AddAutoMapper(map => { }, typeof(SwiftCart.Mapping.MappingProfile).Assembly);
+
+// Add Service Identity
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options => {
+    options.Password.RequireDigit = false;
+    options.Password.RequiredLength = 6;
+    options.Password.RequireNonAlphanumeric = false;
+    options.Password.RequireUppercase = false;
+    options.Password.RequireLowercase = false;
+})
+.AddEntityFrameworkStores<AppDBContext>()
+.AddDefaultTokenProviders();
+
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -42,5 +62,26 @@ app.MapControllerRoute(
 
 app.MapRazorPages()
    .WithStaticAssets();
+
+try
+{
+
+    using (var scope = app.Services.CreateScope())
+    {
+        var service = scope.ServiceProvider;
+        var AdminUser = service.GetRequiredService<UserManager<ApplicationUser>>();
+        var config = service.GetRequiredService<IConfiguration>();
+
+        await AppDBContextSeed.SeedAdminUserAsync(AdminUser, config);
+
+    }
+}
+catch (Exception ex)
+{
+    // Log The Error 
+    Console.WriteLine($"Error Seeding Admin User: {ex.Message}");
+    Console.ReadKey();
+}
+
 
 app.Run();

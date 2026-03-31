@@ -1,12 +1,23 @@
 using SwiftCart.Core.Entities.BaseEntities;
-using SwiftCart.Core.Entities.Products;
-namespace SwiftCart.Core.Entities.Categories
+
+namespace SwiftCart.Core.Entities.Categories;
+
+public class Category : IdsEntity
 {
-    public class Category : IdsEntity
+    public string Name { get; private set; } = string.Empty;
+    public string Description { get; private set; } = string.Empty;
+    public string? ImageUrl { get; private set; }
+
+
+    protected Category() { }
+
+    public Category(string name, string description, string? imageUrl = null) : base()
     {
-        public string Name { get; set; }
-        public string Description { get; set; }
-        public string? ImageUrl { get; set; }
-        //public List<Product> Products { get; set; }
+        if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Category name is required.");
+
+        Name = name;
+        Description = description;
+        ImageUrl = imageUrl;
     }
+
 }

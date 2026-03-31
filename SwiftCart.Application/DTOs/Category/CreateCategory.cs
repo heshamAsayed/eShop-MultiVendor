@@ -1,16 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace SwiftCart.Application.DTOs.Category
 {
     public class CreateCategory
     {
-        public string Name { get; set; }
-        public string Description { get; set; } 
-        public string? ImageUrl { get; set; } = null;
+        [Required(ErrorMessage = "Category Name is required")]
+        [StringLength(50)]
+        public string Name { get; set; } = string.Empty;
+
+        public string Description { get; set; } = string.Empty;
+        public string? ImageUrl { get; set; }
 
     }
 }

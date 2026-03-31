@@ -5,7 +5,7 @@ namespace SwiftCart.Models.Category
     public class GetCategories
     {
         [Required]
-        public Guid Id { get; set; }
+        public String Id { get; set; }
         [Required]
         public string Name { get; set; }
         public string Description { get; set; }

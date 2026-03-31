@@ -1,0 +1,38 @@
+﻿/* 1. هيكلة الصفحة كـ Flexbox لضمان دفع الفوتر للأسفل */
+html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+}
+
+/* 2. الـ main سيأخذ كل المساحة المتاحة ويدفع الفوتر */
+main[role="main"] {
+    flex: 1 0 auto; /* أهم سطر: يتمدد لملأ الفراغ */
+    width: 100% !important;
+    display: flow-root; /* يحل مشكلة تداخل العناصر الداخلية */
+    position: relative;
+    background-color: #fff; /* لضمان عدم شفافية الخلفية */
+}
+
+    /* 3. إلغاء أي هوامش داخلية في صفحات الـ Full Width */
+    main[role="main"] > .container,
+    main[role="main"] > .container-fluid {
+        max-width: 100% !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        margin: 0 !important;
+    }
+
+/* 4. تنسيق الفوتر ليظل في القاع دائماً ولا يغطي المحتوى */
+.footer {
+    flex-shrink: 0; /* يمنع الفوتر من الانكماش */
+    position: relative;
+    z-index: 100;
+    width: 100%;
+    clear: both;
+}

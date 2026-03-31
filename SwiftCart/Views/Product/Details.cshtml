@@ -1,0 +1,210 @@
+﻿@model SwiftCart.Models.Product.GetProducts
+
+
+<!-- Custom CSS -->
+@section Styles {
+    <link rel="stylesheet" href="~/css/components.css">
+}
+
+
+
+    <!-- Main Content -->
+    <main>
+        <!-- Page Header -->
+        <section class="page-header">
+            <div class="container">
+                <h1 class="page-title">@Model.Name</h1>
+                <nav class="breadcrumb">
+                    <a href="/">Home</a>
+                    <span class="breadcrumb-separator"><i class="fas fa-chevron-right"></i></span>
+                    <a href="/Products">Products</a>
+                    <span class="breadcrumb-separator"><i class="fas fa-chevron-right"></i></span>
+                    <span class="breadcrumb-current">@Model.Name</span>
+                </nav>
+            </div>
+        </section>
+
+        <!-- Product Details Section -->
+        <section class="product-details">
+            <div class="container">
+                <div class="product-details-grid">
+                    <!-- Product Gallery -->
+                    <div class="product-gallery">
+                        <div class="product-main-image">
+                            <img src="@Model.ThumbnailUrl"
+                                 alt="@Model.Name"
+                                 id="main-image"
+                                 onerror="this.src='/images/placeholder.jpg'">
+
+                            <button class="product-zoom-btn" onclick="openImageModal()">
+                                <i class="fas fa-search-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Product Info -->
+                    <div class="product-info-section">
+                        <div class="product-brand">
+                            Brand: <strong>@(Model.Brand ?? "Unknown")</strong>
+                        </div>
+
+                        <h1 class="product-title">@Model.Name</h1>
+
+                        <div class="product-meta">
+                            <div class="product-rating-section">
+                                <div class="product-rating-stars">
+                                    @for (int i = 1; i <= 5; i++)
+                                    {
+                                        if (i <= Model.Rate)
+                                        {
+                                            <i class="fas fa-star"></i>
+                                        }
+                                        else
+                                        {
+                                            <i class="far fa-star"></i>
+                                        }
+                                    }
+                                </div>
+                                <span class="product-rating-value">@Model.Rate</span>
+                            </div>
+                            <div class="product-sku">
+                                SKU: <span>SH-@Model.Id.ToString().Substring(0, 8)</span>
+                            </div>
+                        </div>
+
+                        <!-- Availability -->
+                        <div class="product-availability @(Model.Stock > 0 ? "in-stock" : "out-of-stock")">
+                            <i class="fas @(Model.Stock > 0 ? "fa-check-circle" : "fa-times-circle")"></i>
+                            <span>@(Model.Stock > 0 ? $"In Stock ({Model.Stock} available)" : "Out of Stock")</span>
+                        </div>
+
+                        <!-- Price -->
+                        <div class="product-price-section">
+                            <div class="product-price-row">
+                                <span class="product-current-price">$@Model.Price.ToString("F2")</span>
+                            </div>
+                            <div class="product-tax-info">Tax included. Shipping calculated at checkout.</div>
+                        </div>
+
+                        <!-- Quantity -->
+                        <div class="variant-group">
+                            <div class="variant-label">Quantity</div>
+                            <div class="quantity-selector">
+                                <button class="quantity-btn" onclick="changeQuantity(-1)"><i class="fas fa-minus"></i></button>
+                                <input type="number" class="quantity-input" id="quantity-input" value="1" min="1" max="@Model.Stock">
+                                <button class="quantity-btn" onclick="changeQuantity(1)"><i class="fas fa-plus"></i></button>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="product-actions-section">
+                            <div class="product-buttons">
+                                <button class="btn btn-primary" id="add-to-cart-btn" onclick="addToCart()">
+                                    <i class="fas fa-shopping-cart"></i> Add to Cart
+                                </button>
+                                <button class="btn btn-success" id="buy-now-btn" onclick="buyNow()">
+                                    <i class="fas fa-bolt"></i> Buy Now
+                                </button>
+                            </div>
+                            <div class="product-secondary-actions">
+                                <button class="product-action-link" onclick="toggleWishlist()">
+                                    <i class="far fa-heart"></i>
+                                    <span>Add to Wishlist</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Features -->
+                        <div class="product-features">
+                            <div class="product-feature">
+                                <i class="fas fa-truck"></i>
+                                <span>Free shipping on orders over $50</span>
+                            </div>
+                            <div class="product-feature">
+                                <i class="fas fa-undo"></i>
+                                <span>30-day return policy</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Description Tab -->
+                <div class="product-tabs">
+                    <div class="product-tabs-nav">
+                        <button class="product-tab-btn active">Description</button>
+                    </div>
+                    <div class="product-tab-content active">
+                        <div class="product-description">
+                            <p>@Model.Description</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Specifications -->
+                <div class="product-tabs">
+                    <div class="product-tabs-nav">
+                        <button class="product-tab-btn active">Specifications</button>
+                    </div>
+                    <div class="product-tab-content active">
+                        <table class="specifications-table">
+                            <tbody>
+                                <tr><td>Brand</td><td>@(Model.Brand ?? "-")</td></tr>
+                                <tr><td>Stock</td><td>@Model.Stock units</td></tr>
+                                <tr><td>Sold</td><td>@Model.Sold units</td></tr>
+                                <tr><td>Created At</td><td>@Model.CreateAt.ToString("dd MMM yyyy")</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+
+    <!-- Page Specific Script -->
+    <script>
+        let currentProduct = @Html.Raw(Json.Serialize(Model));
+        let quantity = 1;
+
+        function changeQuantity(delta) {
+            const input = document.getElementById('quantity-input');
+            let newValue = parseInt(input.value) + delta;
+            if (newValue < 1) newValue = 1;
+            if (newValue > currentProduct.stock) newValue = currentProduct.stock;
+            input.value = newValue;
+            quantity = newValue;
+        }
+
+        function addToCart() {
+            if (currentProduct.stock <= 0) {
+                utils.showToast('Product is out of stock', 'error');
+                return;
+            }
+            const qty = parseInt(document.getElementById('quantity-input').value);
+            cart.add(currentProduct.id, qty);
+            utils.showToast('Added to cart!', 'success');
+        }
+
+        function buyNow() {
+            if (currentProduct.stock <= 0) {
+                utils.showToast('Product is out of stock', 'error');
+                return;
+            }
+            addToCart();
+            window.location.href = '/Cart';
+        }
+
+        function toggleWishlist() {
+            wishlist.toggle(currentProduct.id);
+        }
+
+        function openImageModal() {
+            // يمكن تطويره لاحقاً
+            utils.showToast('Image zoom coming soon', 'info');
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('quantity-input').max = currentProduct.stock;
+        });
+    </script>

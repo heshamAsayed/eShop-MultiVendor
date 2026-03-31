@@ -1,14 +1,17 @@
-﻿using SwiftCart.Core.Entities.Categories;
-namespace SwiftCart.Application.DTOs.Product
+﻿namespace SwiftCart.Application.DTOs.Product
 {
     public class GetProduct
     {
-        public string Name { get; set; }
-        public string Description { get; set; }
-        public string ThumbnailUrl { get; set; }
+        public string Id { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string ThumbnailUrl { get; set; } = string.Empty;
         public decimal Price { get; set; }
         public int Stock { get; set; }
         public string? Brand { get; set; }
-        public string CategoryName { get; set; }
+        public string CategoryName { get; set; } = string.Empty;
+        public string SellerName { get; set; } = string.Empty;
+        public bool IsInStock => Stock > 0;
+        public double AverageRating { get; set; }
     }
 }

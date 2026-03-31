@@ -1,10 +1,9 @@
 ﻿using AutoMapper;
 using SwiftCart.Application.DTOs.Product;
-using SwiftCart.Core.Entities.Products;
-using SwiftCart.Core.Interfaces;
-using SwiftCart.Application.DTOs.Product;
 using SwiftCart.Application.DTOs.Response;
 using SwiftCart.Application.Services.Interfaces;
+using SwiftCart.Core.Entities.Products;
+using SwiftCart.Core.Interfaces;
 
 namespace SwiftCart.Application.Services.Implementation
 {
@@ -63,6 +62,7 @@ namespace SwiftCart.Application.Services.Implementation
                 Data = _mapper.Map<IEnumerable<GetProduct>>(Products)
             };
         }
+
         //Update Product 
         public async Task<ServiceResponse<GetProduct>> UpdateProduct(UpdateProduct product)
         {
@@ -74,6 +74,25 @@ namespace SwiftCart.Application.Services.Implementation
             {
                 Message = "Product Updated",
                 Data = _mapper.Map<GetProduct>(entityMap)
+            };
+        }
+
+        public async Task<ServiceResponse<IEnumerable<GetProduct>>> GetProductsByNameAsync(string name)
+        {
+            return new ServiceResponse<IEnumerable<GetProduct>>
+            {
+                Message = "Reterival All Products Succesfully",
+                Data = _mapper.Map<IEnumerable<GetProduct>>(await _unitOfWork.Products.GetAllByNameAsync(name))
+            };
+        }
+
+        public async Task<ServiceResponse<IEnumerable<GetProduct>>> GetProductsByCategoryNameAsync(string categoryName)
+        {
+            var products = await _unitOfWork.Products.GetAllPrpertyByValueAsync("CategoryName", categoryName);
+            return new ServiceResponse<IEnumerable<GetProduct>>
+            {
+                Message = "Reterival All Products Succesfully",
+                Data = _mapper.Map<IEnumerable<GetProduct>>(products)
             };
         }
     }

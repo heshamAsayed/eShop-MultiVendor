@@ -1,0 +1,156 @@
+﻿@model SwiftCart.Models.Product.AddProduct
+
+
+<!-- Custom CSS -->
+@section Styles {
+    <link rel="stylesheet" href="~/css/forms.css">  
+}
+
+<!-- Page Header -->
+<section class="page-header">
+    <div class="container">
+        <h1 class="page-title">Add New Product</h1>
+        <nav class="breadcrumb">
+            <a href="/">Home</a>
+            <span class="breadcrumb-separator"><i class="fas fa-chevron-right"></i></span>
+            <a href="/Products">Products</a>
+            <span class="breadcrumb-separator"><i class="fas fa-chevron-right"></i></span>
+            <span class="breadcrumb-current">Add Product</span>
+        </nav>
+    </div>
+</section>
+
+<!-- Add Product Form -->
+<section class="add-product-section py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <h4 class="mb-0"><i class="fas fa-plus-circle text-primary"></i> Product Information</h4>
+                    </div>
+                    <div class="card-body p-4">
+
+                        <form id="addProductForm" asp-action="AddProduct" method="post" enctype="multipart/form-data">
+
+                            <!-- Name -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">Product Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" asp-for="Name" placeholder="Enter product name" required>
+                            </div>
+
+                            <!-- Description -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">Description <span class="text-danger">*</span></label>
+                                <textarea class="form-control" asp-for="Description" rows="5" placeholder="Write detailed product description..." required></textarea>
+                            </div>
+
+                            <!-- Thumbnail -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">Thumbnail Image <span class="text-danger">*</span></label>
+                                <input type="file" class="form-control" asp-for="ThumbnailUrl" accept="image/*" required>
+                                <small class="text-muted">Main product image (Recommended size: 600x600)</small>
+                            </div>
+
+                            <!-- Additional Images -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">Additional Images</label>
+                                <input type="file" class="form-control" name="Images" multiple accept="image/*">
+                                <small class="text-muted">You can upload multiple images</small>
+                            </div>
+
+                            <!-- Price & Stock -->
+                            <div class="row">
+                                <div class="col-md-6 mb-4">
+                                    <label class="form-label fw-semibold">Price ($) <span class="text-danger">*</span></label>
+                                    <input type="number" class="form-control" asp-for="Price" step="0.01" min="0" required>
+                                </div>
+                                <div class="col-md-6 mb-4">
+                                    <label class="form-label fw-semibold">Stock Quantity <span class="text-danger">*</span></label>
+                                    <input type="number" class="form-control" asp-for="Stock" min="0" required>
+                                </div>
+                            </div>
+
+                            <!-- Brand -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">Brand</label>
+                                <input type="text" class="form-control" asp-for="Brand" placeholder="e.g. Samsung, Nike, Sony">
+                            </div>
+
+                            <!-- Category -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">Category <span class="text-danger">*</span></label>
+                                <select class="form-select" asp-for="Category" required>
+                                    <option value="">Select Category</option>
+                                    <!-- سيتم ملؤها ديناميكياً من الـ Backend أو يمكنك إضافتها يدوياً -->
+                                </select>
+                            </div>
+
+                            <!-- Color & Size -->
+                            <div class="row">
+                                <div class="col-md-6 mb-4">
+                                    <label class="form-label fw-semibold">Color</label>
+                                    <input type="text" class="form-control" asp-for="Color" placeholder="e.g. Black, Red, Blue">
+                                </div>
+                                <div class="col-md-6 mb-4">
+                                    <label class="form-label fw-semibold">Size</label>
+                                    <input type="text" class="form-control" asp-for="Size" placeholder="e.g. M, L, 42, One Size">
+                                </div>
+                            </div>
+
+                            <!-- Video URL (Optional) -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">Video URL (Optional)</label>
+                                <input type="url" class="form-control" asp-for="VideoUrl" placeholder="https://youtube.com/watch?v=...">
+                                <small class="text-muted">YouTube or direct video link</small>
+                            </div>
+
+                            <!-- Form Actions -->
+                            <div class="d-flex justify-content-between align-items-center mt-5">
+                                <a href="/Products" class="btn btn-outline-secondary px-4">
+                                    <i class="fas fa-arrow-left"></i> Cancel
+                                </a>
+                                <button type="submit" class="btn btn-primary px-5" id="submit-btn">
+                                    <i class="fas fa-save"></i> Add Product
+                                </button>
+                            </div>
+                        </form>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+
+<!-- Custom JS -->
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const form = document.getElementById('addProductForm');
+        const submitBtn = document.getElementById('submit-btn');
+
+        form.addEventListener('submit', function () {
+            submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status"></span> Adding Product...`;
+            submitBtn.disabled = true;
+        });
+
+        // Optional: Preview thumbnail image before upload
+        const thumbnailInput = document.querySelector('input[asp-for="ThumbnailUrl"]');
+        if (thumbnailInput) {
+            thumbnailInput.addEventListener('change', function (e) {
+                if (e.target.files && e.target.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = function (ev) {
+                        // يمكنك إضافة preview هنا إذا أردت
+                        console.log('Thumbnail selected:', e.target.files[0].name);
+                    };
+                    reader.readAsDataURL(e.target.files[0]);
+                }
+            });
+        }
+    });
+</script>
+
+   

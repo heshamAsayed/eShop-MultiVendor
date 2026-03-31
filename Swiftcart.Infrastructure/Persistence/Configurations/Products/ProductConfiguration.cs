@@ -11,10 +11,13 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Products
             // Primary Key
             builder.HasKey(p => p.Id);
 
-            // Properties
+            builder.Property(p => p.Name)
+                .IsRequired()
+                .HasMaxLength(200);
+
             builder.Property(p => p.Description)
                 .IsRequired()
-                .HasMaxLength(1000);
+                .HasMaxLength(2000);
 
             builder.Property(p => p.ThumbnailUrl)
                 .HasMaxLength(500);
@@ -30,16 +33,40 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Products
                 .HasMaxLength(100);
 
 
-            // Relationships
+            // Navigation Properties 
+            builder.HasOne(p => p.Seller)
+                .WithMany()
+                .HasForeignKey("SellerId")
+                .IsRequired()
+                .OnDelete(DeleteBehavior.Cascade);
+
+
             builder.HasOne(p => p.Category)
                 .WithMany()
+                .HasForeignKey("CategoryId")
                 .IsRequired()
                 .OnDelete(DeleteBehavior.Restrict);
 
-            builder.HasOne(p => p.ProductItem)
-                .WithOne()
-                .HasForeignKey<ProductItem>("ProductId")
+            builder.HasMany(p => p.ProductItems)
+                .WithOne(pi => pi.Product)
+                .HasForeignKey("ProductId")
                 .OnDelete(DeleteBehavior.Cascade);
+
+            builder.HasMany(p => p.Reviews)
+                .WithOne(rv => rv.Product)
+                .HasForeignKey("ProductId")
+                .OnDelete(DeleteBehavior.Cascade);
+
+
+            builder.Metadata.FindNavigation(nameof(Product.ProductItems))!
+                .SetPropertyAccessMode(PropertyAccessMode.Field);
+
+            builder.Metadata.FindNavigation(nameof(Product.Reviews))!
+             .SetPropertyAccessMode(PropertyAccessMode.Field);
+
+            builder.HasIndex(p => p.Name);
+            builder.HasIndex("CategoryId");
+            builder.HasIndex("SellerId");
         }
     }
 }

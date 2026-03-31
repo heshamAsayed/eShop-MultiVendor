@@ -1,20 +1,33 @@
-using SwiftCart.Core.Entities.Products;
 using SwiftCart.Core.Entities.BaseEntities;
-namespace SwiftCart.Core.Entities.Cart
+using SwiftCart.Core.Entities.Identity;
+using SwiftCart.Core.Entities.Products;
+namespace SwiftCart.Core.Entities.Carts
 {
     public class Cart : IdsEntity
     {
-        // public string UserId { get; set; }
-        public Product ProductID { get; set; }
-        public int Quantity { get; set; } = 0 ;
-        public decimal TotalPrice { get; set; }
-        // public decimal TotalPrice { get; set; } = ProductID.Price * Quantity;
-        // public List<CartItem> Items { get; set; } = new List<CartItem>();
-        public void AddToCart(Product product, int quantity)
+        public ApplicationUser User { get; private set; }
+        private readonly List<CartItem> _items = new List<CartItem>();
+        public IReadOnlyCollection<CartItem> Items => _items.AsReadOnly();
+        public decimal TotalPrice => _items.Sum(i => i.TotalPrice);
+
+
+        protected Cart() { }
+        public Cart(ApplicationUser user) : base()
         {
-            ProductID = product;
-            Quantity += quantity;
-            TotalPrice = ProductID.Price * Quantity;
+            User = user;
+        }
+
+        public void AddItem(Product product, int quantity = 1)
+        {
+            var existingItem = _items.FirstOrDefault(i => i.Product.Id == product.Id);
+            if (existingItem != null)
+            {
+                existingItem.UpdateQuantity(quantity);
+            }
+            else
+            {
+                _items.Add(new CartItem(product, quantity, this));
+            }
         }
     }
 }

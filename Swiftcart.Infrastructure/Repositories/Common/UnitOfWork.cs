@@ -22,7 +22,9 @@ namespace SwiftCart.Infrastructure.Repositories.Common
 
         public async Task<int> CommitChangeAsync()
         {
-            return await _context.SaveChangesAsync();
+            int result = await _context.SaveChangesAsync();
+            Dispose();
+            return result;
         }
 
         public void Dispose()

@@ -1,10 +1,9 @@
 ﻿using AutoMapper;
 using SwiftCart.Application.DTOs.Category;
-using SwiftCart.Core.Entities.Categories;
-using SwiftCart.Core.Interfaces;
-using SwiftCart.Application.DTOs.Category;
 using SwiftCart.Application.DTOs.Response;
 using SwiftCart.Application.Services.Interfaces;
+using SwiftCart.Core.Entities.Categories;
+using SwiftCart.Core.Interfaces;
 
 namespace SwiftCart.Application.Services.Implementation
 {
@@ -77,6 +76,17 @@ namespace SwiftCart.Application.Services.Implementation
             };
         }
 
-
+        public async Task<ServiceResponse<GetCategory>> GetCategoryByNameAsync(string name)
+        {
+            var category = await _unitOfWork.Categories.GetFirstOrDefaultByNameAsync(name);
+            if (category == null)
+                return new ServiceResponse<GetCategory>
+                { IsSuccess = false, Message = "The Category Not Found", Data = null };
+            return new ServiceResponse<GetCategory>
+            {
+                Message = "Reterival Category Succesfully",
+                Data = _mapper.Map<GetCategory>(category)
+            };
+        }
     }
 }
