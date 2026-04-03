@@ -174,9 +174,9 @@
                 </div>
 
                 <!-- Products Grid -->
-                    <div class="products-container" id="products-container">
-                        <!-- Products will be loaded here by JavaScript -->
-                    </div>
+                <div class="products-container" id="products-container">
+                    <!-- Products will be loaded here by JavaScript -->
+                </div>
 
                 <!-- No Products Found -->
                 <div class="no-products" id="no-products" style="display: none;">
@@ -213,24 +213,13 @@
             const container = document.getElementById('products-container');
             container.innerHTML = productsData.map(product => `
                 <div class="product-card">
-                    <div class="product-image-wrapper">
-                        <img src="${product.thumbnailUrl || '/images/placeholder.jpg'}"
-                             alt="${product.name}"
-                             class="product-image" />
-                    </div>
-                    <div class="product-info">
-                        <h3 class="product-name">${product.name}</h3>
-                        <p class="product-price">$${parseFloat(product.price).toFixed(2)}</p>
-                        <p class="product-stock ${product.stock > 0 ? 'in-stock' : 'out-of-stock'}">
-                            ${product.stock > 0 ? `${product.stock} in stock` : 'Out of Stock'}
-                        </p>
-                    </div>
-                    <button class="btn btn-add-to-cart"
-                            onclick="addToCart('${product.id}')"
-                            ${product.stock === 0 ? 'disabled' : ''}
-                            title="${product.stock === 0 ? 'Out of Stock' : 'Add to Cart'}">
-                        <i class="fas fa-shopping-cart"></i>
-                        <span class="btn-text">${product.stock === 0 ? 'Out of Stock' : 'Add to Cart'}</span>
+                    <img src="${product.thumbnailUrl || '/images/placeholder.jpg'}"
+                         alt="${product.name}" />
+                    <h3>${product.name}</h3>
+                    <p>$${parseFloat(product.price).toFixed(2)}</p>
+                    <button onclick="addToCart('${product.id}')"
+                            ${product.stock === 0 ? 'disabled' : ''}>
+                        ${product.stock === 0 ? 'Out of Stock' : 'Add to Cart'}
                     </button>
                 </div>
             `).join('');
@@ -241,15 +230,12 @@
                 const response = await fetch('/Cart/AddProduct', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ProductId: productId, Quantity: 1 })
+                    body: JSON.stringify({ Id: productId, Quantity: 1 })
                 });
 
                 const result = await response.json();
                 showToast(result.message, result.isSuccess ? 'success' : 'danger');
 
-                if (result.isSuccess && window.updateCartCount) {
-                    window.updateCartCount();
-                }
             } catch (err) {
                 showToast('Something went wrong. Please try again.', 'danger');
             }

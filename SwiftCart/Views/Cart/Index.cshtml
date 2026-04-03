@@ -55,41 +55,36 @@
                             {
                                 <div class="cart-item" data-item-id="@item.Id">
                                     <div class="cart-item-image">
-                                        <a href="@Url.Action("Details", "Product", new { id = item.ProductId })">
+                                        <a href="@Url.Action("Details", "Products", new { id = item.ProductId })">
                                             <img src="@item.ProductImage" alt="@item.ProductName" />
                                         </a>
                                     </div>
                                     <div class="cart-item-details">
                                         <h3 class="cart-item-name">
-                                            <a href="@Url.Action("Details", "Product", new { id = item.ProductId })">@item.ProductName</a>
+                                            <a href="@Url.Action("Details", "Products", new { id = item.ProductId })">@item.ProductName</a>
                                         </h3>
 
                                         <div class="cart-item-price">@item.ProductPrice.ToString("C")</div>
 
                                         <div class="cart-item-actions">
-                                            <div class="quantity-controls">
-                                                <button type="button" class="quantity-btn" onclick="decreaseQuantity('@item.Id', this)">
-                                                    <i class="fas fa-minus"></i>
+                                            <form asp-action="UpdateQuantity" method="post" class="cart-item-quantity-form">
+                                                <input type="hidden" name="itemId" value="@item.Id" />
+                                                <button type="submit" name="change" value="minus" class="quantity-btn"><i class="fas fa-minus"></i></button>
+                                                <input type="number" name="quantity" value="@item.Quantity" min="1" class="quantity-input" />
+                                                <button type="submit" name="change" value="plus" class="quantity-btn"><i class="fas fa-plus"></i></button>
+                                            </form>
+                                            <form asp-action="RemoveItem" method="post">
+                                                <input type="hidden" name="itemId" value="@item.Id" />
+                                                <button type="submit" class="cart-item-remove">
+                                                    <i class="fas fa-trash-alt"></i>
+                                                    <span>Remove</span>
                                                 </button>
-                                                <input type="number" 
-                                                       class="quantity-input" 
-                                                       value="@item.Quantity" 
-                                                       min="1" 
-                                                       data-item-id="@item.Id"
-                                                       onchange="updateQuantity(this)" />
-                                                <button type="button" class="quantity-btn" onclick="increaseQuantity('@item.Id', this)">
-                                                    <i class="fas fa-plus"></i>
-                                                </button>
-                                            </div>
-                                            <button type="button" class="cart-item-remove" onclick="removeItem('@item.Id')">
-                                                <i class="fas fa-trash-alt"></i>
-                                                <span>Remove</span>
-                                            </button>
+                                            </form>
                                         </div>
                                     </div>
                                     <div class="cart-item-subtotal">
                                         <span class="cart-item-subtotal-label">Subtotal</span>
-                                        <span class="cart-item-subtotal-value" data-item-id="@item.Id">@item.TotalPrice.ToString("C")</span>
+                                        <span class="cart-item-subtotal-value">@item.TotalPrice.ToString("C")</span>
                                     </div>
                                 </div>
                             }
@@ -155,83 +150,50 @@
 
 @section ScriptCart {
     <script>
+        // Helper function لعرض Toast
         function showToast(message, type = 'success') {
-            const icons = { success: '✅', error: '❌', warning: '⚠️' };
-            const toastId = `toast-${Date.now()}`;
-            const toastHtml = `
-                <div id="${toastId}" class="toast align-items-center text-white bg-${type} border-0 shadow" role="alert">
-                    <div class="d-flex">
-                        <div class="toast-body">${icons[type] ?? ''} ${message}</div>
-                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-                    </div>
-                </div>
-            `;
-            document.getElementById('toast-container')?.insertAdjacentHTML('beforeend', toastHtml);
+            // افتراضياً type: 'success' أو 'error'
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
         }
 
-        async function updateQuantity(input) {
-            const quantity = parseInt(input.value);
-            if (quantity < 1) {
-                input.value = 1;
-                showToast('Quantity must be at least 1', 'warning');
-                return;
-            }
+        // تغيير الكمية ديناميكياً قبل إرسال الفورم
+        document.querySelectorAll('.cart-item-quantity-form').forEach(form => {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const quantityInput = form.querySelector('input[name="quantity"]');
+                const change = form.querySelector('button[type="submit"][name="change"]:focus')?.value;
 
-            const itemId = input.dataset.itemId;
-            try {
-                const response = await fetch('/Cart/UpdateQuantity', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ itemId, quantity, change: 'set' })
-                });
-                const result = await response.json();
-                if (result.isSuccess) {
-                    location.reload();
-                } else {
-                    showToast(result.message || 'Error updating quantity', 'error');
+                let newQuantity = parseInt(quantityInput.value);
+                if (change === 'minus') newQuantity--;
+                if (change === 'plus') newQuantity++;
+
+                if (newQuantity < 1) {
+                    showToast('Quantity cannot be less than 1', 'error');
+                    return;
                 }
-            } catch (err) {
-                showToast('Error updating quantity', 'error');
-            }
-        }
 
-        function increaseQuantity(itemId, btn) {
-            const input = btn.parentElement.querySelector('.quantity-input');
-            input.value = parseInt(input.value) + 1;
-            updateQuantity(input);
-        }
+                quantityInput.value = newQuantity;
+                form.submit(); // أرسل الفورم بعد تعديل القيمة
+            });
+        });
 
-        function decreaseQuantity(itemId, btn) {
-            const input = btn.parentElement.querySelector('.quantity-input');
-            const newValue = parseInt(input.value) - 1;
-            if (newValue >= 1) {
-                input.value = newValue;
-                updateQuantity(input);
-            } else {
-                showToast('Quantity must be at least 1', 'warning');
-            }
-        }
-
-        async function removeItem(itemId) {
-            if (!confirm('Remove this item from cart?')) return;
-            try {
-                const response = await fetch('/Cart/RemoveItem', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ itemId })
-                });
-                const result = await response.json();
-                if (result.isSuccess) {
-                    location.reload();
-                } else {
-                    showToast(result.message || 'Error removing item', 'error');
+        // Remove Item ديناميكياً
+        document.querySelectorAll('.cart-item-remove').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const form = btn.closest('form');
+                if (confirm('Are you sure you want to remove this item?')) {
+                    form.submit();
                 }
-            } catch (err) {
-                showToast('Error removing item', 'error');
-            }
-        }
-    </script>
-}
+            });
+        });
+
+        // Clear Cart confirmation
+        const clearCartBtn = document.querySelector('.cart-actions-right form button');
+        if (clearCartBtn) {
             clearCartBtn.addEventListener('click', function(e) {
                 if (!confirm('Are you sure you want to clear your cart?')) {
                     e.preventDefault();

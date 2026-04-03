@@ -77,14 +77,8 @@ namespace SwiftCart.Application.Mapping
             // USERS MAPPINGS
             // ============================================
             CreateMap<GetUser, ApplicationUser>().ReverseMap()
-                .ForMember(dest => dest.CartId,
-                    opt => opt.MapFrom(src => src.Cart != null ? src.Cart.Id : string.Empty))
-                .ForMember(dest => dest.WishlistId,
-                    opt => opt.MapFrom(src => src.Wishlist != null ? src.Wishlist.Id : string.Empty))
-                .ForMember(dest => dest.IsVendor,
-                    opt => opt.MapFrom(src => src.VendorProfile != null))
-                .ForMember(dest => dest.VendorStoreName,
-                    opt => opt.MapFrom(src => src.VendorProfile != null ? src.VendorProfile.StoreName : null));
+                .ForMember(dest => dest.Vendor,
+                opt => opt.MapFrom(src => src.VendorProfile != null));
             CreateMap<VendorProfileDto, VendorProfile>().ReverseMap();
             CreateMap<RegisterDto, ApplicationUser>()
                 .ConstructUsing(src => new ApplicationUser(src.Email, src.FullName))

@@ -65,42 +65,19 @@ namespace SwiftCart.Application.Services.Implementation.CartServices
 
         public async Task<ServiceResponse<IEnumerable<GetCartItemDto>>> GetCartItems(string userId)
         {
-            var user = await _unitOfWork.users.GetByIDAsync(userId);
+            var user = (await _unitOfWork.users.GetAllWithIncludesAsync(u => u.Cart, u => u.Cart.Items))
+                .FirstOrDefault(u => u.Id == userId);
 
             if (user == null)
                 return ServiceResponse<IEnumerable<GetCartItemDto>>.Failure("User not found");
 
-            var allCarts = await _unitOfWork.Carts.GetAllAsync();
-            var cart = allCarts.FirstOrDefault(c => c.User != null && c.User.Id == userId);
-
+            var cart = user.Cart;
             if (cart == null)
                 return ServiceResponse<IEnumerable<GetCartItemDto>>.Success(new List<GetCartItemDto>(), "Cart is empty");
 
-            var cartItems = await _unitOfWork.CartItems.GetAllAsync();
-            var items = cartItems.Where(ci => ci.Cart.Id == cart.Id).ToList();
-
-            if (!items.Any())
-                return ServiceResponse<IEnumerable<GetCartItemDto>>.Success(new List<GetCartItemDto>(), "Cart is empty");
-
-            var products = await _unitOfWork.Products.GetAllAsync();
-
-            var dtos = items.Select(i => 
-            {
-                var product = products.FirstOrDefault(p => p.Id == i.Product.Id);
-                return new GetCartItemDto
-                {
-                    Id = i.Id,
-                    CartId = cart.Id,
-                    ProductId = product?.Id ?? string.Empty,
-                    ProductName = product?.Name ?? string.Empty,
-                    ProductImage = product?.ThumbnailUrl ?? string.Empty,
-                    ProductPrice = product?.Price ?? 0,
-                    Quantity = i.Quantity,
-                    TotalPrice = (product?.Price ?? 0) * i.Quantity
-                };
-            }).ToList();
-
-            return ServiceResponse<IEnumerable<GetCartItemDto>>.Success(dtos, "All Items Retrieved");
+            return ServiceResponse<IEnumerable<GetCartItemDto>>.Success(
+                _mapper.Map<IEnumerable<GetCartItemDto>>(cart.Items),
+                "All Items Retrieved");
         }
 
         public async Task<ServiceResponse<GetCartItemDto>> IncreaseQunatity(int number, GetCartItemDto cartItemDto)
@@ -117,81 +94,6 @@ namespace SwiftCart.Application.Services.Implementation.CartServices
                { Message = "Cart Item Saved ", Data = _mapper.Map<GetCartItemDto>(cartItem) } :
                new ServiceResponse<GetCartItemDto>
                { IsSuccess = false, Message = " Item Can't saved ", Data = null };
-        }
-
-        public async Task<ServiceResponse<bool>> AddProduct(string userId, string productId, int quantity)
-        {
-            try
-            {
-                var user = await _unitOfWork.users.GetByIDAsync(userId);
-                if (user == null)
-                    return ServiceResponse<bool>.Failure("User not found");
-
-                var product = await _unitOfWork.Products.GetByIDAsync(productId);
-                if (product == null)
-                    return ServiceResponse<bool>.Failure("Product not found");
-
-                if (product.Stock < quantity)
-                    return ServiceResponse<bool>.Failure("Not enough stock");
-
-                var cartsWithUsers = await _unitOfWork.Carts.GetAllWithIncludesAsync(c => c.User);
-                var cart = cartsWithUsers.FirstOrDefault(c => c.User != null && c.User.Id == userId);
-
-                if (cart == null)
-                {
-                    cart = new Cart(user);
-                    await _unitOfWork.Carts.AddAsync(cart);
-                    await _unitOfWork.CommitChangeAsync();
-                }
-
-                cart.AddItem(product, quantity);
-                await _unitOfWork.CommitChangeAsync();
-
-                return ServiceResponse<bool>.Success(true, "Item added to cart successfully");
-            }
-            catch (Exception ex)
-            {
-                return ServiceResponse<bool>.Failure($"Error: {ex.Message}");
-            }
-        }
-
-        public async Task<ServiceResponse<bool>> UpdateItemQuantity(string itemId, int quantity)
-        {
-            var cartItem = await _unitOfWork.CartItems.GetByIDAsync(itemId);
-            if (cartItem == null)
-                return ServiceResponse<bool>.Failure("Cart item not found");
-
-            if (quantity <= 0)
-                return await RemoveItem(itemId);
-
-            if (cartItem.Product.Stock < quantity)
-                return ServiceResponse<bool>.Failure("Not enough stock");
-
-            int diff = quantity - cartItem.Quantity;
-            if (diff > 0)
-                cartItem.IncreaseQuantity(diff);
-            else if (diff < 0)
-                cartItem.DecreaseQuantity(-diff);
-
-            var result = await _unitOfWork.CommitChangeAsync();
-
-            return result > 0 
-                ? ServiceResponse<bool>.Success(true, "Quantity updated") 
-                : ServiceResponse<bool>.Failure("Failed to update quantity");
-        }
-
-        public async Task<ServiceResponse<bool>> RemoveItem(string itemId)
-        {
-            var cartItem = await _unitOfWork.CartItems.GetByIDAsync(itemId);
-            if (cartItem == null)
-                return ServiceResponse<bool>.Failure("Cart item not found");
-
-            _unitOfWork.CartItems.DeleteAsync(cartItem);
-            var result = await _unitOfWork.CommitChangeAsync();
-
-            return result > 0 
-                ? ServiceResponse<bool>.Success(true, "Item removed from cart") 
-                : ServiceResponse<bool>.Failure("Failed to remove item");
         }
     }
 }

@@ -75,14 +75,10 @@
                 </a>
 
                 <!-- Cart -->
-                <a href="@Url.Action("Index", "Cart")" class="header-action-btn cart-link">
+                <a href="cart.html" class="header-action-btn">
                     <i class="fas fa-shopping-cart"></i>
                     <span class="header-action-text">Cart</span>
-                    @{
-                        int cartCount = ViewBag.CartCount ?? 0;
-                        string displayStyle = cartCount > 0 ? "inline-flex" : "none";
-                    }
-                    <span class="header-action-count cart-count" id="cart-count" data-count="@cartCount" style="display: @displayStyle;">@cartCount</span>
+                    <span class="header-action-count cart-count" style="display: none;">0</span>
                 </a>
 
                 <!-- User Dropdown -->

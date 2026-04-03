@@ -85,11 +85,6 @@ const utils = {
 // Cart Functions
 const cart = {
     add(productId, quantity = 1, variant = null) {
-        if (typeof productsData === 'undefined') {
-            utils.showToast('Products data not available', 'error');
-            return;
-        }
-
         const product = productsData.find(p => p.id === productId);
         if (!product) return;
 
@@ -646,6 +641,6 @@ window.ShopHub = {
     cart,
     wishlist,
     language,
-    productsData: typeof productsData !== 'undefined' ? productsData : [],
-    categoriesData: typeof categoriesData !== 'undefined' ? categoriesData : []
+    productsData,
+    categoriesData
 };
