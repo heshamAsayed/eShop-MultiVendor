@@ -248,16 +248,48 @@
     </button>
 
     <!-- Toast Container -->
-    <div class="toast-container"></div>
+    <div class="position-fixed top-0 start-50 translate-middle-x p-3"
+         style="z-index: 9999; margin-top: 70px;"
+         id="toast-container">
+    </div>
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <!-- Custom JS -->
     <script src="~/js/main.js"></script>
+
+    <script>
+        async function updateCartCount() {
+            try {
+                const cartBadge = document.getElementById('cart-count');
+                if (!cartBadge) return;
+
+                const response = await fetch('/Cart/GetCartCount');
+                const data = await response.json();
+
+                if (data.count > 0) {
+                    cartBadge.textContent = data.count;
+                    cartBadge.style.display = 'inline-flex';
+                    cartBadge.style.alignItems = 'center';
+                    cartBadge.style.justifyContent = 'center';
+                } else {
+                    cartBadge.style.display = 'none';
+                    cartBadge.textContent = '0';
+                }
+            } catch (e) {
+                console.log('Cart count update failed');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', updateCartCount);
+        window.addEventListener('focus', updateCartCount);
+    </script>
+
     @await RenderSectionAsync("Scripts", required: false)
 
     <script>
-        @RenderSection("ScriptsHeader", required: false))
+        @RenderSection("ScriptsHeader", required: false);
     </script>
+    @RenderSection("ScriptCart",required:false);
 </body>
 </html>

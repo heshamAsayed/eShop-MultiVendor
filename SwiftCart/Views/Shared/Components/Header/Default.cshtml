@@ -75,46 +75,61 @@
                 </a>
 
                 <!-- Cart -->
-                <a href="cart.html" class="header-action-btn">
+                <a href="@Url.Action("Index", "Cart")" class="header-action-btn cart-link">
                     <i class="fas fa-shopping-cart"></i>
                     <span class="header-action-text">Cart</span>
-                    <span class="header-action-count cart-count" style="display: none;">0</span>
+                    <span class="header-action-count cart-count" id="cart-count" data-count="0">0</span>
                 </a>
 
                 <!-- User Dropdown -->
                 <div class="user-dropdown">
                     <button class="user-dropdown-btn">
                         <i class="far fa-user"></i>
-                        <span class="user-name">User.Identity.Name</span>
+
+                        @if (User.Identity.IsAuthenticated)
+                        {
+                            <span class="user-name">@User.Identity.Name</span>
+                        }
+                        else
+                        {
+                            <span class="user-name">Guest</span>
+                        }
+
                         <i class="fas fa-chevron-down dropdown-arrow"></i>
                     </button>
+
                     <div class="user-dropdown-menu">
-                      
                         <div class="user-dropdown-header">
-                            @* @if (User.Identity.IsAuthenticated) *@
-                            @if (false)
+
+                            @if (User.Identity.IsAuthenticated)
                             {
-                                <div class="user-dropdown-name">Welcome, User.Identity.Name!</div>
+                                <div class="user-dropdown-name">
+                                    Welcome, @User.Identity.Name!
+                                </div>
+
                                 <div class="user-dropdown-divider"></div>
-                                <a href="account.html" class="user-dropdown-item">
+
+                                <a asp-controller="Account" asp-action="Index" class="user-dropdown-item">
                                     <i class="fas fa-user"></i>
                                     <span>My Account</span>
                                 </a>
-                                <a href="account.html#orders" class="user-dropdown-item">
+
+                                <a asp-controller="Account" asp-action="Orders" class="user-dropdown-item">
                                     <i class="fas fa-box"></i>
                                     <span>My Orders</span>
                                 </a>
-                                <a href="wishlist.html" class="user-dropdown-item">
+
+                                <a asp-controller="Wishlist" asp-action="Index" class="user-dropdown-item">
                                     <i class="fas fa-heart"></i>
                                     <span>Wishlist</span>
                                 </a>
 
+                                <div class="user-dropdown-divider"></div>
+
                                 <form asp-controller="Account" asp-action="Logout" method="post">
-                                    <button type="submit" class="btn btn-link nav-link">
-                                        <a href="register.html" class="user-dropdown-item">
-                                            <i class="fas fa-user-plus"></i>
-                                            <span>Logout</span>
-                                        </a>
+                                    <button type="submit" class="user-dropdown-item" style="border:none; background:none; width:100%; text-align:left;">
+                                        <i class="fas fa-sign-out-alt"></i>
+                                        <span>Logout</span>
                                     </button>
                                 </form>
                             }
@@ -122,36 +137,21 @@
                             {
                                 <div class="user-dropdown-name">Welcome!</div>
                                 <span class="user-dropdown-email">Sign in to your account</span>
-                                <a href="login.html" class="user-dropdown-item">
+
+                                <a asp-controller="Account" asp-action="Login" class="user-dropdown-item">
                                     <i class="fas fa-sign-in-alt"></i>
                                     <span>Login</span>
                                 </a>
-                                <a href="register.html" class="user-dropdown-item">
+
+                                <a asp-controller="Account" asp-action="Register" class="user-dropdown-item">
                                     <i class="fas fa-user-plus"></i>
                                     <span>Register</span>
                                 </a>
                             }
+
                         </div>
-                        @* <a href="register.html" class="user-dropdown-item">
-                            <i class="fas fa-user-plus"></i>
-                            <span>Register</span>
-                        </a>
-                        <div class="user-dropdown-divider"></div>
-                        <a href="account.html" class="user-dropdown-item">
-                            <i class="fas fa-user"></i>
-                            <span>My Account</span>
-                        </a>
-                        <a href="account.html#orders" class="user-dropdown-item">
-                            <i class="fas fa-box"></i>
-                            <span>My Orders</span>
-                        </a>
-                        <a href="wishlist.html" class="user-dropdown-item">
-                            <i class="fas fa-heart"></i>
-                            <span>Wishlist</span>
-                        </a> *@
                     </div>
                 </div>
-
                 <!-- Mobile Menu Toggle -->
                 <button class="mobile-menu-toggle">
                     <div class="hamburger">

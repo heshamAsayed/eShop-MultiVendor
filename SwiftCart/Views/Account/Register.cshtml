@@ -1,0 +1,164 @@
+﻿@model SwiftCart.Models.Identity.RegisterModel
+@section styles {
+    <link rel="stylesheet" href="~/css/auth.css">
+}
+
+<!-- Auth Page -->
+<main class="auth-page">
+    <div class="auth-container">
+        <!-- Auth Sidebar -->
+        <div class="auth-sidebar">
+            <div class="auth-sidebar-content">
+                <!-- Logo -->
+                <div class="auth-sidebar-logo">
+                    <span class="auth-sidebar-logo-text">Shop<span>Hub</span></span>
+                </div>
+
+                <!-- Title -->
+                <h2 class="auth-sidebar-title">Join ShopHub Today!</h2>
+                <p class="auth-sidebar-desc">
+                    Create an account to start shopping, track orders, and enjoy exclusive deals from thousands of vendors.
+                </p>
+
+                <!-- Features List -->
+                <div class="auth-sidebar-features">
+                    <div class="auth-feature">
+                        <i class="fas fa-check"></i>
+                        <span>Access to 50,000+ products</span>
+                    </div>
+                    <div class="auth-feature">
+                        <i class="fas fa-check"></i>
+                        <span>Exclusive member-only discounts</span>
+                    </div>
+                    <div class="auth-feature">
+                        <i class="fas fa-check"></i>
+                        <span>Free shipping on first order</span>
+                    </div>
+                    <div class="auth-feature">
+                        <i class="fas fa-check"></i>
+                        <span>Easy order tracking</span>
+                    </div>
+                    <div class="auth-feature">
+                        <i class="fas fa-check"></i>
+                        <span>Personalized recommendations</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Auth Form Container -->
+        <div class="auth-form-container">
+            <div class="auth-form-header">
+                <h1 class="auth-form-title">Create Account</h1>
+                <p class="auth-form-subtitle">Fill in your details to get started</p>
+            </div>
+
+            <!-- Error Message -->
+            <div class="auth-error" id="auth-error" style="display: none;">
+                <i class="fas fa-exclamation-circle"></i>
+                <span id="error-message"></span>
+            </div>
+
+            <!-- Success Message -->
+            <div class="auth-success" id="auth-success" style="display: none;">
+                <i class="fas fa-check-circle"></i>
+                <span id="success-message"></span>
+            </div>
+
+            <form class="auth-form" id="register-form" asp-controller="Account" asp-action="Register" method="post">
+                <!-- Social Login Buttons -->
+                <div class="social-login">
+                    <button type="button" class="social-btn google" onclick="socialRegister('google')">
+                        <i class="fab fa-google"></i>
+                        <span>Continue with Google</span>
+                    </button>
+                    <button type="button" class="social-btn facebook" onclick="socialRegister('facebook')">
+                        <i class="fab fa-facebook-f"></i>
+                        <span>Continue with Facebook</span>
+                    </button>
+                </div>
+
+                <!-- Divider -->
+                <div class="auth-divider">
+                    <span>or register with email</span>
+                </div>
+
+                <!-- Full Name Field -->
+                <div class="auth-field">
+                    <div class="auth-field-label">
+                        @* <label for="fullname">Full Name</label> *@
+                        @Html.LabelFor(Model => Model.FullName, new { @class = "placeholder" })
+                    </div>
+                    <div class="auth-input-wrapper">
+                        <i class="fas fa-user"></i>
+                        @* <input type="text" id="fullname" name="fullname" placeholder="Enter your full name" required> *@
+                        @Html.TextBoxFor(Model => Model.FullName, new { @class = "form-control", placeholder = "Enter your full name", required = "required" })
+                        @Html.ValidationMessageFor(Model => Model.FullName, "", new { @class = "text-danger" })
+                    </div>
+                </div>
+
+                <!-- Email Field -->
+                <div class="auth-field">
+                    <div class="auth-field-label">
+                        @* <label for="email">Email Address</label> *@
+                        @Html.LabelFor(Model => Model.Email, new { @class = "placeholder" })
+                    </div>
+                    <div class="auth-input-wrapper">
+                        <i class="fas fa-envelope"></i>
+                        @* <input type="email" id="email" name="email" placeholder="Enter your email" required> *@
+                        @Html.TextBoxFor(Model => Model.Email, new { @class = "form-control", placeholder = "Enter your email", required = "required" })
+                        @Html.ValidationMessageFor(Model => Model.Email, "", new { @class = "text-danger" })
+                    </div>
+                </div>
+
+                <!-- Password Field -->
+                <div class="auth-field">
+                    <div class="auth-field-label">
+                        @* <label for="password">Password</label> *@
+                        @Html.LabelFor(Model => Model.Password, new { @class = "placeholder" })
+                    </div>
+                    <div class="auth-input-wrapper">
+                        <i class="fas fa-lock"></i>
+                        @* <input type="password" id="password" name="password" placeholder="Create a password" required minlength="6"> *@
+                        @Html.PasswordFor(Model => Model.Password, new { @class = "form-control", placeholder = "Create a password", required = "required", minlength = "6" })
+                        @Html.ValidationMessageFor(Model => Model.Password, "", new { @class = "text-danger" })
+                        <i class="fas fa-eye toggle-password" onclick="togglePassword('password')"></i>
+                    </div>
+                    <div class="form-text">Must be at least 6 characters</div>
+                </div>
+
+                <!-- Confirm Password Field -->
+                <div class="auth-field">
+                    <div class="auth-field-label">
+                        @* <label for="confirmPassword">Confirm Password</label> *@
+                        @Html.LabelFor(Model => Model.ConfirmPassword, new { @class = "placeholder" })
+                    </div>
+                    <div class="auth-input-wrapper">
+                        <i class="fas fa-lock"></i>
+                        @* <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Confirm your password" required> *@
+                        @Html.PasswordFor(Model => Model.ConfirmPassword, new { @class = "form-control", placeholder = "Confirm your password", required = "required" })
+                        @Html.ValidationMessageFor(Model => Model.ConfirmPassword, "", new { @class = "text-danger" })
+                        <i class="fas fa-eye toggle-password" onclick="togglePassword('confirmPassword')"></i>
+                    </div>
+                </div>
+
+                <!-- Terms Agreement -->
+                <div class="auth-remember">
+                    <input type="checkbox" id="terms" name="terms" required>
+                    <label for="terms">I agree to the <a href="#" style="color: var(--primary-color);">Terms of Service</a> and <a href="#" style="color: var(--primary-color);">Privacy Policy</a></label>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" class="btn btn-primary auth-submit">
+                    <span id="register-btn-text">Create Account</span>
+                    <i class="fas fa-spinner fa-spin" id="register-spinner" style="display: none;"></i>
+                </button>
+
+                <!-- Auth Footer -->
+                <div class="auth-footer">
+                    Already have an account? <a asp-action="Login" asp-controller="Account">Sign In</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>

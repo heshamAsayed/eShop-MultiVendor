@@ -2,6 +2,7 @@
 using SwiftCart.Application.DTOs.Carts;
 using SwiftCart.Application.DTOs.Category;
 using SwiftCart.Application.DTOs.Identity;
+using SwiftCart.Application.DTOs.Identity.Users;
 using SwiftCart.Application.DTOs.Identity.Vendor;
 using SwiftCart.Application.DTOs.Offers;
 using SwiftCart.Application.DTOs.Orders;
@@ -76,13 +77,26 @@ namespace SwiftCart.Application.Mapping
             // USERS MAPPINGS
             // ============================================
             CreateMap<GetUser, ApplicationUser>().ReverseMap()
-                .ForMember(dest => dest.Vendor,
-                opt => opt.MapFrom(src => src.VendorProfile != null));
+                .ForMember(dest => dest.CartId,
+                    opt => opt.MapFrom(src => src.Cart != null ? src.Cart.Id : string.Empty))
+                .ForMember(dest => dest.WishlistId,
+                    opt => opt.MapFrom(src => src.Wishlist != null ? src.Wishlist.Id : string.Empty))
+                .ForMember(dest => dest.IsVendor,
+                    opt => opt.MapFrom(src => src.VendorProfile != null))
+                .ForMember(dest => dest.VendorStoreName,
+                    opt => opt.MapFrom(src => src.VendorProfile != null ? src.VendorProfile.StoreName : null));
             CreateMap<VendorProfileDto, VendorProfile>().ReverseMap();
             CreateMap<RegisterDto, ApplicationUser>()
                 .ConstructUsing(src => new ApplicationUser(src.Email, src.FullName))
                 .ForMember(dest => dest.PhoneNumber,
                     opt => opt.MapFrom(src => src.PhoneNumber));
+            CreateMap<UpdateUserDto, ApplicationUser>()
+                .ForMember(dest => dest.Id, opt => opt.Ignore())
+                .ForMember(dest => dest.PasswordHash, opt => opt.Ignore())
+                .ForMember(dest => dest.CreatedAt, opt => opt.Ignore())
+                .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
+            CreateMap<UpdateUserDto, ApplicationUser>()
+                .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
 
             // ============================================
             // CART MAPPINGS

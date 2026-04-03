@@ -55,6 +55,7 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Products
             // Specifications
             builder.OwnsOne(p => p.Specifications, spec =>
             {
+                spec.Property(s => s.Id).HasMaxLength(50).IsRequired();
                 spec.Property(s => s.CPU).HasMaxLength(100);
                 spec.Property(s => s.RAM).HasMaxLength(50);
                 spec.Property(s => s.Storage).HasMaxLength(100);

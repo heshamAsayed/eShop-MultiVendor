@@ -1,13 +1,13 @@
 using Microsoft.AspNetCore.Identity;
 using SwiftCart.Application.DependencyInjection;
+using SwiftCart.Application.Features.Account.Account;
 using SwiftCart.Core.Entities.Identity;
 using SwiftCart.Infrastructure.DependencyInjection;
-using SwiftCart.Infrastructure.Persistence.SeedData;
 using SwiftCart.Infrastructure.Persistence;
+using SwiftCart.Infrastructure.Persistence.SeedData;
 
 
 var builder = WebApplication.CreateBuilder(args);
-
 // Add services to the container.
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
@@ -16,6 +16,9 @@ builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 builder.Services.AddRazorPages();
 builder.Services.AddControllersWithViews();
 
+// inside builder.Services
+builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(AccountHandler).Assembly));
+
 // Add DependencyInjection Services
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddApplicationLayerSerivces();
@@ -23,7 +26,8 @@ builder.Services.AddAutoMapper(map => { }, typeof(SwiftCart.Application.Mapping.
 builder.Services.AddAutoMapper(map => { }, typeof(SwiftCart.Mapping.MappingProfile).Assembly);
 
 // Add Service Identity
-builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options => {
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+{
     options.Password.RequireDigit = false;
     options.Password.RequiredLength = 6;
     options.Password.RequireNonAlphanumeric = false;
@@ -35,6 +39,9 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options => {
 
 
 var app = builder.Build();
+
+// User Global Exception Handler Middleware
+app.UseGlobalExceptionInfrastructure();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

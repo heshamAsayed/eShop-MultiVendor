@@ -5,7 +5,8 @@ namespace SwiftCart.Models
 {
     public class ModelResponse
     {
-        public IList<GetCategories> Categories { get; set; }
-        public IList<GetProducts> Products { get; set; }
+        public IList<GetCategories>? Categories { get; set; }
+        public IList<GetProducts>? Products { get; set; }
+        //public GetUser? user { get; set; }
     }
 }

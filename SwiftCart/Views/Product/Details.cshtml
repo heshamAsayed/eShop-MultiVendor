@@ -181,8 +181,26 @@
                 return;
             }
             const qty = parseInt(document.getElementById('quantity-input').value);
-            cart.add(currentProduct.id, qty);
-            utils.showToast('Added to cart!', 'success');
+            addToCartApi(currentProduct.id, qty);
+        }
+
+        async function addToCartApi(productId, quantity) {
+            try {
+                const response = await fetch('/Cart/AddProduct', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ProductId: productId, Quantity: quantity })
+                });
+
+                const result = await response.json();
+                utils.showToast(result.message, result.isSuccess ? 'success' : 'danger');
+
+                if (result.isSuccess && window.updateCartCount) {
+                    window.updateCartCount();
+                }
+            } catch (err) {
+                utils.showToast('Error adding to cart', 'danger');
+            }
         }
 
         function buyNow() {
@@ -191,7 +209,7 @@
                 return;
             }
             addToCart();
-            window.location.href = '/Cart';
+            setTimeout(() => window.location.href = '/Cart', 500);
         }
 
         function toggleWishlist() {

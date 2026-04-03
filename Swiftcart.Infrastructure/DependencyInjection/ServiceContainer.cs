@@ -1,9 +1,15 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Builder;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SwiftCart.Application.Services.Interfaces.Auth;
+using SwiftCart.Application.Services.Interfaces.Auth.GenerateToken;
 using SwiftCart.Core.Interfaces;
+using SwiftCart.Infrastructure.Exceptions;
 using SwiftCart.Infrastructure.Persistence;
+using SwiftCart.Infrastructure.Repositories.Authentication;
 using SwiftCart.Infrastructure.Repositories.Common;
+using SwiftCart.Infrastructure.Services;
 
 namespace SwiftCart.Infrastructure.DependencyInjection
 {
@@ -20,12 +26,19 @@ namespace SwiftCart.Infrastructure.DependencyInjection
                 }));
             services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
             services.AddScoped<IUnitOfWork, UnitOfWork>();
+            services.AddScoped<IJwtProvider, JwtProvider>();
+            services.AddScoped<IAuthService, AuthService>();
+            services.Configure<JwtSettings>(configuration.GetSection("JwtSettings"));
 
 
 
             return services;
         }
 
+        public static IApplicationBuilder UseGlobalExceptionInfrastructure(this IApplicationBuilder app)
+        {
+            return app.UseMiddleware<ExceptionHandlerMiddleware>();
+        }
 
     }
 }

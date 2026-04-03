@@ -1,7 +1,14 @@
 ﻿using AutoMapper;
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using SwiftCart.Application.DTOs.Product;
-using SwiftCart.Application.Services.Interfaces;
+using SwiftCart.Application.Features.Product.AddProduct;
+using SwiftCart.Application.Features.Product.DeleteProduct;
+using SwiftCart.Application.Features.Product.Details;
+using SwiftCart.Application.Features.Product.GetEditProduct;
+using SwiftCart.Application.Features.Product.GetProductsByCategory;
+using SwiftCart.Application.Features.Product.PostEditProduct;
+using SwiftCart.Application.Features.Product.Product;
 using SwiftCart.Models.Product;
 
 namespace SwiftCart.Controllers
@@ -9,16 +16,16 @@ namespace SwiftCart.Controllers
     public class ProductController : Controller
     {
         private readonly ILogger<ProductController> _logger;
-        private readonly IProductService _productService;
+        private readonly IMediator _mediator;
         private readonly IMapper _mapper;
 
         public ProductController(
             ILogger<ProductController> logger,
-            IProductService productService,
+            IMediator mediator,
             IMapper mapper)
         {
             _logger = logger;
-            _productService = productService;
+            _mediator = mediator;
             _mapper = mapper;
         }
 
@@ -28,7 +35,7 @@ namespace SwiftCart.Controllers
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            var result = await _productService.GetProductsAsync();
+            var result = await _mediator.Send(new ProductQuery());
 
             if (!result.IsSuccess || result.Data == null)
             {
@@ -47,7 +54,7 @@ namespace SwiftCart.Controllers
             if (string.IsNullOrWhiteSpace(categoryName))
                 return BadRequest("Category name is required.");
 
-            var result = await _productService.GetProductsByCategoryNameAsync(categoryName);
+            var result = await _mediator.Send(new GetProductsByCategoryQuery(categoryName));
 
             if (!result.IsSuccess || result.Data == null)
             {
@@ -61,9 +68,9 @@ namespace SwiftCart.Controllers
 
         // GET: /Product/Details/{id}
         [HttpGet]
-        public async Task<IActionResult> Details(Guid id)
+        public async Task<IActionResult> Details(string id)
         {
-            var result = await _productService.GetProductById(id);
+            var result = await _mediator.Send(new DetailsQuery(id));
 
             if (!result.IsSuccess || result.Data == null)
                 return NotFound($"Product with ID {id} not found.");
@@ -78,10 +85,7 @@ namespace SwiftCart.Controllers
 
         // GET: Show Fomr Add
         [HttpGet]
-        public IActionResult AddProduct()
-        {
-            return View(new AddProduct());
-        }
+        public IActionResult AddProduct() => View(new AddProduct());
 
         // POST: Adding
         [HttpPost]
@@ -93,8 +97,7 @@ namespace SwiftCart.Controllers
 
             try
             {
-                var createDto = _mapper.Map<CreateProduct>(model);
-                var result = await _productService.CreateProduct(createDto);
+                var result = await _mediator.Send(new AddProductCommand(_mapper.Map<CreateProduct>(model)));
 
                 if (result.IsSuccess)
                 {
@@ -115,9 +118,9 @@ namespace SwiftCart.Controllers
 
         // GET:  Show Form Update
         [HttpGet]
-        public async Task<IActionResult> EditProduct(Guid id)
+        public async Task<IActionResult> EditProduct(string id)
         {
-            var result = await _productService.GetProductById(id);
+            var result = await _mediator.Send(new GetEditProductQuery(id));
 
             if (!result.IsSuccess || result.Data == null)
                 return NotFound();
@@ -136,8 +139,7 @@ namespace SwiftCart.Controllers
 
             try
             {
-                var updateDto = _mapper.Map<UpdateProduct>(model);
-                var result = await _productService.UpdateProduct(updateDto);
+                var result = await _mediator.Send(new PostEditProductCommand(_mapper.Map<UpdateProduct>(model)));
 
                 if (result.IsSuccess)
                 {
@@ -159,11 +161,11 @@ namespace SwiftCart.Controllers
         // POST: Delete
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteProduct(Guid id)
+        public async Task<IActionResult> DeleteProduct(string id)
         {
             try
             {
-                var result = await _productService.DeleteProduct(id);
+                var result = await _mediator.Send(new DeleteProductCommand(id));
 
                 if (result.IsSuccess)
                     TempData["Success"] = "Product deleted successfully!";

@@ -1,6 +1,15 @@
-﻿namespace SwiftCart.Models.Category
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace SwiftCart.Models.Category
 {
     public class AddCategory
     {
+        [Required]
+        public string Name { get; set; } = string.Empty;
+
+        [Required]
+        public string Description { get; set; } = string.Empty;
+
+        public string? ImageUrl { get; set; }
     }
 }

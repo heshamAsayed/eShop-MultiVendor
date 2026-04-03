@@ -31,15 +31,19 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Identity
                 .HasForeignKey<Wishlist>("UserId")
                 .OnDelete(DeleteBehavior.Cascade);
 
-            //builder.HasMany(u => u.Orders)
-            //    .WithOne(o => o.User)
-            //    .HasForeignKey("UserId")
-            //    .OnDelete(DeleteBehavior.Restrict);
+            builder.OwnsMany(u => u.RefreshTokens, rt =>
+            {
+                rt.ToTable("UserRefreshTokens");
+                rt.WithOwner().HasForeignKey("UserId");
+                rt.Property<int>("Id");
+                rt.HasKey("Id");
 
-            //builder.HasMany(u => u.Reviews)
-            //    .WithOne(r => r.User)
-            //    .HasForeignKey("UserId")
-            //    .OnDelete(DeleteBehavior.Restrict);
+                rt.Property(t => t.Token).IsRequired().HasMaxLength(500);
+                rt.Property(t => t.Created).IsRequired();
+                rt.Property(t => t.Expires).IsRequired();
+            });
+            builder.Navigation(u => u.RefreshTokens)
+                .UsePropertyAccessMode(PropertyAccessMode.Field);
 
             builder.HasOne(u => u.VendorProfile)
                 .WithOne(vp => vp.User)

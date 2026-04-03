@@ -12,16 +12,15 @@ namespace SwiftCart.Core.Entities.Carts
 
 
         protected CartItem() { }
-        public CartItem(Product product, int quantity, Cart cart) : base()
+        public CartItem(Product product, Cart cart) : base()
         {
             Product = product;
-            Quantity = quantity;
+            Quantity = 1;
             Cart = cart;
         }
 
 
-
-        public void UpdateQuantity(int quantity)
+        public void IncreaseQuantity(int quantity)
         {
             if (quantity < 1)
                 throw new ArgumentException("Quantity must be at least 1.");
@@ -30,6 +29,15 @@ namespace SwiftCart.Core.Entities.Carts
             if (Quantity < 0)
                 throw new ArgumentException("Error in Product Data");
             Quantity += quantity;
+        }
+        public void DecreaseQuantity(int quantity)
+        {
+            if (Quantity < 1)
+                throw new Exception("Error in Product Data");
+            if (Quantity - quantity > Product.Stock)
+
+
+                Quantity -= quantity;
         }
         public decimal TotalPrice => Product.Price * Quantity;
 

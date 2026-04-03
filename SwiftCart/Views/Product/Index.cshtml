@@ -1,14 +1,14 @@
-﻿@model List<SwiftCart.Models.Product.GetProducts>
+﻿    @model List<SwiftCart.Models.Product.GetProducts>
   
 
     <!-- Custom CSS -->
-@section Styles {
+    @section Styles {
     <link rel="stylesheet" href="~/css/components.css">
     <link rel="stylesheet" href="~/css/products.css">
-}
+    }
 
-<!-- Page Header -->
-<section class="page-header">
+    <!-- Page Header -->
+    <section class="page-header">
     <div class="container">
         <h1 class="page-title">Products</h1>
         <nav class="breadcrumb">
@@ -17,10 +17,10 @@
             <span class="breadcrumb-current">Products</span>
         </nav>
     </div>
-</section>
+    </section>
 
-<!-- Products Page -->
-<section class="products-page">
+    <!-- Products Page -->
+    <section class="products-page">
     <div class="container">
         <!-- Mobile Filter Toggle -->
         <button class="btn btn-outline mobile-filter-toggle" id="mobile-filter-toggle">
@@ -174,9 +174,9 @@
                 </div>
 
                 <!-- Products Grid -->
-                <div class="products-container" id="products-container">
-                    <!-- Products will be loaded here by JavaScript -->
-                </div>
+                    <div class="products-container" id="products-container">
+                        <!-- Products will be loaded here by JavaScript -->
+                    </div>
 
                 <!-- No Products Found -->
                 <div class="no-products" id="no-products" style="display: none;">
@@ -195,445 +195,109 @@
             </div>
         </div>
     </div>
-</section>
+    </section>
 
 
-<!-- Back to Top Button -->
-<button class="back-to-top">
-    <i class="fas fa-chevron-up"></i>
-</button>
+@section ScriptCart{
 
-<!-- Toast Container -->
-<div class="toast-container"></div>
+    <!-- Toast Container -->
+    <div class="position-fixed top-0 start-50 translate-middle-x p-3"
+         style="z-index: 9999; margin-top: 70px;"
+         id="toast-container">
+    </div>
 
-<!-- Bootstrap JS -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let productsData = @Html.Raw(Json.Serialize(Model));
 
-<!-- Custom JS -->
-<script src="~/js/data.js"></script>
-<script src="~/js/main.js"></script>
-
-<!-- Products Page Script -->
-<script>
-    // Products Page State
-    let productsData = @Html.Raw(Json.Serialize(Model));
-
-    const productsState = {
-        currentPage: 1,
-        itemsPerPage: 12,
-        filters: {
-            categories: [],
-            minPrice: 0,
-            maxPrice: 10000,
-            brands: [],
-            rating: 0,
-            colors: []
-        },
-        sortBy: 'default',
-        viewMode: 'grid',
-        filteredProducts: []
-    };
-
-    // Generate star rating HTML
-    function generateStars(rating) {
-        let stars = '';
-        const fullStars = Math.floor(rating);
-        const hasHalf = rating % 1 >= 0.5;
-
-        for (let i = 0; i < 5; i++) {
-            if (i < fullStars) {
-                stars += '<i class="fas fa-star"></i>';
-            } else if (i === fullStars && hasHalf) {
-                stars += '<i class="fas fa-star-half-alt"></i>';
-            } else {
-                stars += '<i class="far fa-star empty"></i>';
-            }
-        }
-        return stars;
-    }
-
-    // Create product card HTML using GetProducts model
-    function createProductCard(product) {
-        const salePrice = null; // No sale price in current model
-        const isInWishlist = false; // Will be handled later if wishlist is implemented
-
-        return `
-            <div class="product-card" data-product-id="${product.id}">
-                <div class="product-image-wrapper">
-                    <img src="${product.thumbnailUrl || '/images/placeholder.jpg'}"
-                         alt="${product.name}"
-                         class="product-image"
-                         onerror="this.src='~/images/placeholder.jpg'">
-
-                    <div class="product-badges">
-                        ${product.createAt && (new Date(product.createAt) > new Date(Date.now() - 30*24*60*60*1000)) ?
-                            '<span class="product-badge new">New</span>' : ''}
+        function renderProducts() {
+            const container = document.getElementById('products-container');
+            container.innerHTML = productsData.map(product => `
+                <div class="product-card">
+                    <div class="product-image-wrapper">
+                        <img src="${product.thumbnailUrl || '/images/placeholder.jpg'}"
+                             alt="${product.name}"
+                             class="product-image" />
                     </div>
-
-                    <div class="product-actions">
-                        <button class="product-action-btn wishlist-btn" onclick="wishlist.toggle('${product.id}')">
-                            <i class="far fa-heart"></i>
-                        </button>
-                        <button class="product-action-btn" onclick="quickView('${product.id}')">
-                            <i class="far fa-eye"></i>
-                        </button>
+                    <div class="product-info">
+                        <h3 class="product-name">${product.name}</h3>
+                        <p class="product-price">$${parseFloat(product.price).toFixed(2)}</p>
+                        <p class="product-stock ${product.stock > 0 ? 'in-stock' : 'out-of-stock'}">
+                            ${product.stock > 0 ? `${product.stock} in stock` : 'Out of Stock'}
+                        </p>
                     </div>
-                </div>
-                <div class="product-info">
-                    <div class="product-category">${product.brand || 'General'}</div>
-                    <h3 class="product-name">
-                        <a href="product-details.html?id=${product.id}">${product.name}</a>
-                    </h3>
-                    <div class="product-rating">
-                        <div class="product-stars">
-                            ${generateStars(product.rate)}
-                        </div>
-                        <span class="product-rating-count">(${product.rate || 0})</span>
-                    </div>
-                    <div class="product-price">
-                        <span class="product-current-price">$${parseFloat(product.price).toFixed(2)}</span>
-                    </div>
-                    <button class="btn btn-primary product-add-cart"
-                            onclick="cart.add('${product.id}')"
-                            ${product.stock === 0 ? 'disabled' : ''}>
+                    <button class="btn btn-add-to-cart"
+                            onclick="addToCart('${product.id}')"
+                            ${product.stock === 0 ? 'disabled' : ''}
+                            title="${product.stock === 0 ? 'Out of Stock' : 'Add to Cart'}">
                         <i class="fas fa-shopping-cart"></i>
-                        ${product.stock === 0 ? 'Out of Stock' : 'Add to Cart'}
+                        <span class="btn-text">${product.stock === 0 ? 'Out of Stock' : 'Add to Cart'}</span>
                     </button>
                 </div>
-            </div>
-        `;
-    }
-
-    // Quick view function
-    function quickView(productId) {
-        const product = productsData.find(p => p.id === productId);
-        if (!product) return;
-        utils.showToast('Quick view for ' + product.name, 'info');
-    }
-
-    // Populate brand filter
-    function populateBrandFilter() {
-        const brandList = document.getElementById('brand-list');
-        const brands = [...new Set(productsData.map(p => p.brand).filter(Boolean))];
-
-        if (brands.length === 0) {
-            brandList.innerHTML = '<p class="text-muted">No brands available</p>';
-            return;
+            `).join('');
         }
 
-        brandList.innerHTML = brands.map(brand => `
-            <label class="brand-item">
-                <input type="checkbox" name="brand" value="${brand}">
-                <span>${brand}</span>
-                <span class="category-count">(${productsData.filter(p => p.brand === brand).length})</span>
-            </label>
-        `).join('');
-    }
+        async function addToCart(productId) {
+            try {
+                const response = await fetch('/Cart/AddProduct', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ProductId: productId, Quantity: 1 })
+                });
 
-    // Populate category counts (using CategoryId for now)
-    function populateCategoryCounts() {
-        const allCount = document.getElementById('all-count');
-        if (allCount) {
-            allCount.textContent = `(${productsData.length})`;
-        }
-    }
+                const result = await response.json();
+                showToast(result.message, result.isSuccess ? 'success' : 'danger');
 
-    // Apply filters
-    function applyFilters() {
-        let filtered = [...productsData];
-
-        // Category filter (currently disabled as we don't have category name, only CategoryId)
-        // You can enhance this later when you add Category name to the model
-
-        // Price filter
-        const minPrice = parseFloat(document.getElementById('price-min').value) || 0;
-        const maxPrice = parseFloat(document.getElementById('price-max').value) || 10000;
-
-        filtered = filtered.filter(p => {
-            const price = parseFloat(p.price);
-            return price >= minPrice && price <= maxPrice;
-        });
-
-        // Brand filter
-        const brandCheckboxes = document.querySelectorAll('input[name="brand"]:checked');
-        const selectedBrands = Array.from(brandCheckboxes).map(cb => cb.value);
-        if (selectedBrands.length > 0) {
-            filtered = filtered.filter(p => selectedBrands.includes(p.brand));
+                if (result.isSuccess && window.updateCartCount) {
+                    window.updateCartCount();
+                }
+            } catch (err) {
+                showToast('Something went wrong. Please try again.', 'danger');
+            }
         }
 
-        // Rating filter
-        const selectedRating = document.querySelector('input[name="rating"]:checked');
-        const minRating = parseInt(selectedRating.value);
-        if (minRating > 0) {
-            filtered = filtered.filter(p => (p.rate || 0) >= minRating);
+        function showToast(message, type = 'success') {
+            const icons = {
+                success: '✅',
+                danger:  '❌',
+                warning: '⚠️',
+                info:    'ℹ️'
+            };
+
+            const toastId = `toast-${Date.now()}`;
+            const toastHtml = `
+                <div id="${toastId}"
+                     class="toast align-items-center text-white bg-${type} border-0 shadow"
+                     role="alert"
+                     aria-live="assertive"
+                     aria-atomic="true"
+                     data-bs-delay="3500">
+                    <div class="d-flex">
+                        <div class="toast-body fs-6 fw-semibold">
+                            <span class="me-2">${icons[type] ?? ''}</span>
+                            ${message}
+                        </div>
+                        <button type="button"
+                                class="btn-close btn-close-white me-2 m-auto"
+                                data-bs-dismiss="toast"
+                                aria-label="Close">
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            const container = document.getElementById('toast-container');
+            container.insertAdjacentHTML('beforeend', toastHtml);
+
+            const toastEl = document.getElementById(toastId);
+            const toast = new bootstrap.Toast(toastEl);
+            toast.show();
+
+            // تنظيف بعد ما يختفي
+            toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
         }
 
-        productsState.filteredProducts = filtered;
-        productsState.currentPage = 1;
-
-        sortProducts();
-        renderProducts();
-        renderPagination();
-        updateCounts();
-    }
-
-    // Sort products
-    function sortProducts() {
-        const sorted = [...productsState.filteredProducts];
-
-        switch (productsState.sortBy) {
-            case 'price-low':
-                sorted.sort((a, b) => parseFloat(a.price) - parseFloat(b.price));
-                break;
-            case 'price-high':
-                sorted.sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
-                break;
-            case 'name-az':
-                sorted.sort((a, b) => a.name.localeCompare(b.name));
-                break;
-            case 'name-za':
-                sorted.sort((a, b) => b.name.localeCompare(a.name));
-                break;
-            case 'rating':
-                sorted.sort((a, b) => (b.rate || 0) - (a.rate || 0));
-                break;
-            case 'newest':
-                sorted.sort((a, b) => new Date(b.createAt) - new Date(a.createAt));
-                break;
-            case 'bestselling':
-                sorted.sort((a, b) => (b.sold || 0) - (a.sold || 0));
-                break;
-            default:
-                // Default: newest first
-                sorted.sort((a, b) => new Date(b.createAt) - new Date(a.createAt));
-        }
-
-        productsState.filteredProducts = sorted;
-    }
-
-    // Render products
-    function renderProducts() {
-        const container = document.getElementById('products-container');
-        const noProducts = document.getElementById('no-products');
-
-        const startIndex = (productsState.currentPage - 1) * productsState.itemsPerPage;
-        const endIndex = startIndex + productsState.itemsPerPage;
-        const productsToShow = productsState.filteredProducts.slice(startIndex, endIndex);
-
-        if (productsToShow.length === 0) {
-            container.innerHTML = '';
-            noProducts.style.display = 'block';
-        } else {
-            noProducts.style.display = 'none';
-            container.innerHTML = productsToShow.map(product => createProductCard(product)).join('');
-        }
-
-        container.classList.toggle('list-view', productsState.viewMode === 'list');
-    }
-
-    // Render pagination
-    function renderPagination() {
-        const pagination = document.getElementById('pagination');
-        const totalPages = Math.ceil(productsState.filteredProducts.length / productsState.itemsPerPage);
-
-        if (totalPages <= 1) {
-            pagination.innerHTML = '';
-            return;
-        }
-
-        let html = '';
-
-        // Previous button
-        html += `<button class="pagination-btn" ${productsState.currentPage === 1 ? 'disabled' : ''} onclick="goToPage(${productsState.currentPage - 1})">
-            <i class="fas fa-chevron-left"></i>
-        </button>`;
-
-        // Page numbers
-        const maxVisiblePages = 5;
-        let startPage = Math.max(1, productsState.currentPage - Math.floor(maxVisiblePages / 2));
-        let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
-
-        if (endPage - startPage + 1 < maxVisiblePages) {
-            startPage = Math.max(1, endPage - maxVisiblePages + 1);
-        }
-
-        if (startPage > 1) {
-            html += `<button class="pagination-btn" onclick="goToPage(1)">1</button>`;
-            if (startPage > 2) html += `<span class="pagination-ellipsis">...</span>`;
-        }
-
-        for (let i = startPage; i <= endPage; i++) {
-            html += `<button class="pagination-btn ${i === productsState.currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
-        }
-
-        if (endPage < totalPages) {
-            if (endPage < totalPages - 1) html += `<span class="pagination-ellipsis">...</span>`;
-            html += `<button class="pagination-btn" onclick="goToPage(${totalPages})">${totalPages}</button>`;
-        }
-
-        // Next button
-        html += `<button class="pagination-btn" ${productsState.currentPage === totalPages ? 'disabled' : ''} onclick="goToPage(${productsState.currentPage + 1})">
-            <i class="fas fa-chevron-right"></i>
-        </button>`;
-
-        pagination.innerHTML = html;
-    }
-
-    // Go to page
-    function goToPage(page) {
-        const totalPages = Math.ceil(productsState.filteredProducts.length / productsState.itemsPerPage);
-        if (page < 1 || page > totalPages) return;
-
-        productsState.currentPage = page;
-        renderProducts();
-        renderPagination();
-        updateCounts();
-
-        document.querySelector('.products-toolbar').scrollIntoView({ behavior: 'smooth' });
-    }
-
-    // Update counts
-    function updateCounts() {
-        const totalCount = productsState.filteredProducts.length;
-        const startIndex = (productsState.currentPage - 1) * productsState.itemsPerPage;
-        const endIndex = Math.min(startIndex + productsState.itemsPerPage, totalCount);
-
-        document.getElementById('total-count').textContent = totalCount;
-        document.getElementById('showing-count').textContent = totalCount > 0 ?
-            `${startIndex + 1}-${endIndex}` : '0';
-    }
-
-    // Clear all filters
-    function clearFilters() {
-        document.querySelectorAll('input[name="category"]').forEach(cb => cb.checked = cb.value === 'all');
-        document.querySelectorAll('input[name="brand"]').forEach(cb => cb.checked = false);
-        document.querySelector('input[name="rating"][value="0"]').checked = true;
-
-        document.getElementById('price-min').value = '';
-        document.getElementById('price-max').value = '';
-        document.getElementById('price-slider').value = 10000;
-
-        productsState.filters = {
-            categories: [],
-            minPrice: 0,
-            maxPrice: 10000,
-            brands: [],
-            rating: 0,
-            colors: []
-        };
-
-        productsState.sortBy = 'default';
-        productsState.currentPage = 1;
-        document.getElementById('sort-select').value = 'default';
-
-        applyFilters();
-    }
-
-    // Initialize filter toggles
-    function initFilterToggles() {
-        document.querySelectorAll('.filter-header').forEach(header => {
-            header.addEventListener('click', function() {
-                const section = this.closest('.filter-section');
-                section.classList.toggle('collapsed');
-            });
-        });
-    }
-
-    // Init view toggle
-    function initViewToggle() {
-        document.querySelectorAll('.view-btn').forEach(btn => {
-            btn.addEventListener('click', function() {
-                document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
-                this.classList.add('active');
-                productsState.viewMode = this.dataset.view;
-                renderProducts();
-            });
-        });
-    }
-
-    // Init sort select
-    function initSortSelect() {
-        document.getElementById('sort-select').addEventListener('change', function() {
-            productsState.sortBy = this.value;
-            sortProducts();
+        document.addEventListener('DOMContentLoaded', function () {
             renderProducts();
-            renderPagination();
         });
-    }
-
-    // Init price range
-    function initPriceRange() {
-        const slider = document.getElementById('price-slider');
-        const maxInput = document.getElementById('price-max');
-        const maxLabel = document.getElementById('price-max-label');
-
-        slider.addEventListener('input', function() {
-            maxInput.value = this.value;
-            maxLabel.textContent = `$${parseInt(this.value).toLocaleString()}`;
-        });
-
-        maxInput.addEventListener('change', function() {
-            let val = parseInt(this.value) || 10000;
-            slider.value = val;
-            maxLabel.textContent = `$${val.toLocaleString()}`;
-        });
-    }
-
-    // Init mobile filter
-    function initMobileFilter() {
-        const toggle = document.getElementById('mobile-filter-toggle');
-        const sidebar = document.getElementById('products-sidebar');
-        const close = document.getElementById('sidebar-close');
-        const overlay = document.getElementById('sidebar-overlay');
-
-        if (toggle && sidebar) {
-            toggle.addEventListener('click', () => {
-                sidebar.classList.add('active');
-                if (overlay) overlay.classList.add('active');
-                document.body.style.overflow = 'hidden';
-            });
-
-            if (close) {
-                close.addEventListener('click', () => {
-                    sidebar.classList.remove('active');
-                    if (overlay) overlay.classList.remove('active');
-                    document.body.style.overflow = '';
-                });
-            }
-
-            if (overlay) {
-                overlay.addEventListener('click', () => {
-                    sidebar.classList.remove('active');
-                    overlay.classList.remove('active');
-                    document.body.style.overflow = '';
-                });
-            }
-        }
-    }
-
-    // Initialize everything
-    document.addEventListener('DOMContentLoaded', function() {
-        // Populate dynamic filters
-        populateBrandFilter();
-        populateCategoryCounts();
-
-        // Initialize interactions
-        initFilterToggles();
-        initViewToggle();
-        initSortSelect();
-        initPriceRange();
-        initMobileFilter();
-
-        // Initial load
-        productsState.filteredProducts = [...productsData];
-        sortProducts();
-        renderProducts();
-        renderPagination();
-        updateCounts();
-
-        // Event listeners for filter buttons
-        document.getElementById('apply-filters').addEventListener('click', applyFilters);
-        document.getElementById('clear-filters').addEventListener('click', clearFilters);
-        document.getElementById('reset-filters').addEventListener('click', clearFilters);
-    });
-</script>
+    </script>
+}

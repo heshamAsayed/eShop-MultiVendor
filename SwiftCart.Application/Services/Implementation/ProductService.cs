@@ -16,84 +16,77 @@ namespace SwiftCart.Application.Services.Implementation
             await _unitOfWork.Products.AddAsync(entityMap);
             var result = await _unitOfWork.CommitChangeAsync();
             if (result > 0)
-                return new ServiceResponse<GetProduct> { Message = "Product Created Successful" };
+                return ServiceResponse<GetProduct>.Success(_mapper.Map<GetProduct>(entityMap), "Product Created Successful");
 
-            return new ServiceResponse<GetProduct>
-            {
-                IsSuccess = false,
-                Message = "Product Can't Created ",
-                Data = _mapper.Map<GetProduct>(entityMap)
-            };
+            return ServiceResponse<GetProduct>.Failure("Product Can't Created");
         }
 
         //Delete Product 
-        public async Task<ServiceResponse<GetProduct>> DeleteProduct(Guid id)
+        public async Task<ServiceResponse<GetProduct>> DeleteProduct(string id)
         {
             var product = await _unitOfWork.Products.GetByIDAsync(id);
             if (product == null)
-                return new ServiceResponse<GetProduct> { IsSuccess = false, Message = "The Product Not Found" };
+                return ServiceResponse<GetProduct>.Failure("The Product Not Found");
 
             _unitOfWork.Products.DeleteAsync(product);
             await _unitOfWork.CommitChangeAsync();
-            return new ServiceResponse<GetProduct> { Message = "Product Deleted Successful", Data = _mapper.Map<GetProduct>(product) };
-
+            return ServiceResponse<GetProduct>.Success(_mapper.Map<GetProduct>(product), "Product Deleted Successful");
         }
 
         //Retriver one
-        public async Task<ServiceResponse<GetProduct>?> GetProductById(Guid id)
+        public async Task<ServiceResponse<GetProduct>?> GetProductById(string id)
         {
             var product = await _unitOfWork.Products.GetByIDAsync(id);
             if (product == null)
                 return null;
             var entityMap = _mapper.Map<GetProduct>(product);
-            return new ServiceResponse<GetProduct>
-            {
-                Data = entityMap
-            };
+            return ServiceResponse<GetProduct>.Success(entityMap);
         }
-        //Retriver one
-
+        //Retriver All
         public async Task<ServiceResponse<IEnumerable<GetProduct>>> GetProductsAsync()
         {
             var Products = await _unitOfWork.Products.GetAllAsync();
-            return new ServiceResponse<IEnumerable<GetProduct>>
-            {
-                Message = "Reterival All Products Succesfully",
-                Data = _mapper.Map<IEnumerable<GetProduct>>(Products)
-            };
+            return ServiceResponse<IEnumerable<GetProduct>>.Success(
+                _mapper.Map<IEnumerable<GetProduct>>(Products),
+                "Reterival All Products Succesfully");
         }
 
         //Update Product 
         public async Task<ServiceResponse<GetProduct>> UpdateProduct(UpdateProduct product)
         {
-            var entityMap = _mapper.Map<Product>(product);
-            _unitOfWork.Products.UpdateAsync(entityMap);
+            var existingProduct = await _unitOfWork.Products.GetByIDAsync(product.Id);
+
+            if (existingProduct == null)
+                return ServiceResponse<GetProduct>.Failure("The Product Not Found");
+
+            _mapper.Map(product, existingProduct);
+            _unitOfWork.Products.UpdateAsync(existingProduct);
             await _unitOfWork.CommitChangeAsync();
 
-            return new ServiceResponse<GetProduct>
-            {
-                Message = "Product Updated",
-                Data = _mapper.Map<GetProduct>(entityMap)
-            };
+            return ServiceResponse<GetProduct>.Success(
+                _mapper.Map<GetProduct>(existingProduct),
+                "Product Updated");
         }
 
         public async Task<ServiceResponse<IEnumerable<GetProduct>>> GetProductsByNameAsync(string name)
         {
-            return new ServiceResponse<IEnumerable<GetProduct>>
-            {
-                Message = "Reterival All Products Succesfully",
-                Data = _mapper.Map<IEnumerable<GetProduct>>(await _unitOfWork.Products.GetAllByNameAsync(name))
-            };
+            return ServiceResponse<IEnumerable<GetProduct>>.Success(
+                _mapper.Map<IEnumerable<GetProduct>>(await _unitOfWork.Products.GetAllByNameAsync(name)),
+                "Reterival All Products Succesfully");
         }
 
         public async Task<ServiceResponse<IEnumerable<GetProduct>>> GetProductsByCategoryNameAsync(string categoryName)
         {
-            var products = await _unitOfWork.Products.GetAllPrpertyByValueAsync("CategoryName", categoryName);
-            return new ServiceResponse<IEnumerable<GetProduct>>
-            {
-                Message = "Reterival All Products Succesfully",
-                Data = _mapper.Map<IEnumerable<GetProduct>>(products)
-            };
+            var products = await _unitOfWork.Products.GetAllWithIncludesAsync(p => p.Category);
+            var filtered = products.Where(p => p.Category.Name == categoryName);
+            if (!filtered.Any())
+                return ServiceResponse<IEnumerable<GetProduct>>.Failure("No products found in this category");
+
+            return ServiceResponse<IEnumerable<GetProduct>>.Success(
+                _mapper.Map<IEnumerable<GetProduct>>(products),
+                "Products retrieved successfully");
         }
+
+
     }
 }

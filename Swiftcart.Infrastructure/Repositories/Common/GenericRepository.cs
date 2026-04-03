@@ -2,6 +2,7 @@
 using SwiftCart.Core.Interfaces;
 using SwiftCart.Infrastructure.Excpetions;
 using SwiftCart.Infrastructure.Persistence;
+using System.Linq.Expressions;
 
 namespace SwiftCart.Infrastructure.Repositories.Common
 {
@@ -34,7 +35,7 @@ namespace SwiftCart.Infrastructure.Repositories.Common
             return await _context.Set<Tentity>().AsNoTracking().ToListAsync();
         }
 
-        public async Task<Tentity?> GetByIDAsync(Guid id)
+        public async Task<Tentity?> GetByIDAsync(string id)
         {
             return await _context.Set<Tentity>().FindAsync(id);
         }
@@ -49,14 +50,20 @@ namespace SwiftCart.Infrastructure.Repositories.Common
         // return First (one) element that has this name
         public async Task<Tentity?> GetFirstOrDefaultByNameAsync(string name)
         {
-            return await _context.Set<Tentity>().FindAsync(name);
+            return await _context.Set<Tentity>().FirstOrDefaultAsync(e => EF.Property<string>(e, "Name") == name);
         }
 
-        // return all element that has this value fot this property
-        public async Task<IEnumerable<Tentity>?> GetAllPrpertyByValueAsync(string preperty, string value)
+        // return elements with includes
+        public async Task<IEnumerable<Tentity>> GetAllWithIncludesAsync(
+            params Expression<Func<Tentity, object>>[] includes)
         {
-            return await _context.Set<Tentity>().Where(e => EF.Property<string>(e, preperty) == value).AsNoTracking().ToListAsync();
+            IQueryable<Tentity> query = _context.Set<Tentity>();
+            foreach (var include in includes)
+                query = query.Include(include);
+
+            return await query.AsNoTracking().ToListAsync();
         }
+
 
     }
 }

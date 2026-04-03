@@ -1,17 +1,37 @@
-﻿namespace SwiftCart.Models.Product
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace SwiftCart.Models.Product
 {
     public class AddProduct
     {
-        public string Name { get; set; }
-        public string Description { get; set; }
-        public string ThumbnailUrl { get; set; }
+        [Required]
+        public string Name { get; set; } = string.Empty;
+
+        [Required]
+        public string Description { get; set; } = string.Empty;
+
+        [Required]
+        public string ThumbnailUrl { get; set; } = string.Empty;
+
+        [Required, Range(0.01, double.MaxValue)]
         public decimal Price { get; set; }
+
+        [Required, Range(0, int.MaxValue)]
         public int Stock { get; set; }
+
         public string? Brand { get; set; }
-        public SwiftCart.Core.Entities.Categories.Category Category { get; set; }
+
+        [Required]
+        public string CategoryId { get; set; } = string.Empty;
+
         public List<string>? Images { get; set; }
+
         public string? VideoUrl { get; set; }
-        public string Color { get; set; }
-        public string Size { get; set; }
+
+        [Required]
+        public string Color { get; set; } = string.Empty;
+
+        [Required]
+        public string Size { get; set; } = string.Empty;
     }
 }

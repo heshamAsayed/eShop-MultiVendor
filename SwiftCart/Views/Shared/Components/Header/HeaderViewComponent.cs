@@ -5,7 +5,10 @@ using SwiftCart.Models.Category;
 
 namespace SwiftCart.Views.Shared.Components.Header
 {
-    public class HeaderViewComponent(ICategoryService _categoryService, IMapper _mapper) : ViewComponent
+    public class HeaderViewComponent(
+        ICategoryService _categoryService,
+        IMapper _mapper
+        ) : ViewComponent
     {
         public async Task<IViewComponentResult> InvokeAsync()
         {
@@ -14,7 +17,8 @@ namespace SwiftCart.Views.Shared.Components.Header
             if (Categories.Data == null)
                 return Content("");
 
-            return View(_mapper.Map<IList<GetCategories>>(Categories.Data.ToList()));
+
+            return View(_mapper.Map<IList<GetCategories>>(Categories.Data));
         }
     }
 }

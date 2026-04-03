@@ -1,0 +1,248 @@
+﻿@model SwiftCart.Models.Carts.GetCartModel
+
+@section styles {
+    <link rel="stylesheet" href="css/cart.css">
+    <link rel="stylesheet" href="css/components.css">
+}
+
+<section class="page-header">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")"><i class="fas fa-home"></i> Home</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Shopping Cart</li>
+            </ol>
+        </nav>
+        <h1 class="page-title">Shopping Cart</h1>
+    </div>
+</section>
+
+<section class="cart-page">
+    <div class="container">
+        <div class="cart-layout">
+
+            <!-- Cart Items -->
+            <div class="cart-items-wrapper">
+                <div class="cart-items" id="cart-items-container">
+
+                    <!-- Cart Header -->
+                    <div class="cart-header">
+                        <h2 class="cart-title">Your Cart Items</h2>
+                        <span class="cart-count" id="cart-items-count">
+                            @Model.Items.Sum(i => i.Quantity) item@(Model.Items.Sum(i => i.Quantity) != 1 ? "s" : "")
+                        </span>
+                    </div>
+
+                    <!-- Cart Items List -->
+                    <div id="cart-items-list">
+                        @if (!Model.Items.Any())
+                        {
+                            <div class="cart-empty" id="cart-empty">
+                                <div class="cart-empty-icon">
+                                    <i class="fas fa-shopping-cart"></i>
+                                </div>
+                                <h3 class="cart-empty-title">Your cart is empty</h3>
+                                <p class="cart-empty-text">Looks like you haven't added any items to your cart yet.</p>
+                                <a href="@Url.Action("Products", "Shop")" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-shopping-bag"></i>
+                                    Start Shopping
+                                </a>
+                            </div>
+                        }
+                        else
+                        {
+                            @foreach (var item in Model.Items)
+                            {
+                                <div class="cart-item" data-item-id="@item.Id">
+                                    <div class="cart-item-image">
+                                        <a href="@Url.Action("Details", "Product", new { id = item.ProductId })">
+                                            <img src="@item.ProductImage" alt="@item.ProductName" />
+                                        </a>
+                                    </div>
+                                    <div class="cart-item-details">
+                                        <h3 class="cart-item-name">
+                                            <a href="@Url.Action("Details", "Product", new { id = item.ProductId })">@item.ProductName</a>
+                                        </h3>
+
+                                        <div class="cart-item-price">@item.ProductPrice.ToString("C")</div>
+
+                                        <div class="cart-item-actions">
+                                            <div class="quantity-controls">
+                                                <button type="button" class="quantity-btn" onclick="decreaseQuantity('@item.Id', this)">
+                                                    <i class="fas fa-minus"></i>
+                                                </button>
+                                                <input type="number" 
+                                                       class="quantity-input" 
+                                                       value="@item.Quantity" 
+                                                       min="1" 
+                                                       data-item-id="@item.Id"
+                                                       onchange="updateQuantity(this)" />
+                                                <button type="button" class="quantity-btn" onclick="increaseQuantity('@item.Id', this)">
+                                                    <i class="fas fa-plus"></i>
+                                                </button>
+                                            </div>
+                                            <button type="button" class="cart-item-remove" onclick="removeItem('@item.Id')">
+                                                <i class="fas fa-trash-alt"></i>
+                                                <span>Remove</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="cart-item-subtotal">
+                                        <span class="cart-item-subtotal-label">Subtotal</span>
+                                        <span class="cart-item-subtotal-value" data-item-id="@item.Id">@item.TotalPrice.ToString("C")</span>
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </div>
+
+                    <!-- Cart Actions -->
+                    @if (Model.Items.Any())
+                    {
+                        <div class="cart-actions" id="cart-actions">
+                            <div class="cart-actions-left">
+                                <a href="@Url.Action("Products", "Shop")" class="btn btn-outline-secondary">
+                                    <i class="fas fa-arrow-left"></i> Continue Shopping
+                                </a>
+                            </div>
+                            <div class="cart-actions-right">
+                                <form asp-action="ClearCart" method="post">
+                                    <button type="submit" class="btn btn-outline-danger">
+                                        <i class="fas fa-trash-alt"></i> Clear Cart
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Cart Summary -->
+            <div class="cart-summary">
+                <div class="cart-summary-card">
+                    <div class="cart-summary-header">
+                        <h3 class="cart-summary-title">Order Summary</h3>
+                    </div>
+                    <div class="cart-summary-body">
+                        <div class="cart-summary-row">
+                            <span class="label">Subtotal</span>
+                            <span class="value" id="cart-subtotal">@Model.TotalPrice.ToString("C")</span>
+                        </div>
+
+                        <div class="cart-summary-row">
+                            <span class="label">Shipping</span>
+                            <span class="value" id="cart-shipping">Calculated at checkout</span>
+                        </div>
+
+                        <div class="cart-summary-divider"></div>
+
+                        <div class="cart-summary-total">
+                            <span class="label">Total</span>
+                            <span class="value" id="cart-total">@Model.TotalPrice.ToString("C")</span>
+                        </div>
+
+                        <a href="@Url.Action("Checkout", "Orders")" class="btn btn-primary checkout-btn">
+                            <i class="fas fa-lock"></i> Proceed to Checkout
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+
+@section ScriptCart {
+    <script>
+        function showToast(message, type = 'success') {
+            const icons = { success: '✅', error: '❌', warning: '⚠️' };
+            const toastId = `toast-${Date.now()}`;
+            const toastHtml = `
+                <div id="${toastId}" class="toast align-items-center text-white bg-${type} border-0 shadow" role="alert">
+                    <div class="d-flex">
+                        <div class="toast-body">${icons[type] ?? ''} ${message}</div>
+                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('toast-container')?.insertAdjacentHTML('beforeend', toastHtml);
+        }
+
+        async function updateQuantity(input) {
+            const quantity = parseInt(input.value);
+            if (quantity < 1) {
+                input.value = 1;
+                showToast('Quantity must be at least 1', 'warning');
+                return;
+            }
+
+            const itemId = input.dataset.itemId;
+            try {
+                const response = await fetch('/Cart/UpdateQuantity', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ itemId, quantity, change: 'set' })
+                });
+                const result = await response.json();
+                if (result.isSuccess) {
+                    location.reload();
+                } else {
+                    showToast(result.message || 'Error updating quantity', 'error');
+                }
+            } catch (err) {
+                showToast('Error updating quantity', 'error');
+            }
+        }
+
+        function increaseQuantity(itemId, btn) {
+            const input = btn.parentElement.querySelector('.quantity-input');
+            input.value = parseInt(input.value) + 1;
+            updateQuantity(input);
+        }
+
+        function decreaseQuantity(itemId, btn) {
+            const input = btn.parentElement.querySelector('.quantity-input');
+            const newValue = parseInt(input.value) - 1;
+            if (newValue >= 1) {
+                input.value = newValue;
+                updateQuantity(input);
+            } else {
+                showToast('Quantity must be at least 1', 'warning');
+            }
+        }
+
+        async function removeItem(itemId) {
+            if (!confirm('Remove this item from cart?')) return;
+            try {
+                const response = await fetch('/Cart/RemoveItem', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ itemId })
+                });
+                const result = await response.json();
+                if (result.isSuccess) {
+                    location.reload();
+                } else {
+                    showToast(result.message || 'Error removing item', 'error');
+                }
+            } catch (err) {
+                showToast('Error removing item', 'error');
+            }
+        }
+    </script>
+}
+            clearCartBtn.addEventListener('click', function(e) {
+                if (!confirm('Are you sure you want to clear your cart?')) {
+                    e.preventDefault();
+                }
+            });
+        }
+
+        // Optional: format prices dynamically (لو حابب)
+        document.querySelectorAll('.cart-item-price, .cart-item-subtotal-value, .value').forEach(span => {
+            const num = parseFloat(span.textContent.replace(/[^0-9.-]+/g,""));
+            span.textContent = num.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+        });
+    </script>
+}

@@ -22,12 +22,35 @@ namespace SwiftCart.Core.Entities.Carts
             var existingItem = _items.FirstOrDefault(i => i.Product.Id == product.Id);
             if (existingItem != null)
             {
-                existingItem.UpdateQuantity(quantity);
+                existingItem.IncreaseQuantity(quantity);
             }
             else
             {
-                _items.Add(new CartItem(product, quantity, this));
+                _items.Add(new CartItem(product, this));
             }
+        }
+
+        public void DeleteItem(Product product)
+        {
+            var existingItem = _items.FirstOrDefault(i => i.Product.Id == product.Id);
+            if (existingItem != null)
+            {
+                _items.Remove(existingItem);
+            }
+        }
+        public void UpdateQuantity(int quantity, Product product)
+        {
+            var existingItem = _items.FirstOrDefault(i => i.Product.Id == product.Id);
+            if (existingItem == null)
+                AddItem(product);
+            else
+            {
+                if (quantity > 0)
+                    existingItem.IncreaseQuantity(quantity);
+                else if (quantity < 0)
+                    existingItem.DecreaseQuantity(quantity);
+            }
+
         }
     }
 }
