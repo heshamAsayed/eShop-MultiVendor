@@ -78,7 +78,7 @@
                 <a href="@Url.Action("Index", "Cart")" class="header-action-btn cart-link">
                     <i class="fas fa-shopping-cart"></i>
                     <span class="header-action-text">Cart</span>
-                    <span class="header-action-count cart-count" id="cart-count" data-count="0">0</span>
+                    <span class="header-action-count cart-count" id="cart-count" data-count="@(ViewBag.CartCount ?? 0)" style="@(ViewBag.CartCount > 0 ? "display: inline-flex;" : "display: none;")">@(ViewBag.CartCount ?? 0)</span>
                 </a>
 
                 <!-- User Dropdown -->
