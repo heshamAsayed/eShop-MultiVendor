@@ -19,14 +19,24 @@ namespace SwiftCart.Views.Shared.Components.Header
             if (Categories.Data == null)
                 return Content("");
 
+            ViewBag.CartCount = 0;
+
             var userId = HttpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 
             if (!string.IsNullOrEmpty(userId))
             {
-                var cartItems = await _cartService.GetCartItems(userId);
-                if (cartItems.IsSuccess && cartItems.Data != null)
+                try
                 {
-                    ViewBag.CartCount = cartItems.Data.Sum(x => x.Quantity);
+                    var cartItems = await _cartService.GetCartItems(userId);
+                    if (cartItems.IsSuccess && cartItems.Data != null)
+                    {
+                        int count = cartItems.Data.Sum(x => x.Quantity);
+                        ViewBag.CartCount = count;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Cart error: {ex.Message}");
                 }
             }
 
