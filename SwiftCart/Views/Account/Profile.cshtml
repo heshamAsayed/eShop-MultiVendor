@@ -1,2 +1,239 @@
-﻿@model SwiftCart.Models.Identity.GetUserModel
+@model SwiftCart.Models.Identity.GetUserModel
+@{
+    ViewData["Title"] = "My Profile - SwiftCart";
+}
 
+<!-- Custom CSS -->
+@section Styles {
+    <link rel="stylesheet" href="~/css/components.css">
+}
+
+<!-- Main Content -->
+<main class="account-page">
+    <div class="container">
+        <!-- Breadcrumb -->
+        <nav class="breadcrumb-nav" style="padding: 20px 0;">
+            <ol class="breadcrumb">
+                <li><a href="/">Home</a></li>
+                <li>/</li>
+                <li style="font-weight: 500;">My Profile</li>
+            </ol>
+        </nav>
+
+        <!-- Profile Layout -->
+        <div class="account-layout">
+            <!-- Profile Sidebar -->
+            <aside class="account-sidebar">
+                <div class="account-card">
+                    <div class="account-header">
+                        <img src="https://ui-avatars.com/api/?name=@Model?.FullName&background=2563eb&color=fff&size=80" alt="User Avatar" class="account-avatar">
+                        <h3 class="account-name">@Model?.FullName ?? "User"</h3>
+                        <p class="account-email">@Model?.Email</p>
+                        @if (ViewBag.IsVendor)
+                        {
+                            <span class="badge badge-primary">Vendor</span>
+                        }
+                    </div>
+                    <nav class="account-nav">
+                        <a href="#" class="account-nav-item active" onclick="switchTab('profile'); return false;">
+                            <i class="fas fa-user"></i>
+                            <span>Profile Info</span>
+                        </a>
+                        @if (ViewBag.IsVendor)
+                        {
+                            <a href="#" class="account-nav-item" onclick="switchTab('addproduct'); return false;">
+                                <i class="fas fa-plus"></i>
+                                <span>Add Product</span>
+                            </a>
+                            <a href="#" class="account-nav-item" onclick="switchTab('myproducts'); return false;">
+                                <i class="fas fa-box"></i>
+                                <span>My Products</span>
+                            </a>
+                        }
+                        else
+                        {
+                            <a href="#" class="account-nav-item" onclick="switchTab('becomvendor'); return false;">
+                                <i class="fas fa-store"></i>
+                                <span>Become Vendor</span>
+                            </a>
+                        }
+                        <div class="account-nav-divider"></div>
+                        <form method="post" asp-action="Logout">
+                            <button type="submit" class="account-nav-item logout">
+                                <i class="fas fa-sign-out-alt"></i>
+                                <span>Logout</span>
+                            </button>
+                        </form>
+                    </nav>
+                </div>
+            </aside>
+
+            <!-- Profile Content -->
+            <div class="account-content">
+                <!-- Profile Info Tab -->
+                <section class="account-section" id="tab-profile">
+                    <div class="account-section-header">
+                        <h2 class="account-section-title">Profile Information</h2>
+                    </div>
+                    <div class="account-section-body">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Full Name</label>
+                                <input type="text" class="form-control" value="@Model?.FullName" disabled>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Email</label>
+                                <input type="email" class="form-control" value="@Model?.Email" disabled>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Phone</label>
+                            <input type="tel" class="form-control" value="@Model?.PhoneNumber" disabled>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Add Product Tab (Vendor Only) -->
+                @if (ViewBag.IsVendor)
+                {
+                    <section class="account-section" id="tab-addproduct" style="display: none;">
+                        <div class="account-section-header">
+                            <h2 class="account-section-title">Add New Product</h2>
+                        </div>
+                        <div class="account-section-body">
+                            <form asp-controller="VendorProduct" asp-action="AddProduct" method="post" enctype="multipart/form-data">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label" for="name">Product Name *</label>
+                                        <input type="text" class="form-control" id="name" name="name" required placeholder="Enter product name">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="categoryId">Category *</label>
+                                        <select class="form-control" id="categoryId" name="categoryId" required>
+                                            <option value="">Select Category</option>
+                                            <option value="1">Electronics</option>
+                                            <option value="2">Fashion</option>
+                                            <option value="3">Home & Garden</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label" for="price">Price *</label>
+                                        <input type="number" class="form-control" id="price" name="price" step="0.01" required placeholder="0.00">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="stock">Stock Quantity *</label>
+                                        <input type="number" class="form-control" id="stock" name="stock" required placeholder="0">
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label" for="description">Description</label>
+                                    <textarea class="form-control" id="description" name="description" rows="5" placeholder="Enter product description"></textarea>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label" for="thumbnailUrl">Product Image URL</label>
+                                    <input type="url" class="form-control" id="thumbnailUrl" name="thumbnailUrl" placeholder="https://example.com/image.jpg">
+                                </div>
+
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-plus"></i> Add Product
+                                </button>
+                            </form>
+                        </div>
+                    </section>
+
+                    <!-- My Products Tab -->
+                    <section class="account-section" id="tab-myproducts" style="display: none;">
+                        <div class="account-section-header">
+                            <h2 class="account-section-title">My Products</h2>
+                        </div>
+                        <div class="account-section-body">
+                            <div class="table-responsive">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>Product Name</th>
+                                            <th>Price</th>
+                                            <th>Stock</th>
+                                            <th>Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td colspan="5" class="text-center">No products yet</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+                }
+                else
+                {
+                    <!-- Become Vendor Tab -->
+                    <section class="account-section" id="tab-becomvendor" style="display: none;">
+                        <div class="account-section-header">
+                            <h2 class="account-section-title">Become a Vendor</h2>
+                        </div>
+                        <div class="account-section-body">
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle"></i>
+                                <span>Join our vendor community and start selling products!</span>
+                            </div>
+
+                            <form asp-action="BecomeVendor" method="post">
+                                <div class="form-group">
+                                    <label class="form-label" for="storeName">Store Name *</label>
+                                    <input type="text" class="form-control" id="storeName" name="storeName" required placeholder="Enter your store name">
+                                </div>
+
+                                <div class="alert alert-light">
+                                    <h5>Why become a vendor?</h5>
+                                    <ul>
+                                        <li>Reach millions of customers</li>
+                                        <li>Easy product management</li>
+                                        <li>Secure payment processing</li>
+                                        <li>24/7 seller support</li>
+                                        <li>Detailed analytics</li>
+                                    </ul>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-store"></i> Become Vendor
+                                </button>
+                            </form>
+                        </div>
+                    </section>
+                }
+            </div>
+        </div>
+    </div>
+</main>
+
+@section Scripts {
+    <script>
+        function switchTab(tabName) {
+            // Hide all sections
+            document.querySelectorAll('.account-section').forEach(section => {
+                section.style.display = 'none';
+            });
+
+            // Remove active class
+            document.querySelectorAll('.account-nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+
+            // Show selected tab
+            const tabElement = document.getElementById(`tab-${tabName}`);
+            if (tabElement) {
+                tabElement.style.display = 'block';
+                event.target.closest('.account-nav-item')?.classList.add('active');
+            }
+        }
+    </script>
+}

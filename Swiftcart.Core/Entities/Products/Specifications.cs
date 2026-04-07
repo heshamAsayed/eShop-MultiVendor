@@ -1,25 +1,24 @@
-using SwiftCart.Core.Entities.BaseEntities;
+using SwiftCart.Core.Entities.Common;
+using SwiftCart.Core.Entities.Common;
+
 namespace SwiftCart.Core.Entities.Products
 {
     public class Specifications : IdsEntity
     {
-        public string? CPU { get; private set; }
-        public string? RAM { get; private set; }
-        public string? Storage { get; private set; }
-        public string? Display { get; private set; }
-        public string? Battery { get; private set; }
-        public string? OperatingSystem { get; private set; }
+        public string ProductItemId { get; set; } = string.Empty;
+        public virtual ProductItem ProductItem { get; set; } = null!;
 
-        protected Specifications() { }
+        public string SpecKey { get; set; } = string.Empty;
+        public string SpecValue { get; set; } = string.Empty;
 
-        public void SetSpecs(string? cpu, string? ram, string? storage, string? display, string? battery, string? os)
+        public Specifications() { }
+
+        public Specifications(ProductItem productItem, string specKey, string specValue) : base()
         {
-            CPU = cpu;
-            RAM = ram;
-            Storage = storage;
-            Display = display;
-            Battery = battery;
-            OperatingSystem = os;
+            ProductItem = productItem;
+            ProductItemId = productItem.Id;
+            SpecKey = specKey;
+            SpecValue = specValue;
         }
     }
 }

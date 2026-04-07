@@ -1,21 +1,21 @@
-using SwiftCart.Core.Entities.BaseEntities;
+using SwiftCart.Core.Entities.Common;
 using SwiftCart.Core.Entities.Products;
 namespace SwiftCart.Core.Entities.Carts
 {
     public class CartItem : IdsEntity
     {
 
-        public Product Product { get; private set; } = null!;
-        public Cart Cart { get; private set; } = null!;
-        public int Quantity { get; private set; }
+        public Product Product { get; set; }
+        public Cart Cart { get; set; }
+        public int Quantity { get; set; }
 
 
 
         protected CartItem() { }
-        public CartItem(Product product, Cart cart) : base()
+        public CartItem(Product product, Cart cart, int number) : base()
         {
             Product = product;
-            Quantity = 1;
+            Quantity = number;
             Cart = cart;
         }
 

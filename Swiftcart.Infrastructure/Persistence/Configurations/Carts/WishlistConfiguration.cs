@@ -1,6 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SwiftCart.Core.Entities.Products;
 using SwiftCart.Core.Entities.WishList;
 
 namespace SwiftCart.Infrastructure.Persistence.Configurations.Carts
@@ -17,19 +16,20 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Carts
             builder.HasOne(w => w.User)
                    .WithOne(u => u.Wishlist)
                    .HasForeignKey<Wishlist>("UserId")
-                   .OnDelete(DeleteBehavior.Cascade);
+                   .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasMany(w => w.Products)
-                   .WithMany()
-                   .UsingEntity<Dictionary<string, object>>(
-                        "WishlistProduct",
-                        j => j.HasOne<Product>().WithMany().HasForeignKey("ProductId").OnDelete(DeleteBehavior.Cascade),
-                        j => j.HasOne<Wishlist>().WithMany().HasForeignKey("WishlistId").OnDelete(DeleteBehavior.Restrict),
-                        j =>
-                        {
-                            j.ToTable("WishlistProducts");
-                            j.HasKey("WishlistId", "ProductId");
-                        });
+                   .WithOne()
+                   .IsRequired(false);
+            //.UsingEntity<Dictionary<string, object>>(
+            //     "WishlistProduct",
+            //     j => j.HasOne<Product>().WithMany().HasForeignKey("ProductId").OnDelete(DeleteBehavior.Restrict),
+            //     j => j.HasOne<Wishlist>().WithMany().HasForeignKey("WishlistId").OnDelete(DeleteBehavior.Restrict),
+            //     j =>
+            //     {
+            //         j.ToTable("WishlistProducts");
+            //         j.HasKey("WishlistId", "ProductId");
+            //     });
 
             //Indexing
             builder.HasIndex("UserId").IsUnique();

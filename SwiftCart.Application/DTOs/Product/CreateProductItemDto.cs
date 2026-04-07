@@ -14,9 +14,6 @@ namespace SwiftCart.Application.DTOs.Product
         public string Size { get; set; } = string.Empty;
 
         public List<string> Images { get; set; } = new();
-
         public string? VideoUrl { get; set; }
-
-        public CreateSpecificationsDto? Specifications { get; set; }
     }
 }

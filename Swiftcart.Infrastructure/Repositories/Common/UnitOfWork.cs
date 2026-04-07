@@ -1,7 +1,10 @@
 ﻿using SwiftCart.Core.Entities.Carts;
 using SwiftCart.Core.Entities.Categories;
 using SwiftCart.Core.Entities.Identity;
+using SwiftCart.Core.Entities.Orders;
 using SwiftCart.Core.Entities.Products;
+using SwiftCart.Core.Entities.Products.Comments;
+using SwiftCart.Core.Entities.SubscribeOffers;
 using SwiftCart.Core.Entities.WishList;
 using SwiftCart.Core.Interfaces;
 using SwiftCart.Infrastructure.Persistence;
@@ -12,13 +15,20 @@ namespace SwiftCart.Infrastructure.Repositories.Common
     {
         private readonly AppDBContext _context;
         public IGenericRepository<Product> Products { get; }
-
         public IGenericRepository<Category> Categories { get; }
-
         public IGenericRepository<Cart> Carts { get; }
         public IGenericRepository<CartItem> CartItems { get; }
         public IGenericRepository<ApplicationUser> users { get; }
         public IGenericRepository<Wishlist> Wishlists { get; }
+        public IGenericRepository<Order> Orders { get; }
+        public IGenericRepository<OrderItem> OrderItems { get; }
+        public IGenericRepository<Review> Reviews { get; }
+        public IGenericRepository<ReviewReply> ReviewReplies { get; }
+        public IGenericRepository<Offer> Offers { get; }
+        public IGenericRepository<Subscribe> Subscribes { get; }
+        public IGenericRepository<VendorProfile> VendorProfiles { get; }
+        public IGenericRepository<ProductItem> ProductItems { get; }
+        public IGenericRepository<Specifications> Specifications { get; }
 
         public UnitOfWork(AppDBContext context)
         {
@@ -26,8 +36,18 @@ namespace SwiftCart.Infrastructure.Repositories.Common
             Products = new GenericRepository<Product>(context);
             Categories = new GenericRepository<Category>(context);
             Carts = new GenericRepository<Cart>(context);
+            CartItems = new GenericRepository<CartItem>(context);
             Wishlists = new GenericRepository<Wishlist>(context);
             users = new GenericRepository<ApplicationUser>(context);
+            Orders = new GenericRepository<Order>(context);
+            OrderItems = new GenericRepository<OrderItem>(context);
+            Reviews = new GenericRepository<Review>(context);
+            ReviewReplies = new GenericRepository<ReviewReply>(context);
+            Offers = new GenericRepository<Offer>(context);
+            Subscribes = new GenericRepository<Subscribe>(context);
+            VendorProfiles = new GenericRepository<VendorProfile>(context);
+            ProductItems = new GenericRepository<ProductItem>(context);
+            Specifications = new GenericRepository<Specifications>(context);
         }
 
         public async Task<int> CommitChangeAsync()

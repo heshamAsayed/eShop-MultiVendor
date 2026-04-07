@@ -25,12 +25,13 @@ namespace SwiftCart.Application.Services.Implementation
         public async Task<ServiceResponse<GetProduct>> DeleteProduct(string id)
         {
             var product = await _unitOfWork.Products.GetByIDAsync(id);
-            if (product == null)
+            if (await _unitOfWork.Products.GetByIDAsync(id) == null)
                 return ServiceResponse<GetProduct>.Failure("The Product Not Found");
 
-            _unitOfWork.Products.DeleteAsync(product);
-            await _unitOfWork.CommitChangeAsync();
-            return ServiceResponse<GetProduct>.Success(_mapper.Map<GetProduct>(product), "Product Deleted Successful");
+            await _unitOfWork.Products.DeleteByIdAsync(id);
+            var result = await _unitOfWork.CommitChangeAsync();
+            return result > 0 ? ServiceResponse<GetProduct>.Success(_mapper.Map<GetProduct>(product), "Product Deleted Successful") :
+               ServiceResponse<GetProduct>.Failure("Product Can't Deleted");
         }
 
         //Retriver one
@@ -71,7 +72,7 @@ namespace SwiftCart.Application.Services.Implementation
         public async Task<ServiceResponse<IEnumerable<GetProduct>>> GetProductsByNameAsync(string name)
         {
             return ServiceResponse<IEnumerable<GetProduct>>.Success(
-                _mapper.Map<IEnumerable<GetProduct>>(await _unitOfWork.Products.GetAllByNameAsync(name)),
+                _mapper.Map<IEnumerable<GetProduct>>(await _unitOfWork.Products.GetByPropertyAsync("Name", name)),
                 "Reterival All Products Succesfully");
         }
 

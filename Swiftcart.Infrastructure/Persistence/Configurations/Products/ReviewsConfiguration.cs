@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SwiftCart.Core.Entities.Products;
+using SwiftCart.Core.Entities.Products.Comments;
 
 namespace SwiftCart.Infrastructure.Persistence.Configurations.Products
 {
@@ -17,13 +17,8 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Products
                 .HasMaxLength(2000);
 
             builder.Property(r => r.CreatedAt)
-            .IsRequired();
+                .IsRequired();
 
-            builder.Property(r => r.IsReply)
-                .HasDefaultValue(false);
-
-
-            // Navigation Properties
             builder.HasOne(r => r.User)
                 .WithMany()
                 .HasForeignKey("UserId")
@@ -34,22 +29,16 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Products
                 .WithMany(p => p.Reviews)
                 .HasForeignKey("ProductId")
                 .IsRequired()
-                .OnDelete(DeleteBehavior.Cascade);
-
-            // Self - referencing
-            builder.HasOne(r => r.ParentReview)
-                .WithMany(r => r.Replies)
-                .HasForeignKey("ParentReviewId")
                 .OnDelete(DeleteBehavior.Restrict);
 
-            builder.Metadata.FindNavigation(nameof(Review.Replies))!
-            .SetPropertyAccessMode(PropertyAccessMode.Field);
+            builder.HasMany(r => r.Replies)
+                .WithOne(rr => rr.Review)
+                .HasForeignKey("ReviewId")
+                .IsRequired()
+                .OnDelete(DeleteBehavior.Restrict);
 
-
-            // Indexing
             builder.HasIndex("ProductId");
             builder.HasIndex("UserId");
-            builder.HasIndex("ParentReviewId");
         }
     }
 }

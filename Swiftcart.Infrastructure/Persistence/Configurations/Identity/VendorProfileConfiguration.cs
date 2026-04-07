@@ -8,7 +8,7 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Identity
     {
         public void Configure(EntityTypeBuilder<VendorProfile> builder)
         {
-            builder.HasKey(v => v.Id);
+            builder.HasKey("UserId");
 
             builder.Property(v => v.StoreName)
                  .IsRequired()
@@ -25,7 +25,7 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Identity
                 .WithOne(u => u.VendorProfile)
                 .HasForeignKey<VendorProfile>("UserId")
                 .IsRequired()
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasIndex("UserId")
                 .IsUnique();

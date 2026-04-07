@@ -5,10 +5,12 @@ using Microsoft.Extensions.DependencyInjection;
 using SwiftCart.Application.Services.Interfaces.Auth;
 using SwiftCart.Application.Services.Interfaces.Auth.GenerateToken;
 using SwiftCart.Core.Interfaces;
+using SwiftCart.Core.Interfaces.IRepos;
 using SwiftCart.Infrastructure.Exceptions;
 using SwiftCart.Infrastructure.Persistence;
 using SwiftCart.Infrastructure.Repositories.Authentication;
 using SwiftCart.Infrastructure.Repositories.Common;
+using SwiftCart.Infrastructure.Repositories.RepositoyImplement;
 using SwiftCart.Infrastructure.Services;
 
 namespace SwiftCart.Infrastructure.DependencyInjection
@@ -24,6 +26,8 @@ namespace SwiftCart.Infrastructure.DependencyInjection
                     //sqlOption.EnableRetryOnFailure();
                     sqlOption.MigrationsAssembly(typeof(AppDBContext).Assembly.FullName);
                 }));
+            services.AddScoped(typeof(ICommandRepo<>), typeof(CommandRepo<>));
+            services.AddScoped(typeof(IQueryRepo<>), typeof(QueryRepo<>));
             services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
             services.AddScoped<IUnitOfWork, UnitOfWork>();
             services.AddScoped<IJwtProvider, JwtProvider>();

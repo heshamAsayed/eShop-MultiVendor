@@ -1,39 +1,39 @@
-using SwiftCart.Core.Entities.BaseEntities;
 using SwiftCart.Core.Entities.Categories;
+using SwiftCart.Core.Entities.Common;
 using SwiftCart.Core.Entities.Identity;
+using SwiftCart.Core.Entities.Orders;
+using SwiftCart.Core.Entities.Products.Comments;
 
 namespace SwiftCart.Core.Entities.Products
 {
     public class Product : BaseEntity
     {
-        //public string Name { get; private set; } = string.Empty;
-        public string Description { get; private set; } = string.Empty;
-        public string ThumbnailUrl { get; private set; } = string.Empty;
-        public string? Brand { get; private set; }
-        public decimal Price { get; private set; }
-        public int Stock { get; private set; }
-        public int Sold { get; private set; } = 0;
-        public int Returned { get; private set; } = 0;
+        public string Description { get; set; } = string.Empty;
+        public Resources Thumbnail { get; set; }
+        public string? Brand { get; set; }
+        public decimal Price { get; set; }
+        public int Stock { get; set; }
+        public int Sold { get; set; }
+        public int Retireved { get; set; } = 0;
 
         // Navigation Properties 
-        public virtual ApplicationUser Seller { get; private set; } = null!;
-        public virtual Category Category { get; private set; } = null!;
+        public virtual VendorProfile Vendor { get; set; }
+        public virtual Category Category { get; set; }
+        public virtual ICollection<OrderItem> Items { get; set; }
 
-        private readonly List<ProductItem> _productItems = new();
-        public virtual IReadOnlyCollection<ProductItem> ProductItems => _productItems.AsReadOnly();
+        public virtual ICollection<ProductItem> ProductItems { get; set; }
 
-        private readonly List<Review> _reviews = new();
-        public virtual IReadOnlyCollection<Review> Reviews => _reviews.AsReadOnly();
+        public virtual ICollection<Review> Reviews { get; set; }
 
         protected Product() : base() { }
 
-        public Product(string name, string description, decimal price, int stock, ApplicationUser seller, Category category) : base(name)
+        public Product(string name, string description, decimal price, int stock, VendorProfile seller, Category category) : base(name)
         {
             if (price <= 0) throw new ArgumentException("Price must be positive");
             Description = description;
             Price = price;
             Stock = stock;
-            Seller = seller;
+            Vendor = seller;
             Category = category;
         }
 
@@ -59,7 +59,7 @@ namespace SwiftCart.Core.Entities.Products
             if (quantity > Sold) throw new InvalidOperationException("Cannot return more than sold.");
             Stock += quantity;
             Sold -= quantity;
-            Returned += quantity;
+            Retireved += quantity;
         }
     }
 }

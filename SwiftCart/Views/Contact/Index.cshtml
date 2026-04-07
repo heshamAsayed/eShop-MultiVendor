@@ -1,0 +1,163 @@
+@{
+    ViewData["Title"] = "Contact Us - SwiftCart";
+}
+
+<!-- Custom CSS -->
+@section Styles {
+    <link rel="stylesheet" href="~/css/components.css">
+}
+
+<!-- Main Content -->
+<main>
+    <!-- Page Header with Breadcrumb -->
+    <section class="page-header">
+        <div class="container">
+            <div class="page-header-content">
+                <h1 class="page-title">Contact Us</h1>
+                <nav class="breadcrumb">
+                    <a href="/">Home</a>
+                    <span>/</span>
+                    <span class="current">Contact Us</span>
+                </nav>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section class="contact-section">
+        <div class="container">
+            <div class="contact-grid">
+                <!-- Contact Form -->
+                <div class="contact-form-wrapper">
+                    <h2 class="contact-form-title">Get in Touch</h2>
+                    <p class="contact-form-subtitle">Have a question or need help? Fill out the form below.</p>
+
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="form-success">
+                            <i class="fas fa-check-circle"></i>
+                            @TempData["Success"]
+                        </div>
+                    }
+
+                    <form asp-controller="Contact" asp-action="SendMessage" method="post" class="contact-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="firstName">First Name *</label>
+                                <input type="text" class="form-control" id="firstName" name="firstName" required placeholder="Enter your first name">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="lastName">Last Name *</label>
+                                <input type="text" class="form-control" id="lastName" name="lastName" required placeholder="Enter your last name">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="email">Email Address *</label>
+                            <input type="email" class="form-control" id="email" name="email" required placeholder="Enter your email address">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="subject">Subject *</label>
+                            <input type="text" class="form-control" id="subject" name="subject" required placeholder="What is this regarding?">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="message">Message *</label>
+                            <textarea class="form-control" id="message" name="message" required placeholder="Write your message here..." rows="5"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-submit">
+                            <i class="fas fa-paper-plane"></i>
+                            Send Message
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Contact Info -->
+                <div class="contact-info-wrapper">
+                    <div class="contact-info-grid">
+                        <div class="contact-info-card">
+                            <div class="contact-info-icon">
+                                <i class="fas fa-map-marker-alt"></i>
+                            </div>
+                            <h3 class="contact-info-title">Our Address</h3>
+                            <p class="contact-info-text">123 Commerce Street<br>Riyadh, Saudi Arabia</p>
+                        </div>
+                        <div class="contact-info-card">
+                            <div class="contact-info-icon">
+                                <i class="fas fa-phone-alt"></i>
+                            </div>
+                            <h3 class="contact-info-title">Phone Number</h3>
+                            <p class="contact-info-text">
+                                <a href="tel:+966123456789">+966 12 345 6789</a><br>
+                                <a href="tel:+966987654321">+966 98 765 4321</a>
+                            </p>
+                        </div>
+                        <div class="contact-info-card">
+                            <div class="contact-info-icon">
+                                <i class="fas fa-envelope"></i>
+                            </div>
+                            <h3 class="contact-info-title">Email Address</h3>
+                            <p class="contact-info-text">
+                                <a href="mailto:support@shophub.com">support@shophub.com</a><br>
+                                <a href="mailto:sales@shophub.com">sales@shophub.com</a>
+                            </p>
+                        </div>
+                        <div class="contact-info-card">
+                            <div class="contact-info-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <h3 class="contact-info-title">Business Hours</h3>
+                            <p class="contact-info-text">
+                                Sun - Thu: 9:00 AM - 6:00 PM<br>
+                                Fri - Sat: 10:00 AM - 4:00 PM
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section class="faq-section">
+        <div class="container">
+            <div class="faq-header">
+                <h2 class="faq-title">Frequently Asked Questions</h2>
+                <p class="faq-subtitle">Find quick answers to common questions</p>
+            </div>
+            <div class="faq-container">
+                <div class="faq-item">
+                    <button class="faq-question">
+                        <span>How can I track my order?</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                    <div class="faq-answer">
+                        <div class="faq-answer-content">
+                            You can track your order by logging into your account and visiting the "My Orders" section. Click on the specific order you want to track, and you'll see real-time updates on your shipment status.
+                        </div>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">
+                        <span>What is your return policy?</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                    <div class="faq-answer">
+                        <div class="faq-answer-content">
+                            We offer a 30-day return policy for most products. Items must be in their original condition with all tags and packaging intact.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.faq-question').forEach(button => {
+            button.addEventListener('click', function() {
+                const answer = this.nextElementSibling;
+                answer.style.display = answer.style.display === 'block' ? 'none' : 'block';
+            });
+        });
+    </script>
+}

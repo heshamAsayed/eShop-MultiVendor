@@ -1,17 +1,15 @@
-﻿using SwiftCart.Core.Entities.BaseEntities;
+using SwiftCart.Core.Entities.Common;
 
 namespace SwiftCart.Core.Entities.Identity
 {
     public class VendorProfile : IdsEntity
     {
-        public string StoreName { get; private set; } = string.Empty;
-        public bool IsApproved { get; private set; } = false;
-        public DateTime JoinedAt { get; private set; } = DateTime.UtcNow;
+        public string StoreName { get; set; } = string.Empty;
+        public bool IsApproved { get; set; } = false;
+        public DateTime JoinedAt { get; set; } = DateTime.UtcNow;
+        public ApplicationUser User { get; set; }
 
-        // Navigation Property
-        public virtual ApplicationUser User { get; private set; } = null!;
-
-        protected VendorProfile() { }
+        public VendorProfile() { }
 
         public VendorProfile(ApplicationUser user, string storeName) : base()
         {
@@ -23,14 +21,13 @@ namespace SwiftCart.Core.Entities.Identity
             JoinedAt = DateTime.UtcNow;
         }
 
-        // Business Logic: Approval Process
         public void Approve() => IsApproved = true;
         public void Suspend() => IsApproved = false;
 
-        // Business Logic: Update Store Info
         public void UpdateStoreName(string newName)
         {
-            if (string.IsNullOrWhiteSpace(newName)) throw new ArgumentException("New store name is invalid.");
+            if (string.IsNullOrWhiteSpace(newName))
+                throw new ArgumentException("Store name cannot be empty.");
             StoreName = newName;
         }
     }

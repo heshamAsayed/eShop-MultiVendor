@@ -1,14 +1,14 @@
-using SwiftCart.Core.Entities.BaseEntities;
+using SwiftCart.Core.Entities.Common;
 using SwiftCart.Core.Entities.Identity;
 using SwiftCart.Core.Entities.Products;
 namespace SwiftCart.Core.Entities.Carts
 {
     public class Cart : IdsEntity
     {
-        public ApplicationUser User { get; private set; }
-        private readonly List<CartItem> _items = new List<CartItem>();
-        public IReadOnlyCollection<CartItem> Items => _items.AsReadOnly();
-        public decimal TotalPrice => _items.Sum(i => i.TotalPrice);
+        public ApplicationUser User { get; set; }
+        public virtual ICollection<CartItem> CartItems { get; set; }
+
+        public decimal TotalPrice => CartItems.Sum(i => i.TotalPrice);
 
 
         protected Cart() { }
@@ -19,28 +19,28 @@ namespace SwiftCart.Core.Entities.Carts
 
         public void AddItem(Product product, int quantity = 1)
         {
-            var existingItem = _items.FirstOrDefault(i => i.Product.Id == product.Id);
+            var existingItem = CartItems.FirstOrDefault(i => i.Product.Id == product.Id);
             if (existingItem != null)
             {
                 existingItem.IncreaseQuantity(quantity);
             }
             else
             {
-                _items.Add(new CartItem(product, this));
+                CartItems.Add(new CartItem(product, this, quantity));
             }
         }
 
         public void DeleteItem(Product product)
         {
-            var existingItem = _items.FirstOrDefault(i => i.Product.Id == product.Id);
+            var existingItem = CartItems.FirstOrDefault(i => i.Product.Id == product.Id);
             if (existingItem != null)
             {
-                _items.Remove(existingItem);
+                CartItems.Remove(existingItem);
             }
         }
         public void UpdateQuantity(int quantity, Product product)
         {
-            var existingItem = _items.FirstOrDefault(i => i.Product.Id == product.Id);
+            var existingItem = CartItems.FirstOrDefault(i => i.Product.Id == product.Id);
             if (existingItem == null)
                 AddItem(product);
             else

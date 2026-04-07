@@ -1,0 +1,194 @@
+@model SwiftCart.Application.DTOs.Orders.CreateOrderDto
+@{
+    ViewData["Title"] = "Checkout - SwiftCart";
+}
+
+<!-- Custom CSS -->
+@section Styles {
+    <link rel="stylesheet" href="~/css/components.css">
+}
+
+<!-- Main Content -->
+<main>
+    <!-- Page Header with Breadcrumb -->
+    <section class="page-header">
+        <div class="container">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/"><i class="fas fa-home"></i> Home</a></li>
+                    <li class="breadcrumb-item"><a href="/Cart">Shopping Cart</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Checkout</li>
+                </ol>
+            </nav>
+            <h1 class="page-title">Checkout</h1>
+        </div>
+    </section>
+
+    <!-- Checkout Page -->
+    <section class="checkout-page">
+        <div class="container">
+            <!-- Checkout Steps Indicator -->
+            <div class="checkout-steps">
+                <div class="checkout-step active" data-step="1">
+                    <div class="checkout-step-number">
+                        <i class="fas fa-check" style="display: none;"></i>
+                        <span>1</span>
+                    </div>
+                    <div class="checkout-step-label">Shipping</div>
+                </div>
+                <div class="checkout-step-divider"></div>
+                <div class="checkout-step" data-step="2">
+                    <div class="checkout-step-number">
+                        <i class="fas fa-check" style="display: none;"></i>
+                        <span>2</span>
+                    </div>
+                    <div class="checkout-step-label">Payment</div>
+                </div>
+                <div class="checkout-step-divider"></div>
+                <div class="checkout-step" data-step="3">
+                    <div class="checkout-step-number">
+                        <i class="fas fa-check" style="display: none;"></i>
+                        <span>3</span>
+                    </div>
+                    <div class="checkout-step-label">Review</div>
+                </div>
+            </div>
+
+            <div class="checkout-layout">
+                <!-- Checkout Form -->
+                <div class="checkout-form-wrapper">
+                    <!-- Step 1: Shipping Address -->
+                    <div class="checkout-section" id="shipping-section">
+                        <div class="checkout-section-header">
+                            <h3 class="checkout-section-title">
+                                <i class="fas fa-truck"></i>
+                                Shipping Address
+                            </h3>
+                        </div>
+                        <div class="checkout-section-body">
+                            <form id="shipping-form" asp-controller="Checkout" asp-action="ProcessCheckout" method="post">
+                                <input type="hidden" asp-for="UserId">
+
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label" for="firstName">First Name *</label>
+                                        <input type="text" class="form-control" id="firstName" name="firstName" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="lastName">Last Name *</label>
+                                        <input type="text" class="form-control" id="lastName" name="lastName" required>
+                                    </div>
+                                </div>
+
+                                <div class="form-row single">
+                                    <div class="form-group">
+                                        <label class="form-label" for="address">Street Address *</label>
+                                        <input type="text" class="form-control" id="address" name="shippingAddress" asp-for="ShippingAddress" placeholder="House number and street name" required>
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label" for="city">City *</label>
+                                        <input type="text" class="form-control" id="city" name="city" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="country">Country *</label>
+                                        <select class="form-control form-select" id="country" name="country" required>
+                                            <option value="">Select Country</option>
+                                            <option value="SA">Saudi Arabia</option>
+                                            <option value="AE">United Arab Emirates</option>
+                                            <option value="EG">Egypt</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label" for="postalCode">Postal Code *</label>
+                                        <input type="text" class="form-control" id="postalCode" name="postalCode" required>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Navigation Buttons -->
+                    <div class="checkout-navigation">
+                        <a href="/Cart" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left"></i>
+                            Return to Cart
+                        </a>
+                        <button type="submit" form="shipping-form" class="btn btn-primary" id="continue-btn">
+                            Place Order
+                            <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Order Summary Sidebar -->
+                <div class="order-summary">
+                    <div class="order-summary-card">
+                        <div class="order-summary-header">
+                            <h3 class="order-summary-title">Order Summary</h3>
+                        </div>
+                        <div class="order-summary-body">
+                            <!-- Order Items List -->
+                            <div class="order-items" id="order-items-list">
+                                @if (ViewBag.CartItems != null)
+                                {
+                                    @foreach (var item in ViewBag.CartItems)
+                                    {
+                                        <div class="order-item">
+                                            <div class="order-item-info">
+                                                <span class="order-item-name">@item.ProductName</span>
+                                                <span class="order-item-qty">x@item.Quantity</span>
+                                            </div>
+                                            <span class="order-item-price">$@item.TotalPrice.ToString("F2")</span>
+                                        </div>
+                                    }
+                                }
+                            </div>
+
+                            <!-- Order Totals -->
+                            <div class="order-totals">
+                                <div class="order-total-row">
+                                    <span class="label">Subtotal</span>
+                                    <span class="value">$@ViewBag.CartTotal?.ToString("F2")</span>
+                                </div>
+                                <div class="order-total-row">
+                                    <span class="label">Shipping</span>
+                                    <span class="value">$10.00</span>
+                                </div>
+                                <div class="order-total-row">
+                                    <span class="label">Tax (15%)</span>
+                                    <span class="value">$@((ViewBag.CartTotal * 0.15)?.ToString("F2"))</span>
+                                </div>
+                                <div class="order-total-row total">
+                                    <span class="label">Total</span>
+                                    <span class="value">$@(((ViewBag.CartTotal * 1.15) + 10)?.ToString("F2"))</span>
+                                </div>
+                            </div>
+
+                            <!-- Secure Notice -->
+                            <div class="secure-notice">
+                                <i class="fas fa-shield-alt"></i>
+                                <span>Your payment information is processed securely.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+@section Scripts {
+    <script>
+        document.getElementById('shipping-form').addEventListener('submit', function(e) {
+            if (!confirm('Please review your order before proceeding')) {
+                e.preventDefault();
+            }
+        });
+    </script>
+}

@@ -156,15 +156,139 @@
                         </table>
                     </div>
                 </div>
+
+                <!-- Reviews Tab -->
+                <div class="product-tabs">
+                    <div class="product-tabs-nav">
+                        <button class="product-tab-btn active">Reviews & Ratings</button>
+                    </div>
+                    <div class="product-tab-content active">
+                        <!-- Add Review Section -->
+                        <div class="add-review-section">
+                            <h3>Share Your Opinion</h3>
+                            <form id="review-form">
+                                <div class="form-group">
+                                    <label>Rating</label>
+                                    <div class="rating-input">
+                                        <i class="far fa-star" data-rating="1" onclick="setRating(1)"></i>
+                                        <i class="far fa-star" data-rating="2" onclick="setRating(2)"></i>
+                                        <i class="far fa-star" data-rating="3" onclick="setRating(3)"></i>
+                                        <i class="far fa-star" data-rating="4" onclick="setRating(4)"></i>
+                                        <i class="far fa-star" data-rating="5" onclick="setRating(5)"></i>
+                                        <input type="hidden" id="rating" name="rating" value="0">
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="comment">Your Review</label>
+                                    <textarea id="comment" name="comment" rows="5" placeholder="Share your experience with this product..." required></textarea>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-paper-plane"></i> Submit Review
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Reviews List -->
+                        <div class="reviews-list">
+                            <h3>Customer Reviews</h3>
+                            <div class="review-item">
+                                <div class="review-header">
+                                    <strong>John Doe</strong>
+                                    <div class="review-rating">
+                                        <i class="fas fa-star"></i>
+                                        <i class="fas fa-star"></i>
+                                        <i class="fas fa-star"></i>
+                                        <i class="fas fa-star"></i>
+                                        <i class="far fa-star"></i>
+                                    </div>
+                                </div>
+                                <p class="review-date">2 days ago</p>
+                                <p class="review-text">Great product! Exactly as described. Highly recommended.</p>
+                            </div>
+
+                            <div class="review-item">
+                                <div class="review-header">
+                                    <strong>Jane Smith</strong>
+                                    <div class="review-rating">
+                                        <i class="fas fa-star"></i>
+                                        <i class="fas fa-star"></i>
+                                        <i class="fas fa-star"></i>
+                                        <i class="fas fa-star"></i>
+                                        <i class="fas fa-star"></i>
+                                    </div>
+                                </div>
+                                <p class="review-date">1 week ago</p>
+                                <p class="review-text">Perfect! Amazing quality and fast shipping.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
     </main>
+
+    <style>
+        .add-review-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+
+        .rating-input {
+            display: flex;
+            gap: 10px;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .rating-input i {
+            color: #ddd;
+            transition: color 0.2s;
+        }
+
+        .rating-input i:hover,
+        .rating-input i.fas {
+            color: #ffc107;
+        }
+
+        .review-item {
+            border-bottom: 1px solid #eee;
+            padding: 15px 0;
+        }
+
+        .review-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .review-rating {
+            color: #ffc107;
+        }
+
+        .review-date {
+            color: #999;
+            font-size: 12px;
+            margin-bottom: 10px;
+        }
+
+        .review-text {
+            color: #333;
+            line-height: 1.5;
+        }
+    </style>
+
 
 
     <!-- Page Specific Script -->
     <script>
         let currentProduct = @Html.Raw(Json.Serialize(Model));
         let quantity = 1;
+        let currentRating = 0;
 
         function changeQuantity(delta) {
             const input = document.getElementById('quantity-input');
@@ -177,34 +301,66 @@
 
         function addToCart() {
             if (currentProduct.stock <= 0) {
-                utils.showToast('Product is out of stock', 'error');
+                alert('Product is out of stock');
                 return;
             }
             const qty = parseInt(document.getElementById('quantity-input').value);
-            cart.add(currentProduct.id, qty);
-            utils.showToast('Added to cart!', 'success');
+            alert('Added ' + qty + ' item(s) to cart!');
         }
 
         function buyNow() {
             if (currentProduct.stock <= 0) {
-                utils.showToast('Product is out of stock', 'error');
+                alert('Product is out of stock');
                 return;
             }
             addToCart();
-            window.location.href = '/Cart';
+            window.location.href = '/Checkout';
         }
 
         function toggleWishlist() {
-            wishlist.toggle(currentProduct.id);
+            alert('Added to wishlist!');
         }
 
         function openImageModal() {
-            // يمكن تطويره لاحقاً
-            utils.showToast('Image zoom coming soon', 'info');
+            alert('Image zoom coming soon');
+        }
+
+        function setRating(rating) {
+            currentRating = rating;
+            document.getElementById('rating').value = rating;
+
+            // Update star display
+            document.querySelectorAll('.rating-input i').forEach((star, index) => {
+                if (index < rating) {
+                    star.classList.remove('far');
+                    star.classList.add('fas');
+                } else {
+                    star.classList.add('far');
+                    star.classList.remove('fas');
+                }
+            });
         }
 
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('quantity-input').max = currentProduct.stock;
+
+            // Review form submission
+            const reviewForm = document.getElementById('review-form');
+            if (reviewForm) {
+                reviewForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+
+                    if (currentRating === 0) {
+                        alert('Please select a rating');
+                        return;
+                    }
+
+                    alert('Thank you for your review!');
+                    this.reset();
+                    setRating(0);
+                });
+            }
         });
     </script>
+

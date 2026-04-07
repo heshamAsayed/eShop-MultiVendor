@@ -17,15 +17,15 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Carts
                 .WithOne(u => u.Cart)
                 .HasForeignKey<Cart>("UserId")
                 .IsRequired()
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
-            builder.HasMany(c => c.Items)
+            builder.HasMany(c => c.CartItems)
                 .WithOne(i => i.Cart)
                 .HasForeignKey("CartId")
                 .IsRequired()
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
-            builder.Metadata.FindNavigation(nameof(Cart.Items))!
+            builder.Metadata.FindNavigation(nameof(Cart.CartItems))!
                 .SetPropertyAccessMode(PropertyAccessMode.Field);
 
             // Indexes

@@ -1,26 +1,30 @@
-using SwiftCart.Core.Entities.BaseEntities;
+using SwiftCart.Core.Entities.Common;
 using SwiftCart.Core.Entities.Products;
 
 namespace SwiftCart.Core.Entities.Orders
 {
     public class OrderItem : IdsEntity
     {
-        public virtual Order Order { get; private set; } = null!;
-        public virtual Product Product { get; private set; } = null!;
+        public string OrderId { get; set; } = string.Empty;
+        public virtual Order Order { get; set; } = null!;
 
-        public int Quantity { get; private set; }
+        public string ProductId { get; set; } = string.Empty;
+        public virtual Product Product { get; set; } = null!;
 
-        public decimal PriceAtPurchase { get; private set; }
+        public decimal PriceItem { get; set; }
+        public int Quantity { get; set; }
 
         protected OrderItem() { }
 
-        public OrderItem(Product product, int quantity) : base()
+        public OrderItem(string orderId, Product product, int quantity) : base()
         {
+            OrderId = orderId;
             Product = product;
+            ProductId = product.Id;
             Quantity = quantity;
-            PriceAtPurchase = product.Price;
+            PriceItem = product.Price;
         }
 
-        public decimal TotalPrice => PriceAtPurchase * Quantity;
+        public decimal TotalPrice => PriceItem * Quantity;
     }
 }

@@ -11,6 +11,7 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Identity
         public void Configure(EntityTypeBuilder<ApplicationUser> builder)
         {
             builder.ToTable("User");
+            builder.HasKey(t => t.Id);
 
             builder.Property(u => u.FullName)
                 .IsRequired()
@@ -24,31 +25,31 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Identity
             builder.HasOne(u => u.Cart)
                 .WithOne(c => c.User)
                 .HasForeignKey<Cart>("UserId")
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasOne(u => u.Wishlist)
                 .WithOne(w => w.User)
                 .HasForeignKey<Wishlist>("UserId")
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             builder.OwnsMany(u => u.RefreshTokens, rt =>
             {
                 rt.ToTable("UserRefreshTokens");
                 rt.WithOwner().HasForeignKey("UserId");
-                rt.Property<int>("Id");
+                rt.Property<string>("Id");
                 rt.HasKey("Id");
 
                 rt.Property(t => t.Token).IsRequired().HasMaxLength(500);
                 rt.Property(t => t.Created).IsRequired();
                 rt.Property(t => t.Expires).IsRequired();
             });
-            builder.Navigation(u => u.RefreshTokens)
-                .UsePropertyAccessMode(PropertyAccessMode.Field);
+            //builder.Navigation(u => u.RefreshTokens)
+            //    .UsePropertyAccessMode(PropertyAccessMode.Field);
 
             builder.HasOne(u => u.VendorProfile)
                 .WithOne(vp => vp.User)
                 .HasForeignKey<VendorProfile>("UserId")
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

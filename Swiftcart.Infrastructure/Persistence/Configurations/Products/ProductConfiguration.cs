@@ -19,8 +19,6 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Products
                 .IsRequired()
                 .HasMaxLength(2000);
 
-            builder.Property(p => p.ThumbnailUrl)
-                .HasMaxLength(500);
 
             builder.Property(p => p.Price)
                 .HasColumnType("decimal(18,2)")
@@ -28,17 +26,20 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Products
 
             builder.Property(p => p.Stock)
                 .IsRequired();
+            builder.Property(p => p.Retireved)
+                .HasDefaultValue(0)
+                .IsRequired();
 
             builder.Property(p => p.Brand)
                 .HasMaxLength(100);
 
 
             // Navigation Properties 
-            builder.HasOne(p => p.Seller)
+            builder.HasOne(p => p.Vendor)
                 .WithMany()
                 .HasForeignKey("SellerId")
                 .IsRequired()
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
 
             builder.HasOne(p => p.Category)
@@ -50,12 +51,17 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Products
             builder.HasMany(p => p.ProductItems)
                 .WithOne(pi => pi.Product)
                 .HasForeignKey("ProductId")
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasMany(p => p.Reviews)
                 .WithOne(rv => rv.Product)
                 .HasForeignKey("ProductId")
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne(p => p.Thumbnail)
+                .WithOne()
+                .HasForeignKey<Product>("ResourceID")
+                .IsRequired();
 
 
             builder.Metadata.FindNavigation(nameof(Product.ProductItems))!

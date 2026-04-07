@@ -1,4 +1,4 @@
-namespace SwiftCart.Core.Entities.BaseEntities
+namespace SwiftCart.Core.Entities.Common
 {
     public abstract class BaseEntity : IdsEntity
     {

@@ -74,7 +74,7 @@ namespace SwiftCart.Application.Services.Implementation
 
         public async Task<ServiceResponse<GetCategory>> GetCategoryByNameAsync(string name)
         {
-            var category = await _unitOfWork.Categories.GetFirstOrDefaultByNameAsync(name);
+            var category = await _unitOfWork.Categories.GetByPropertyAsync("Name", name);
             if (category == null)
                 return ServiceResponse<GetCategory>.Failure("The Category Not Found");
             return ServiceResponse<GetCategory>.Success(

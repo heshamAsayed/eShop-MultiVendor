@@ -9,34 +9,47 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Orders
         public void Configure(EntityTypeBuilder<Order> builder)
         {
             builder.HasKey(o => o.Id);
+
+            builder.Property(o => o.UserId)
+                .IsRequired()
+                .HasMaxLength(450);
+
             builder.Property(o => o.CreatedAt)
                 .IsRequired();
+
             builder.Property(o => o.Status)
                 .HasConversion<string>()
                 .IsRequired()
                 .HasMaxLength(20);
+
+            builder.Property(o => o.ShippingAddress)
+                .IsRequired()
+                .HasMaxLength(500);
+
+            builder.Property(o => o.OrderNumber)
+                .IsRequired()
+                .HasMaxLength(100);
+
             builder.Property(o => o.IsPaid)
                 .HasDefaultValue(false);
+
             builder.Ignore(o => o.TotalAmount);
 
             // Navigate Properties
             builder.HasOne(o => o.User)
                 .WithMany()
-                .HasForeignKey("UserId")
+                .HasForeignKey(o => o.UserId)
                 .IsRequired()
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
-            builder.HasMany(o => o.Items)
+            builder.HasMany(o => o.orderItems)
                 .WithOne(oi => oi.Order)
-                .HasForeignKey("OrderId")
+                .HasForeignKey(oi => oi.OrderId)
                 .IsRequired()
                 .OnDelete(DeleteBehavior.Cascade);
-
-            builder.Metadata.FindNavigation(nameof(Order.Items))!
-                .SetPropertyAccessMode(PropertyAccessMode.Field);
 
             // Indexes
-            builder.HasIndex("UserId");
+            builder.HasIndex(o => o.UserId);
             builder.HasIndex(o => o.CreatedAt);
         }
     }

@@ -20,12 +20,13 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Carts
             // Navigation properties
             builder.HasOne(ci => ci.Product)
                 .WithMany()
+                .HasForeignKey("ProductId")
                 .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasOne(ci => ci.Cart)
-                .WithMany(c => c.Items)
+                .WithMany(c => c.CartItems)
                 .HasForeignKey("CartId")
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             // Indexing
             builder.HasIndex("CartId");

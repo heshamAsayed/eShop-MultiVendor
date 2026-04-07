@@ -1,46 +1,43 @@
-using SwiftCart.Core.Entities.BaseEntities;
+using SwiftCart.Core.Entities.Common;
+using SwiftCart.Core.Entities.Common;
+
 namespace SwiftCart.Core.Entities.Products
 {
     public class ProductItem : IdsEntity
     {
-        public virtual Product Product { get; private set; } = null!;
-        public string Color { get; private set; } = string.Empty;
-        public string Size { get; private set; } = string.Empty;
-        public string? VideoUrl { get; private set; }
+        public Product Product { get; set; }
+        public string Color { get; set; } = string.Empty;
+        public string Size { get; set; } = string.Empty;
+        public ICollection<Resources> Images { get; set; } = new List<Resources>();
+        public Specifications Specifications { get; set; }
 
-        private readonly List<string> _images = new();
-        public virtual IReadOnlyCollection<string> Images => _images.AsReadOnly();
-
-        public virtual Specifications? Specifications { get; private set; }
-
-        protected ProductItem() { }
+        public ProductItem() { }
 
         public ProductItem(Product product, string color, string size) : base()
         {
             Product = product;
             Color = color;
             Size = size;
+            Images = new List<Resources>();
         }
 
-        // Adding images one by one or as a list
         public void AddImages(IEnumerable<string> imageUrls)
         {
             foreach (var url in imageUrls)
             {
-                if (!string.IsNullOrWhiteSpace(url) && !_images.Contains(url))
+                if (!string.IsNullOrWhiteSpace(url) &&
+                    !Images.Any(i => i.ResourceURL == url))
                 {
-                    _images.Add(url);
+                    Images.Add(new Resources(url, true));
                 }
             }
         }
 
-        // Add video URL
-        public void SetVideoUrl(string url)
+        public void AddVideoUrl(string url)
         {
-            if (string.IsNullOrWhiteSpace(url)) throw new ArgumentException("Video URL cannot be empty.");
-            VideoUrl = url;
+            if (string.IsNullOrWhiteSpace(url)) 
+                throw new ArgumentException("Video URL cannot be empty.");
+            Images.Add(new Resources(url, false));
         }
-
-        public void AddSpecifications(Specifications specs) => Specifications = specs;
     }
 }

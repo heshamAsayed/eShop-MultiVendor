@@ -9,5 +9,8 @@ namespace SwiftCart.Application.DTOs.Orders
 
         [Required]
         public List<CreateOrderItemDto> Items { get; set; } = new();
+
+        [Required]
+        public string ShippingAddress { get; set; } = string.Empty;
     }
 }

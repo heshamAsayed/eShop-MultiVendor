@@ -9,29 +9,40 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Orders
         public void Configure(EntityTypeBuilder<OrderItem> builder)
         {
             builder.HasKey(oi => oi.Id);
+
+            builder.Property(oi => oi.OrderId)
+                .IsRequired()
+                .HasMaxLength(450);
+
+            builder.Property(oi => oi.ProductId)
+                .IsRequired()
+                .HasMaxLength(450);
+
             builder.Property(oi => oi.Quantity)
                 .HasDefaultValue(1);
-            builder.Property(oi => oi.PriceAtPurchase)
+
+            builder.Property(oi => oi.PriceItem)
                 .HasColumnType("decimal(18,2)")
                 .IsRequired();
+
             builder.Ignore(oi => oi.TotalPrice);
 
             // Navigate Properties
             builder.HasOne(oi => oi.Order)
-                .WithMany(o => o.Items)
-                .HasForeignKey("OrderId")
+                .WithMany(o => o.orderItems)
+                .HasForeignKey(oi => oi.OrderId)
                 .IsRequired()
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasOne(oi => oi.Product)
                 .WithMany()
+                .HasForeignKey(oi => oi.ProductId)
                 .IsRequired()
-                .HasForeignKey("ProductId")
                 .OnDelete(DeleteBehavior.Restrict);
 
             // Indexes
-            builder.HasIndex("OrderId");
-            builder.HasIndex("ProductId");
+            builder.HasIndex(oi => oi.OrderId);
+            builder.HasIndex(oi => oi.ProductId);
         }
     }
 }

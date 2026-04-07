@@ -6,64 +6,88 @@ using System.Linq.Expressions;
 
 namespace SwiftCart.Infrastructure.Repositories.Common
 {
-    public class GenericRepository<Tentity> : IGenericRepository<Tentity> where Tentity : class
+    public class GenericRepository<T> : IGenericRepository<T> where T : class
     {
         private readonly AppDBContext _context;
         public GenericRepository(AppDBContext context)
         {
             _context = context ?? throw new DbErrorException("Database Is not work");
         }
+        // Query 
+        public async Task<IEnumerable<T>?> GetAllAsync() =>
+           await _context.Set<T>().AsNoTracking().ToListAsync();
 
-        public async Task AddAsync(Tentity entity)
+        public async Task<T?> GetByIDAsync(string id) =>
+            await _context.Set<T>().FindAsync(id);
+
+        public async Task<IEnumerable<T>?> GetByPropertyAsync(string property, string value)
         {
-            await _context.Set<Tentity>().AddAsync(entity);
+            if (string.IsNullOrWhiteSpace(property) || string.IsNullOrWhiteSpace(value))
+                return Enumerable.Empty<T>();
+
+            var parameter = Expression.Parameter(typeof(T), "entity");
+            var propertyExpression = Expression.Property(parameter, ToTitleCase(property));
+            var constant = Expression.Constant($"%{value}%");
+
+            var likeMethod = typeof(DbFunctionsExtensions).GetMethod(
+                nameof(DbFunctionsExtensions.Like),
+                new[] { typeof(DbFunctions), typeof(string), typeof(string) });
+
+            var likeExpression = Expression.Call(
+                likeMethod!,
+                Expression.Constant(EF.Functions),
+                propertyExpression,
+                constant);
+
+            var lambda = Expression.Lambda<Func<T, bool>>(likeExpression, parameter);
+
+            return await _context.Set<T>()
+                                 .AsNoTracking()
+                                 .Where(lambda)
+                                 .ToListAsync();
+
+        }
+        public async Task<IEnumerable<T>?> GetAllWithIncludesAsync
+            (params Expression<Func<T, object>>[] includes)
+        {
+            var query = _context.Set<T>().AsNoTracking();
+            if (includes != null && includes.Length != 0)
+                foreach (var include in includes)
+                    query = query.Include(include);
+
+            return await query.ToListAsync();
 
         }
 
-        public void DeleteAsync(Tentity entity)
+        private string ToTitleCase(string input)
         {
-            _context.Set<Tentity>().Remove(entity);
+            if (string.IsNullOrEmpty(input)) return input;
+
+            return char.ToUpper(input[0]) + input.Substring(1).ToLower().Trim();
+        }
+        // Command
+        public async Task AddAsync(T entity) =>
+            await _context.Set<T>().AddAsync(entity);
+
+        public async Task AddRangeAsync(IEnumerable<T> entities) =>
+            await _context.Set<T>().AddRangeAsync(entities);
+
+        public void DeleteAsync(T entity) =>
+            _context.Set<T>().Remove(entity);
+
+        public async Task DeleteByIdAsync(string id)
+        {
+            var entity = await _context.Set<T>().FindAsync(id);
+            if (entity != null)
+            {
+                _context.Set<T>().Remove(entity);
+            }
         }
 
-        public void UpdateAsync(Tentity entity)
-        {
-            _context.Set<Tentity>().Update(entity);
-        }
+        public void DeleteRangeAsync(IEnumerable<T> entities) =>
+            _context.Set<T>().RemoveRange(entities);
 
-        public async Task<IEnumerable<Tentity>> GetAllAsync()
-        {
-            return await _context.Set<Tentity>().AsNoTracking().ToListAsync();
-        }
-
-        public async Task<Tentity?> GetByIDAsync(string id)
-        {
-            return await _context.Set<Tentity>().FindAsync(id);
-        }
-
-
-        // return all element that has this name
-        public async Task<IEnumerable<Tentity>?> GetAllByNameAsync(string name)
-        {
-            return await _context.Set<Tentity>().Where(e => EF.Property<string>(e, "Name") == name).AsNoTracking().ToListAsync();
-        }
-
-        // return First (one) element that has this name
-        public async Task<Tentity?> GetFirstOrDefaultByNameAsync(string name)
-        {
-            return await _context.Set<Tentity>().FirstOrDefaultAsync(e => EF.Property<string>(e, "Name") == name);
-        }
-
-        // return elements with includes
-        public async Task<IEnumerable<Tentity>> GetAllWithIncludesAsync(
-            params Expression<Func<Tentity, object>>[] includes)
-        {
-            IQueryable<Tentity> query = _context.Set<Tentity>();
-            foreach (var include in includes)
-                query = query.Include(include);
-
-            return await query.AsNoTracking().ToListAsync();
-        }
-
-
+        public void UpdateAsync(T entity) =>
+            _context.Set<T>().Update(entity);
     }
 }

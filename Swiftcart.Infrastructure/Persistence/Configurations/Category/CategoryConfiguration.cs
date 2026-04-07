@@ -23,6 +23,11 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Category
                 .HasMaxLength(500)
                 .IsRequired(false);
 
+            builder.Property(c => c.ICon)
+                .HasMaxLength(200)
+                .IsRequired(false);
+
+            builder.Ignore(c => c.Products);
 
             // Indexs
             builder.HasIndex(c => c.Name)

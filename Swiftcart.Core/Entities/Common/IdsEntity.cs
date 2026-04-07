@@ -1,8 +1,8 @@
-namespace SwiftCart.Core.Entities.BaseEntities
+namespace SwiftCart.Core.Entities.Common
 {
     public abstract class IdsEntity
     {
-        public string Id { get; protected set; }
+        public string Id { get; set; }
 
         public IdsEntity()
         {

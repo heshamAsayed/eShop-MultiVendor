@@ -1,4 +1,4 @@
-﻿using SwiftCart.Core.Entities.BaseEntities;
+﻿using SwiftCart.Core.Entities.Common;
 using SwiftCart.Core.Entities.Identity;
 using SwiftCart.Core.Statics;
 
@@ -6,25 +6,30 @@ namespace SwiftCart.Core.Entities.Orders
 {
     public class Order : IdsEntity
     {
-        public virtual ApplicationUser User { get; private set; } = null!;
-        public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
-        public OrderStatus Status { get; private set; } = OrderStatus.Pending;
-        public bool IsPaid { get; private set; } = false;
+        public string UserId { get; set; } = string.Empty;
+        public virtual ApplicationUser User { get; set; } = null!;
 
-        private readonly List<OrderItem> _items = new();
-        public virtual IReadOnlyCollection<OrderItem> Items => _items.AsReadOnly();
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public OrderStatus Status { get; set; } = OrderStatus.NotActived;
+        public bool IsPaid { get; set; } = false;
+        public string ShippingAddress { get; set; } = string.Empty;
+        public virtual ICollection<OrderItem> orderItems { get; set; } = new List<OrderItem>();
 
-        public decimal TotalAmount => _items.Sum(i => i.TotalPrice);
+        public decimal TotalAmount => orderItems?.Sum(i => i.TotalPrice) ?? 0;
+        public string OrderNumber { get; set; } = string.Empty;
 
         protected Order() { }
 
-        public Order(ApplicationUser user, List<OrderItem> items) : base()
+        public Order(string userId, ApplicationUser user, List<OrderItem> items) : base()
         {
-            if (items == null || !items.Any()) throw new ArgumentException("Order must have at least one item.");
+            if (items == null || !items.Any()) 
+                throw new ArgumentException("Order must have at least one item.");
 
+            UserId = userId;
             User = user;
-            _items = items;
+            orderItems = items;
             CreatedAt = DateTime.UtcNow;
+            OrderNumber = $"ORD-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString().Substring(0, 8)}";
         }
 
         public void UpdateStatus(OrderStatus newStatus) => Status = newStatus;

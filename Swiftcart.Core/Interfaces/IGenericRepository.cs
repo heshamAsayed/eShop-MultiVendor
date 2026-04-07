@@ -4,13 +4,23 @@ namespace SwiftCart.Core.Interfaces
 {
     public interface IGenericRepository<T> where T : class
     {
-        Task<IEnumerable<T>> GetAllAsync();
+        //          Query 
+        Task<IEnumerable<T>?> GetAllAsync();
         Task<T?> GetByIDAsync(string id);
+        Task<IEnumerable<T>?> GetByPropertyAsync(string property, string value);
+        Task<IEnumerable<T>?> GetAllWithIncludesAsync(params Expression<Func<T, object>>[] includes);
+
+        //          Command
+        // Create
         Task AddAsync(T entity);
-        void DeleteAsync(T entity);
+        Task AddRangeAsync(IEnumerable<T> entities);
+
+        // Update
         void UpdateAsync(T entity);
-        Task<IEnumerable<T>?> GetAllByNameAsync(string categoryName);
-        Task<T?> GetFirstOrDefaultByNameAsync(string name);
-        Task<IEnumerable<T>> GetAllWithIncludesAsync(params Expression<Func<T, object>>[] includes);
+
+        // Delete
+        void DeleteAsync(T entity);
+        Task DeleteByIdAsync(string id);
+        void DeleteRangeAsync(IEnumerable<T> entities);
     }
 }

@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SwiftCart.Core.Entities.SubscribeOffers;
 
@@ -19,20 +19,15 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.SubscribeOffers
                 .IsRequired();
             builder.Property(o => o.CreatedAt)
                 .IsRequired();
-            builder.Ignore(o => o.IsActive);
 
-
-            // Navigation property 
             builder.HasOne(o => o.Product)
                 .WithMany()
                 .HasForeignKey("ProductId")
                 .IsRequired()
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
-            // Indexes
             builder.HasIndex("ProductId");
-            builder.HasIndex(o => o.ValidUntil);
-
+            builder.HasIndex("ValidUntil");
         }
     }
 }
