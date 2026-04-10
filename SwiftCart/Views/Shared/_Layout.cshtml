@@ -1,42 +1,33 @@
 ﻿<!DOCTYPE html>
 <html lang="en" dir="ltr">
 <head>
-    
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="ShopHub - Your one-stop online shopping destination for electronics, fashion, home goods, and more.">
+    <meta name="description" content="VenderHub - Your one-stop online shopping destination.">
     <title>VenderHub - Multi-Vendor eCommerce Marketplace</title>
 
-    <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
 
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Cairo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 
-    <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
-    <!-- Custom CSS -->
     <link rel="stylesheet" href="~/css/style.css">
     <link rel="stylesheet" href="~/css/header.css">
     <link rel="stylesheet" href="~/css/footer.css">
-    <link rel="stylesheet" href="~/css/main.css">
+    @* <link rel="stylesheet" href="~/css/main.css"> *@
     @RenderSection("Styles", required: false)
 </head>
 <body>
-    <!-- Header -->
     <header class="header">
-        <!-- Top Bar -->
-        <div class="header-top" style="z-index:100;">
-            <div class="container" style="z-index:100;">
+        <div class="header-top">
+            <div class="container">
                 <div class="header-top-content">
                     <div class="header-top-left">
-                        <!-- Track Order & Sell on ShopHub Buttons -->
                         <div class="header-top-actions">
                             <a asp-controller="Account" asp-action="Orders" class="header-top-action-btn">
                                 <i class="fas fa-truck"></i>
@@ -49,7 +40,6 @@
                         </div>
                     </div>
                     <div class="header-top-right">
-                        <!-- Language Selector -->
                         <div class="selector-dropdown">
                             <button class="selector-btn">
                                 <span>🌐 English</span>
@@ -64,32 +54,17 @@
                                 </div>
                             </div>
                         </div>
-                        
-                        <!-- Country Selector -->
+
                         <div class="selector-dropdown">
                             <button class="selector-btn">
                                 <span>🇸🇦 Saudi Arabia</span>
                                 <i class="fas fa-chevron-down"></i>
                             </button>
                             <div class="selector-menu">
-                                <div class="selector-item active">
-                                    <span>🇸🇦 Saudi Arabia (SAR)</span>
-                                </div>
-                                <div class="selector-item">
-                                    <span>🇦🇪 UAE (AED)</span>
-                                </div>
-                                <div class="selector-item">
-                                    <span>🇪🇬 Egypt (EGP)</span>
-                                </div>
-                                <div class="selector-item">
-                                    <span>🇰🇼 Kuwait (KWD)</span>
-                                </div>
-                                <div class="selector-item">
-                                    <span>🇶🇦 Qatar (QAR)</span>
-                                </div>
-                                <div class="selector-item">
-                                    <span>🇺🇸 United States (USD)</span>
-                                </div>
+                                <div class="selector-item active"><span>🇸🇦 Saudi Arabia (SAR)</span></div>
+                                <div class="selector-item"><span>🇦🇪 UAE (AED)</span></div>
+                                <div class="selector-item"><span>🇪🇬 Egypt (EGP)</span></div>
+                                <div class="selector-item"><span>🇺🇸 USA (USD)</span></div>
                             </div>
                         </div>
                     </div>
@@ -97,27 +72,22 @@
             </div>
         </div>
 
+        @* الـ Header الرئيسي (اللوجو، البحث، السلة) غالباً بيكون جوه الـ ViewComponent *@
         @await Component.InvokeAsync("Header")
-
     </header>
 
 
-    <!-- Main Content -->
     <main role="main">
         @RenderBody()
     </main>
 
-    <!-- Footer -->
     <footer class="footer">
-        <!-- Footer Top -->
         <div class="footer-top">
             <div class="container">
-
-                <!-- Newsletter Section -->
                 <div class="footer-top-content">
                     <div class="footer-newsletter-text">
                         <h3 class="footer-newsletter-title">Subscribe to Our Newsletter</h3>
-                        <p class="footer-newsletter-desc">Subscribe to our newsletter and never miss our best deals</p>
+                        <p class="footer-newsletter-desc">Subscribe and never miss our best deals</p>
                     </div>
                     <form class="footer-newsletter-form">
                         <input type="email" class="footer-newsletter-input" placeholder="Enter your email" required>
@@ -127,91 +97,40 @@
             </div>
         </div>
 
-        <!-- Footer Main -->
         <div class="footer-main">
             <div class="container">
                 <div class="footer-main-content">
-                    <!-- About -->
                     <div class="footer-about">
                         <div class="footer-logo">
                             <span class="footer-logo-text">Vender<span>Hub</span></span>
                         </div>
-                        <p class="footer-desc">
-                            VenderHub is your one-stop online shopping destination for electronics, fashion, home goods, and more. We connect millions of buyers with trusted sellers worldwide.
-                        </p>
+                        <p class="footer-desc">VenderHub connects millions of buyers with trusted sellers worldwide.</p>
                         <div class="footer-social">
                             <a href="#" class="footer-social-link"><i class="fab fa-facebook-f"></i></a>
-                            <a href="#" class="footer-social-link"><i class="fab fa-twitter"></i></a>
                             <a href="#" class="footer-social-link"><i class="fab fa-instagram"></i></a>
-                            <a href="#" class="footer-social-link"><i class="fab fa-youtube"></i></a>
+                            <a href="#" class="footer-social-link"><i class="fab fa-twitter"></i></a>
                         </div>
                     </div>
 
-                    <!-- Quick Links -->
                     <div class="footer-links">
                         <h4 class="footer-title">Quick Links</h4>
                         <ul class="footer-links-list">
-                            <li><a asp-controller="About" asp-action="Index" class="footer-link"><i class="fas fa-chevron-right"></i> About Us</a></li>
-                            <li><a asp-controller="Contact" asp-action="Index" class="footer-link"><i class="fas fa-chevron-right"></i> Contact Us</a></li>
-                            <li><a asp-controller="VendorProduct" asp-action="Index" class="footer-link"><i class="fas fa-chevron-right"></i> Vender</a></li>
-                            <li><a href="#" class="footer-link"><i class="fas fa-chevron-right"></i> FAQs</a></li>
-                            <li><a href="#" class="footer-link"><i class="fas fa-chevron-right"></i> Shipping Info</a></li>
-                            <li><a href="#" class="footer-link"><i class="fas fa-chevron-right"></i> Returns</a></li>
+                            <li><a asp-controller="About" asp-action="Index" class="footer-link">About Us</a></li>
+                            <li><a asp-controller="Contact" asp-action="Index" class="footer-link">Contact Us</a></li>
+                            <li><a href="#" class="footer-link">FAQs</a></li>
                         </ul>
                     </div>
 
-                    <!-- Categories -->
-                    <div class="footer-categories">
-                        <h4 class="footer-title">Categories</h4>
-                        <div class="footer-categories-grid">
-                            <a asp-controller="Shop" asp-action="Index" class="footer-category-link">
-                                <i class="fas fa-circle"></i> All Categories
-                            </a>
-                            <a asp-controller="Shop" asp-action="Index" class="footer-category-link">
-                                <i class="fas fa-circle"></i> Featured
-                            </a>
-                            <a asp-controller="Shop" asp-action="Index" class="footer-category-link">
-                                <i class="fas fa-circle"></i> Best Sellers
-                            </a>
-                            <a asp-controller="Shop" asp-action="Index" class="footer-category-link">
-                                <i class="fas fa-circle"></i> New Arrivals
-                            </a>
-                            <a asp-controller="Shop" asp-action="Index" class="footer-category-link">
-                                <i class="fas fa-circle"></i> On Sale
-                            </a>
-                            <a asp-controller="Shop" asp-action="Index" class="footer-category-link">
-                                <i class="fas fa-circle"></i> Browse All
-                            </a>
-                        </div>
-                    </div>
-
-                    <!-- Contact -->
                     <div class="footer-contact">
                         <h4 class="footer-title">Contact Us</h4>
                         <ul class="footer-contact-list">
                             <li class="footer-contact-item">
-                                <div class="footer-contact-icon">
-                                    <i class="fas fa-map-marker-alt"></i>
-                                </div>
-                                <div class="footer-contact-text">
-                                    123 Commerce Street<br>Riyadh, Saudi Arabia
-                                </div>
+                                <i class="fas fa-phone"></i>
+                                <a href="tel:+966123456789">+966 12 345 6789</a>
                             </li>
                             <li class="footer-contact-item">
-                                <div class="footer-contact-icon">
-                                    <i class="fas fa-phone"></i>
-                                </div>
-                                <div class="footer-contact-text">
-                                    <a href="tel:+966123456789">+966 12 345 6789</a>
-                                </div>
-                            </li>
-                            <li class="footer-contact-item">
-                                <div class="footer-contact-icon">
-                                    <i class="fas fa-envelope"></i>
-                                </div>
-                                <div class="footer-contact-text">
-                                    <a href="mailto:support@shophub.com">support@shophub.com</a>
-                                </div>
+                                <i class="fas fa-envelope"></i>
+                                <a href="mailto:support@venderhub.com">support@venderhub.com</a>
                             </li>
                         </ul>
                     </div>
@@ -219,23 +138,17 @@
             </div>
         </div>
 
-        <!-- Footer Bottom -->
         <div class="footer-bottom">
             <div class="container">
                 <div class="footer-bottom-content">
                     <div class="footer-copyright">
-                        © 2024 VenderHub. All Rights Reserved. 
-                        <a href="#">Privacy Policy</a> | <a href="#">Terms of Service</a>
+                        © 2024 VenderHub. All Rights Reserved.
                     </div>
-                    <div class="footer-payment">
-                        <span class="footer-payment-title">We Accept:</span>
-                        <div class="footer-payment-icons">
-                            <div class="footer-payment-icon visa"><i class="fab fa-cc-visa"></i></div>
-                            <div class="footer-payment-icon mastercard"><i class="fab fa-cc-mastercard"></i></div>
-                            <div class="footer-payment-icon paypal"><i class="fab fa-cc-paypal"></i></div>
-                            <div class="footer-payment-icon apple-pay"><i class="fab fa-apple-pay"></i></div>
-                            <div class="footer-payment-icon cash"><i class="fas fa-money-bill-wave"></i></div>
-                        </div>
+                    <div class="footer-payment-icons">
+                        <i class="fab fa-cc-visa"></i>
+                        <i class="fab fa-cc-mastercard"></i>
+                        <i class="fab fa-cc-paypal"></i>
+                        <i class="fab fa-apple-pay"></i>
                     </div>
                 </div>
             </div>
@@ -250,15 +163,27 @@
     <!-- Toast Container -->
     <div class="toast-container"></div>
 
+
+
+    <!-- Global Variable Initialization (Server-Side Only) -->
+    <script>
+        // ============================================
+        // Initialize Global Image Placeholder
+        // ============================================
+        window.noImagePlaceholder = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 400%22%3E%3Crect fill=%22%23f0f0f0%22 width=%22400%22 height=%22400%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 font-size=%2280%22 fill=%22%23999%22 text-anchor=%22middle%22 dominant-baseline=%22middle%22%3E🖼️%3C/text%3E%3C/svg%3E';
+
+        // Helper function for image error handling
+        window.handleImageError = function(img) {
+            img.src = window.noImagePlaceholder;
+        };
+    </script>
+
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <!-- Custom JS -->
     <script src="~/js/main.js"></script>
-    @await RenderSectionAsync("Scripts", required: false)
 
-    <script>
-        @RenderSection("ScriptsHeader", required: false);
-    </script>
-    @RenderSection("ScriptCart",required:false);
+    @await RenderSectionAsync("Scripts", required: false)
+    @RenderSection("ScriptsHeader", required: false)
+    @RenderSection("ScriptCart", required: false)
 </body>
 </html>

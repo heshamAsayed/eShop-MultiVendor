@@ -1,5 +1,6 @@
+﻿using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
-using SwiftCart.Application.DependencyInjection;
+using SwiftCart.Application.DependencyInjection; 
 using SwiftCart.Application.Features.Account.Account;
 using SwiftCart.Core.Entities.Identity;
 using SwiftCart.Infrastructure.DependencyInjection;
@@ -23,7 +24,9 @@ builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Accou
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddApplicationLayerSerivces();
 //builder.Services.AddAutoMapper(map => { }, typeof(SwiftCart.Application.Mapping.MappingProfile).Assembly);
-builder.Services.AddAutoMapper(map => { }, typeof(SwiftCart.Mapping.MappingProfile).Assembly);
+builder.Services.AddAutoMapper(map => { },
+    typeof(SwiftCart.Mapping.MappingProfile).Assembly,
+    typeof(SwiftCart.Mapping.WebLayerDTOsMappingProfile).Assembly);
 
 // Add Service Identity
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
@@ -36,6 +39,19 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 })
 .AddEntityFrameworkStores<AppDBContext>()
 .AddDefaultTokenProviders();
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+         .AddCookie(options =>
+         {
+             options.LoginPath = "/Account/Login";
+             options.LogoutPath = "/Account/Logout";
+             options.AccessDeniedPath = "/Account/AccessDenied";
+             options.ExpireTimeSpan = TimeSpan.FromMinutes(60);
+             options.SlidingExpiration = true;
+             options.Cookie.HttpOnly = true;
+             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+             options.Cookie.SameSite = SameSiteMode.Strict;
+         });
 
 
 var app = builder.Build();
@@ -56,8 +72,10 @@ else
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
 app.UseRouting();
 
+app.UseAuthentication();  // ← مهم جداً! لازم قبل Authorization
 app.UseAuthorization();
 
 app.MapStaticAssets();

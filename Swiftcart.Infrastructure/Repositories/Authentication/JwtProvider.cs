@@ -37,17 +37,26 @@ namespace SwiftCart.Infrastructure.Repositories.Authentication
 
         private IEnumerable<Claim> CreateClaims(GenerateTokenRequest request)
         {
-            var claims = new List<Claim>
-            {
+            var claims = new List<Claim>();
 
-                new(JwtRegisteredClaimNames.Sub,request.UserId),
-                new Claim(ClaimTypes.Email, request.Email),
-                new Claim(ClaimTypes.Name, request.Name),
-                new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
-            };
-            foreach (var role in request.Roles)
+            if (!string.IsNullOrEmpty(request.UserId))
+                claims.Add(new Claim(JwtRegisteredClaimNames.Sub, request.UserId));
+
+            if (!string.IsNullOrEmpty(request.Email))
+                claims.Add(new Claim(ClaimTypes.Email, request.Email));
+
+            if (!string.IsNullOrEmpty(request.Name))
+                claims.Add(new Claim(ClaimTypes.Name, request.Name));
+
+            claims.Add(new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()));
+
+            if (request.Roles != null)
             {
-                claims.Add(new Claim(ClaimTypes.Role, role));
+                foreach (var role in request.Roles)
+                {
+                    if (!string.IsNullOrEmpty(role))
+                        claims.Add(new Claim(ClaimTypes.Role, role));
+                }
             }
 
             return claims;

@@ -2,14 +2,27 @@
    ShopHub - Main JavaScript
    ============================================ */
 
-// State Management
+/ /
+// State Management (Server-Side Only)
+// ============================================
 const state = {
-    cart: JSON.parse(localStorage.getItem('cart')) || [],
-    wishlist: JSON.parse(localStorage.getItem('wishlist')) || [],
-    user: JSON.parse(localStorage.getItem('user')) || null,
-    language: localStorage.getItem('language') || 'en',
-    country: JSON.parse(localStorage.getItem('country')) || { code: 'SA', currency: 'SAR' }
+    cart: [],
+    wishlist: [],
+    user: null,
+    language: 'en',
+    country: { code: 'SA', currency: 'SAR' }
 };
+
+// Verify that global data variables are defined
+if (typeof productsData === 'undefined') {
+    console.warn('[Data] productsData is not defined - using empty array');
+    window.productsData = [];
+}
+
+if (typeof categoriesData === 'undefined') {
+    console.warn('[Data] categoriesData is not defined - using empty array');
+    window.categoriesData = [];
+}
 
 // Utility Functions
 const utils = {
@@ -52,17 +65,6 @@ const utils = {
         };
     },
 
-    // Save to localStorage
-    saveToStorage(key, data) {
-        localStorage.setItem(key, JSON.stringify(data));
-    },
-
-    // Get from localStorage
-    getFromStorage(key) {
-        const data = localStorage.getItem(key);
-        return data ? JSON.parse(data) : null;
-    },
-
     // Show toast notification
     showToast(message, type = 'success') {
         const toast = document.createElement('div');
@@ -71,9 +73,9 @@ const utils = {
             <i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-times-circle' : 'fa-info-circle'}"></i>
             <span>${message}</span>
         `;
-        
+
         document.body.appendChild(toast);
-        
+
         setTimeout(() => toast.classList.add('show'), 10);
         setTimeout(() => {
             toast.classList.remove('show');
@@ -104,8 +106,6 @@ const cart = {
             });
         }
 
-        this.save();
-        this.updateUI();
         utils.showToast(
             state.language === 'ar' ? 'تمت الإضافة إلى السلة' : 'Added to cart',
             'success'
@@ -114,8 +114,6 @@ const cart = {
 
     remove(itemId) {
         state.cart = state.cart.filter(item => item.id !== itemId);
-        this.save();
-        this.updateUI();
         utils.showToast(
             state.language === 'ar' ? 'تم الحذف من السلة' : 'Removed from cart',
             'success'
@@ -129,8 +127,6 @@ const cart = {
                 this.remove(itemId);
             } else {
                 item.quantity = quantity;
-                this.save();
-                this.updateUI();
             }
         }
     },
@@ -146,28 +142,8 @@ const cart = {
         }, 0);
     },
 
-    getCount() {
-        return state.cart.reduce((count, item) => count + item.quantity, 0);
-    },
-
-    save() {
-        utils.saveToStorage('cart', state.cart);
-    },
-
-    updateUI() {
-        // Update cart count badges
-        const cartCounts = document.querySelectorAll('.cart-count');
-        const count = this.getCount();
-        cartCounts.forEach(el => {
-            el.textContent = count;
-            el.style.display = count > 0 ? 'flex' : 'none';
-        });
-
-        // Update mini cart if exists
-        this.updateMiniCart();
-    },
-
     updateMiniCart() {
+        // Update only the mini cart dropdown (NOT the header count badge)
         const miniCartItems = document.querySelector('.mini-cart-items');
         const miniCartTotal = document.querySelector('.mini-cart-total-value');
         const miniCartEmpty = document.querySelector('.mini-cart-empty');
@@ -187,7 +163,7 @@ const cart = {
         miniCartItems.innerHTML = state.cart.map(item => {
             const product = productsData.find(p => p.id === item.productId);
             if (!product) return '';
-            
+
             const price = product.salePrice || product.price;
             return `
                 <div class="mini-cart-item" data-id="${item.id}">
@@ -214,7 +190,7 @@ const cart = {
 const wishlist = {
     toggle(productId) {
         const index = state.wishlist.indexOf(productId);
-        
+
         if (index === -1) {
             state.wishlist.push(productId);
             utils.showToast(
@@ -229,7 +205,6 @@ const wishlist = {
             );
         }
 
-        this.save();
         this.updateUI();
     },
 
@@ -237,20 +212,8 @@ const wishlist = {
         return state.wishlist.includes(productId);
     },
 
-    save() {
-        utils.saveToStorage('wishlist', state.wishlist);
-    },
-
     updateUI() {
-        // Update wishlist count badges
-        const wishlistCounts = document.querySelectorAll('.wishlist-count');
-        const count = state.wishlist.length;
-        wishlistCounts.forEach(el => {
-            el.textContent = count;
-            el.style.display = count > 0 ? 'flex' : 'none';
-        });
-
-        // Update wishlist buttons
+        // Update wishlist buttons only (NOT the header count badge)
         document.querySelectorAll('.wishlist-btn').forEach(btn => {
             const productId = parseInt(btn.dataset.productId);
             if (this.isInWishlist(productId)) {
@@ -611,25 +574,71 @@ const footer = {
     }
 };
 
+
 // Initialize on DOM load
 document.addEventListener('DOMContentLoaded', () => {
-    // Set initial direction based on language
+    // 1. Set initial direction based on language
     if (state.language === 'ar') {
         document.documentElement.dir = 'rtl';
         document.documentElement.lang = 'ar';
     }
 
-    // Initialize components
+    // 2. Initialize components
     header.init();
     footer.init();
-    
-    // Update UI
-    cart.updateUI();
-    wishlist.updateUI();
+
+    // ============================================
+    // 🔒 حماية عدادات الـ Header من التصفير
+    // ============================================
+    const protectCounts = () => {
+        const counts = {
+            'cartCount': document.getElementById('cartCount'),
+            'wishlistCount': document.getElementById('wishlistCount')
+        };
+
+        const restore = (el) => {
+            if (!el) return;
+            const serverVal = el.getAttribute('data-server-count');
+            // إذا وجدنا قيمة من السيرفر والرقم الحالي مختلف، نرجعه لأصله
+            if (serverVal !== null && el.textContent !== serverVal) {
+                el.textContent = serverVal;
+            }
+            // إجبار العنصر على الظهور وعدم الاختفاء
+            el.style.setProperty('display', 'flex', 'important');
+            el.style.setProperty('visibility', 'visible', 'important');
+            el.style.setProperty('opacity', '1', 'important');
+        };
+
+        // إنشاء مراقب (Observer) يمنع أي سكريبت من تغيير الرقم
+        const observer = new MutationObserver((mutations) => {
+            mutations.forEach(() => {
+                // نعطل المراقب مؤقتاً عشان ميعملش Infinite Loop أثناء التصليح
+                observer.disconnect();
+                restore(counts.cartCount);
+                restore(counts.wishlistCount);
+                // نعيد تشغيل المراقب
+                startObserving();
+            });
+        });
+
+        const startObserving = () => {
+            if (counts.cartCount) observer.observe(counts.cartCount, { childList: true, characterData: true });
+            if (counts.wishlistCount) observer.observe(counts.wishlistCount, { childList: true, characterData: true });
+        };
+
+        // تشغيل الحماية لأول مرة
+        restore(counts.cartCount);
+        restore(counts.wishlistCount);
+        startObserving();
+    };
+
+    protectCounts();
 
     // Initialize Bootstrap tooltips
-    const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
-    tooltipTriggerList.forEach(el => new bootstrap.Tooltip(el));
+    if (typeof bootstrap !== 'undefined') {
+        const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+        tooltipTriggerList.forEach(el => new bootstrap.Tooltip(el));
+    }
 
     console.log('ShopHub initialized successfully!');
 });
@@ -641,6 +650,6 @@ window.ShopHub = {
     cart,
     wishlist,
     language,
-    productsData,
-    categoriesData
+    productsData: window.productsData || [],
+    categoriesData: window.categoriesData || []
 };

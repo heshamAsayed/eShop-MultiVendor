@@ -7,6 +7,7 @@ using SwiftCart.Application.DTOs.Identity.Users;
 using SwiftCart.Application.DTOs.Response;
 using SwiftCart.Application.Services.Interfaces.Auth;
 using SwiftCart.Core.Entities.Identity;
+using SwiftCart.Core.Interfaces;
 using System.Security.Claims;
 
 namespace SwiftCart.Application.Services.Implementation.Auth
@@ -14,7 +15,8 @@ namespace SwiftCart.Application.Services.Implementation.Auth
     public class UserService(
         UserManager<ApplicationUser> _userManager,
         IHttpContextAccessor _httpContextAccessor,
-        IMapper _mapper
+        IMapper _mapper,
+        IUnitOfWork _unitOfWork
         ) : IUserService
     {
         private string GetUserById() =>
@@ -46,7 +48,8 @@ namespace SwiftCart.Application.Services.Implementation.Auth
             if (string.IsNullOrEmpty(id))
                 return ServiceResponse<GetUser>.Failure("User not found");
 
-            var user = await _userManager.FindByIdAsync(id);
+            // ✅ استخدام GetUserWithCartAsync من UnitOfWork لتحميل جميع العلاقات
+            var user = await _unitOfWork.GetUserWithCartAsync(id);
             if (user == null)
                 return ServiceResponse<GetUser>.Failure("User not found");
 

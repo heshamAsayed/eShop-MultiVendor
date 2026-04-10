@@ -187,7 +187,7 @@ namespace SwiftCart.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ProductItemId");
 
-                    b.ToTable("ProductItemResources");
+                    b.ToTable("ProductItemResources", (string)null);
                 });
 
             modelBuilder.Entity("SwiftCart.Core.Entities.Carts.Cart", b =>
@@ -204,7 +204,7 @@ namespace SwiftCart.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("Carts");
+                    b.ToTable("Carts", (string)null);
                 });
 
             modelBuilder.Entity("SwiftCart.Core.Entities.Carts.CartItem", b =>
@@ -231,7 +231,7 @@ namespace SwiftCart.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("CartItems");
+                    b.ToTable("CartItems", (string)null);
                 });
 
             modelBuilder.Entity("SwiftCart.Core.Entities.Categories.Category", b =>
@@ -261,7 +261,7 @@ namespace SwiftCart.Infrastructure.Persistence.Migrations
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("categories");
+                    b.ToTable("categories", (string)null);
                 });
 
             modelBuilder.Entity("SwiftCart.Core.Entities.Common.Resources", b =>
@@ -278,7 +278,7 @@ namespace SwiftCart.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Resources");
+                    b.ToTable("Resources", (string)null);
                 });
 
             modelBuilder.Entity("SwiftCart.Core.Entities.Identity.ApplicationUser", b =>
@@ -385,7 +385,7 @@ namespace SwiftCart.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("VendorProfiles");
+                    b.ToTable("VendorProfiles", (string)null);
                 });
 
             modelBuilder.Entity("SwiftCart.Core.Entities.Orders.Order", b =>
@@ -432,7 +432,7 @@ namespace SwiftCart.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Orders");
+                    b.ToTable("Orders", (string)null);
                 });
 
             modelBuilder.Entity("SwiftCart.Core.Entities.Orders.OrderItem", b =>
@@ -469,15 +469,12 @@ namespace SwiftCart.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ProductId1");
 
-                    b.ToTable("OrderItems");
+                    b.ToTable("OrderItems", (string)null);
                 });
 
             modelBuilder.Entity("SwiftCart.Core.Entities.Products.Comments.Review", b =>
                 {
                     b.Property<string>("Id")
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("ApplicationUserId")
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Comment")
@@ -501,13 +498,11 @@ namespace SwiftCart.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ApplicationUserId");
-
                     b.HasIndex("ProductId");
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Review");
+                    b.ToTable("Review", (string)null);
                 });
 
             modelBuilder.Entity("SwiftCart.Core.Entities.Products.Comments.ReviewReply", b =>
@@ -544,7 +539,7 @@ namespace SwiftCart.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("ReviewReply");
+                    b.ToTable("ReviewReply", (string)null);
                 });
 
             modelBuilder.Entity("SwiftCart.Core.Entities.Products.Product", b =>
@@ -614,7 +609,7 @@ namespace SwiftCart.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("WishlistId");
 
-                    b.ToTable("Products");
+                    b.ToTable("Products", (string)null);
                 });
 
             modelBuilder.Entity("SwiftCart.Core.Entities.Products.ProductItem", b =>
@@ -640,7 +635,7 @@ namespace SwiftCart.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("ProductsItems");
+                    b.ToTable("ProductsItems", (string)null);
                 });
 
             modelBuilder.Entity("SwiftCart.Core.Entities.Products.Specifications", b =>
@@ -674,7 +669,7 @@ namespace SwiftCart.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("[ProductItemId1] IS NOT NULL");
 
-                    b.ToTable("Specifications");
+                    b.ToTable("Specifications", (string)null);
                 });
 
             modelBuilder.Entity("SwiftCart.Core.Entities.SubscribeOffers.Offer", b =>
@@ -712,7 +707,7 @@ namespace SwiftCart.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ValidUntil");
 
-                    b.ToTable("Offers");
+                    b.ToTable("Offers", (string)null);
                 });
 
             modelBuilder.Entity("SwiftCart.Core.Entities.SubscribeOffers.Subscribe", b =>
@@ -749,7 +744,7 @@ namespace SwiftCart.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("[CategoryId] IS NOT NULL");
 
-                    b.ToTable("Subscribes");
+                    b.ToTable("Subscribes", (string)null);
                 });
 
             modelBuilder.Entity("SwiftCart.Core.Entities.WishList.Wishlist", b =>
@@ -766,7 +761,7 @@ namespace SwiftCart.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("WishLists");
+                    b.ToTable("WishLists", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -870,6 +865,7 @@ namespace SwiftCart.Infrastructure.Persistence.Migrations
                     b.OwnsMany("SwiftCart.Core.Entities.Identity.RefreshToken", "RefreshTokens", b1 =>
                         {
                             b1.Property<string>("Id")
+                                .ValueGeneratedOnAdd()
                                 .HasColumnType("nvarchar(450)");
 
                             b1.Property<DateTime>("Created")
@@ -954,10 +950,6 @@ namespace SwiftCart.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("SwiftCart.Core.Entities.Products.Comments.Review", b =>
                 {
-                    b.HasOne("SwiftCart.Core.Entities.Identity.ApplicationUser", null)
-                        .WithMany("Reviews")
-                        .HasForeignKey("ApplicationUserId");
-
                     b.HasOne("SwiftCart.Core.Entities.Products.Product", "Product")
                         .WithMany("Reviews")
                         .HasForeignKey("ProductId")
@@ -1106,8 +1098,6 @@ namespace SwiftCart.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Orders");
-
-                    b.Navigation("Reviews");
 
                     b.Navigation("VendorProfile");
 

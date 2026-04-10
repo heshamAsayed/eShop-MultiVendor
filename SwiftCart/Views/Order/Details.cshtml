@@ -1,0 +1,143 @@
+@model SwiftCart.Models.Orders.GetOrderModel
+
+@{
+    ViewData["Title"] = $"Order {Model?.Id} - VenderHub";
+}
+
+<section class="page-header" style="background-color: var(--bg-secondary); padding: 2rem 0; margin-bottom: 0;">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb" style="margin: 0 0 1rem 0; padding: 0; list-style: none; display: flex; gap: 0.5rem; font-size: 0.875rem;">
+                <li><a asp-controller="Home" asp-action="Index" style="color: var(--text-secondary);"><i class="fas fa-home"></i> Home</a></li>
+                <li style="color: var(--text-muted);">/</li>
+                <li><a asp-controller="Order" asp-action="Index" style="color: var(--text-secondary);">My Orders</a></li>
+                <li style="color: var(--text-muted);">/</li>
+                <li style="color: var(--text-primary); font-weight: 500;">Order @Model?.Id</li>
+            </ol>
+        </nav>
+        <h1 class="page-title" style="font-size: 2rem; font-weight: 700; margin: 0; color: var(--text-primary);">Order Details</h1>
+    </div>
+</section>
+
+<section style="padding: 2rem 0;">
+    <div class="container">
+        @if (Model != null)
+        {
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <!-- Order Status -->
+                    <div style="background-color: white; border: 1px solid var(--border-color); border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border-color);">
+                            <div>
+                                <h2 style="margin: 0 0 0.5rem 0;">Order #@Model.Id</h2>
+                                <p class="text-muted" style="margin: 0;">Placed on @Model.CreatedAt.ToString("dd MMMM yyyy")</p>
+                            </div>
+                            <div>
+                                <span class="badge @GetStatusBadge(Model.Status)" style="padding: 0.5rem 1rem; font-size: 0.875rem;">
+                                    @Model.Status
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Order Info -->
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+                            <div style="padding: 1rem; background-color: var(--bg-secondary); border-radius: 8px;">
+                                <div style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.5rem;">Order Status</div>
+                                <div style="font-size: 1rem; font-weight: 600; color: var(--text-primary);">@Model.Status</div>
+                            </div>
+                            <div style="padding: 1rem; background-color: var(--bg-secondary); border-radius: 8px;">
+                                <div style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.5rem;">Payment Status</div>
+                                <div style="font-size: 1rem; font-weight: 600; color: var(--text-primary);">@(Model.IsPaid ? "Paid" : "Pending")</div>
+                            </div>
+                            <div style="padding: 1rem; background-color: var(--bg-secondary); border-radius: 8px;">
+                                <div style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.5rem;">Estimated Delivery</div>
+                                <div style="font-size: 1rem; font-weight: 600; color: var(--text-primary);">@Model.CreatedAt.AddDays(3).ToString("dd MMMM yyyy")</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Order Items -->
+                    <div style="background-color: white; border: 1px solid var(--border-color); border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem;">
+                        <h3 style="margin: 0 0 1.5rem 0;">Order Items</h3>
+                        <div style="border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden;">
+                            @foreach (var item in Model.Items)
+                            {
+                                <div style="display: flex; align-items: center; gap: 1rem; padding: 1rem; border-bottom: 1px solid var(--border-color);">
+                                    <div style="width: 100px; height: 100px; background-color: var(--bg-secondary); border-radius: 4px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;">
+                                        <i class="fas fa-box" style="font-size: 2rem; color: var(--text-muted);"></i>
+                                    </div>
+                                    <div style="flex: 1;">
+                                        <div style="font-weight: 600;">@item.ProductName</div>
+                                        <div style="color: var(--text-muted); font-size: 0.875rem;">
+                                            Quantity: @item.Quantity × @item.PriceAtPurchase.ToString("C")
+                                        </div>
+                                    </div>
+                                    <div style="text-align: right;">
+                                        <div style="font-weight: 600;">@item.TotalPrice.ToString("C")</div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <!-- Payment Info -->
+                    <div style="background-color: var(--bg-secondary); padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem;">
+                        <h3 style="margin: 0 0 1.5rem 0;">Payment Information</h3>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 1rem; font-size: 0.95rem;">
+                            <span>Subtotal</span>
+                            <span>@Model.TotalAmount.ToString("C")</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; border-top: 2px solid var(--border-color); padding-top: 1rem; font-size: 1.1rem; font-weight: 700; color: var(--primary-color);">
+                            <span>Total Amount</span>
+                            <span>@Model.TotalAmount.ToString("C")</span>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div style="display: grid; gap: 0.75rem;">
+                        <a asp-controller="Order" asp-action="Index" class="btn btn-outline-primary">
+                            <i class="fas fa-arrow-left"></i>
+                            Back to Orders
+                        </a>
+                        <button class="btn btn-outline-secondary" onclick="printOrder()">
+                            <i class="fas fa-print"></i>
+                            Print Invoice
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-danger" role="alert">
+                <i class="fas fa-exclamation-triangle"></i>
+                Order not found
+            </div>
+        }
+    </div>
+</section>
+
+@{
+    string GetStatusBadge(string status)
+    {
+        return status?.ToLower() switch
+        {
+            "pending" => "bg-warning",
+            "processing" => "bg-info",
+            "shipped" => "bg-primary",
+            "delivered" => "bg-success",
+            "cancelled" => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+}
+
+@section Scripts {
+    <script>
+        function printOrder() {
+            window.print();
+        }
+    </script>
+}

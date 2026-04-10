@@ -2,6 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace SwiftCart.Application.DTOs.Product
 {
+    /// <summary>
+    /// DTO for creating a new Review
+    /// </summary>
     public class CreateReviewDto
     {
         [Required]
@@ -15,7 +18,20 @@ namespace SwiftCart.Application.DTOs.Product
 
         [Required, StringLength(500)]
         public string Comment { get; set; } = string.Empty;
+    }
 
-        public string? ParentReviewId { get; set; }
+    /// <summary>
+    /// DTO for creating a reply to a review
+    /// </summary>
+    public class CreateReviewReplyDto
+    {
+        [Required]
+        public string ReviewId { get; set; } = string.Empty;
+
+        [Required]
+        public string UserId { get; set; } = string.Empty;
+
+        [Required, StringLength(500)]
+        public string Comment { get; set; } = string.Empty;
     }
 }

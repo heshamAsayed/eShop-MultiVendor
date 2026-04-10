@@ -25,8 +25,8 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Carts
                 .IsRequired()
                 .OnDelete(DeleteBehavior.Restrict);
 
-            builder.Metadata.FindNavigation(nameof(Cart.CartItems))!
-                .SetPropertyAccessMode(PropertyAccessMode.Field);
+            //builder.Metadata.FindNavigation(nameof(Cart.CartItems))!
+            //    .SetPropertyAccessMode(PropertyAccessMode.Field);
 
             // Indexes
             builder.HasIndex("UserId")

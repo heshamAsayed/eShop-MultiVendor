@@ -1,13 +1,7 @@
-using System.ComponentModel.DataAnnotations;
+namespace SwiftCart.Models.Carts;
 
-namespace SwiftCart.Models.Carts
+public class UpdateCartItemModel
 {
-    public class UpdateCartItemModel
-    {
-        [Required]
-        public string CartItemId { get; set; } = string.Empty;
-
-        [Required, Range(1, int.MaxValue)]
-        public int Quantity { get; set; }
-    }
+    public string CartItemId { get; set; } = string.Empty;
+    public int Quantity { get; set; }
 }

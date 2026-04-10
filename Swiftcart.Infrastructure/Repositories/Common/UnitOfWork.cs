@@ -1,4 +1,5 @@
-﻿using SwiftCart.Core.Entities.Carts;
+﻿using Microsoft.EntityFrameworkCore;
+using SwiftCart.Core.Entities.Carts;
 using SwiftCart.Core.Entities.Categories;
 using SwiftCart.Core.Entities.Identity;
 using SwiftCart.Core.Entities.Orders;
@@ -53,13 +54,16 @@ namespace SwiftCart.Infrastructure.Repositories.Common
         public async Task<int> CommitChangeAsync()
         {
             int result = await _context.SaveChangesAsync();
-            Dispose();
             return result;
         }
-
-        public void Dispose()
+        public async Task<ApplicationUser?> GetUserWithCartAsync(string userId)
         {
-            _context.Dispose();
+            return await _context.Users
+                .Include(u => u.Cart)
+                    .ThenInclude(c => c.CartItems)
+                        .ThenInclude(ci => ci.Product)
+                .FirstOrDefaultAsync(u => u.Id == userId);
         }
+
     }
 }

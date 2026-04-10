@@ -1,188 +1,207 @@
-﻿//using AutoMapper;
-//using SwiftCart.Application.DTOs.Carts;
-//using SwiftCart.Application.DTOs.Category;
-//using SwiftCart.Application.DTOs.Identity;
-//using SwiftCart.Application.DTOs.Identity.Users;
-//using SwiftCart.Application.DTOs.Identity.Vendor;
-//using SwiftCart.Application.DTOs.Offers;
-//using SwiftCart.Application.DTOs.Orders;
-//using SwiftCart.Application.DTOs.Product;
-//using SwiftCart.Application.DTOs.Subscribes;
-//using SwiftCart.Application.DTOs.WishLists;
-//using SwiftCart.Core.Entities.Carts;
-//using SwiftCart.Core.Entities.Categories;
-//using SwiftCart.Core.Entities.Identity;
-//using SwiftCart.Core.Entities.Orders;
-//using SwiftCart.Core.Entities.Products;
-//using SwiftCart.Core.Entities.Products.Comments;
-//using SwiftCart.Core.Entities.SubscribeOffers;
-//using SwiftCart.Core.Entities.WishList;
+﻿using AutoMapper;
+using SwiftCart.Application.DTOs.Carts;
+using SwiftCart.Application.DTOs.Category;
+using SwiftCart.Application.DTOs.Identity;
+using SwiftCart.Application.DTOs.Identity.Auth;
+using SwiftCart.Application.DTOs.Identity.Users;
+using SwiftCart.Application.DTOs.Identity.Vendor;
+using SwiftCart.Application.DTOs.Offers;
+using SwiftCart.Application.DTOs.Orders;
+using SwiftCart.Application.DTOs.Product;
+using SwiftCart.Application.DTOs.Subscribes;
+using SwiftCart.Application.DTOs.WishLists;
+using SwiftCart.Core.Entities.Carts;
+using SwiftCart.Core.Entities.Categories;
+using SwiftCart.Core.Entities.Identity;
+using SwiftCart.Core.Entities.Orders;
+using SwiftCart.Core.Entities.Products;
+using SwiftCart.Core.Entities.Products.Comments;
+using SwiftCart.Core.Entities.SubscribeOffers;
+using SwiftCart.Core.Entities.WishList;
 
-//namespace SwiftCart.Application.Mapping
-//{
-//    public class MappingProfile : Profile
-//    {
-//        public MappingProfile()
-//        {
-//            // ============================================
-//            // PRODUCTS MAPPINGS
-//            // ============================================
-//            CreateMap<GetProduct, Product>().ReverseMap();
-//            CreateMap<UpdateProduct, Product>().ReverseMap();
-//            CreateMap<CreateProduct, Product>()
-//             .ForMember(dest => dest.Category, opt => opt.Ignore())
-//             .ConstructUsing(src => new Product(src.Name, src.Description, src.Price, src.Stock, null!, null!));
+namespace SwiftCart.Application.Mapping
+{
+    public class MappingProfile : Profile
+    {
+        public MappingProfile()
+        {
+            // ============================================
+            // PRODUCTS MAPPINGS
+            // ============================================
+            CreateMap<GetProduct, Product>().ReverseMap();
+            CreateMap<UpdateProduct, Product>().ReverseMap();
+            CreateMap<CreateProduct, Product>()
+             .ForMember(dest => dest.Category, opt => opt.Ignore())
+             .ConstructUsing(src => new Product(src.Name, src.Description, src.Price, src.Stock, null!, null!));
 
-//            // ============================================
-//            // PRODUCT ITEMS MAPPINGS
-//            // ============================================
-//            CreateMap<CreateProductItemDto, ProductItem>()
-//                .ForMember(dest => dest.Product, opt => opt.Ignore())
-//                .ForMember(dest => dest.Specifications, opt => opt.Ignore());
+            // ============================================
+            // PRODUCT ITEMS MAPPINGS
+            // ============================================
+            CreateMap<CreateProductItemDto, ProductItem>()
+                .ForMember(dest => dest.Product, opt => opt.Ignore())
+                .ForMember(dest => dest.Specifications, opt => opt.Ignore());
 
-//            CreateMap<GetProductItemDto, ProductItem>().ReverseMap();
+            CreateMap<GetProductItemDto, ProductItem>().ReverseMap();
 
-//            CreateMap<UpdateProductItemDto, ProductItem>()
-//                .ForMember(dest => dest.Product, opt => opt.Ignore())
-//                .ForMember(dest => dest.Specifications, opt => opt.Ignore());
+            CreateMap<UpdateProductItemDto, ProductItem>()
+                .ForMember(dest => dest.Product, opt => opt.Ignore())
+                .ForMember(dest => dest.Specifications, opt => opt.Ignore());
 
-//            // ============================================
-//            // SPECIFICATIONS MAPPINGS
-//            // ============================================
-//            CreateMap<CreateSpecificationsDto, Specifications>().ReverseMap();
-//            CreateMap<GetSpecificationsDto, Specifications>().ReverseMap();
-//            CreateMap<UpdateSpecificationsDto, Specifications>();
+            // ============================================
+            // SPECIFICATIONS MAPPINGS
+            // ============================================
+            CreateMap<CreateSpecificationsDto, Specifications>().ReverseMap();
+            CreateMap<GetSpecificationsDto, Specifications>().ReverseMap();
+            CreateMap<UpdateSpecificationsDto, Specifications>();
 
-//            // ============================================
-//            // REVIEWS MAPPINGS
-//            // ============================================
-//            CreateMap<CreateReviewDto, Review>()
-//                .ForMember(dest => dest.Product, opt => opt.Ignore())
-//                .ForMember(dest => dest.User, opt => opt.Ignore())
-//                .ForMember(dest => dest.ParentReview, opt => opt.Ignore());
+            // ============================================
+            // REVIEWS MAPPINGS
+            // ============================================
+            CreateMap<CreateReviewDto, Review>()
+                .ForMember(dest => dest.Product, opt => opt.Ignore())
+                .ForMember(dest => dest.User, opt => opt.Ignore());
 
-//            CreateMap<GetReviewDto, Review>().ReverseMap()
-//                .ForMember(dest => dest.UserFullName,
-//                    opt => opt.MapFrom(src => src.User.FullName));
+            CreateMap<GetReviewDto, Review>().ReverseMap()
+                .ForMember(dest => dest.UserFullName,
+                    opt => opt.MapFrom(src => src.User.FullName));
 
-//            CreateMap<UpdateReviewDto, Review>();
+            CreateMap<UpdateReviewDto, Review>();
 
-//            // ============================================ 
-//            // CATEGORIES MAPPINGS
-//            // ============================================
-//            CreateMap<GetCategory, Category>().ReverseMap();
-//            CreateMap<UpdateCategory, Category>().ReverseMap();
-//            CreateMap<CreateCategory, Category>().ReverseMap();
+            // ============================================ 
+            // CATEGORIES MAPPINGS
+            // ============================================
+            CreateMap<GetCategory, Category>().ReverseMap();
+            CreateMap<UpdateCategory, Category>().ReverseMap();
+            CreateMap<CreateCategory, Category>().ReverseMap();
 
-//            // ============================================
-//            // USERS MAPPINGS
-//            // ============================================
-//            CreateMap<GetUser, ApplicationUser>().ReverseMap()
-//                .ForMember(dest => dest.Vendor,
-//                opt => opt.MapFrom(src => src.VendorProfile != null));
-//            CreateMap<VendorProfileDto, VendorProfile>().ReverseMap();
-//            CreateMap<RegisterDto, ApplicationUser>()
-//                .ConstructUsing(src => new ApplicationUser(src.Email, src.FullName))
-//                .ForMember(dest => dest.PhoneNumber,
-//                    opt => opt.MapFrom(src => src.PhoneNumber));
-//            CreateMap<UpdateUserDto, ApplicationUser>()
-//                .ForMember(dest => dest.Id, opt => opt.Ignore())
-//                .ForMember(dest => dest.PasswordHash, opt => opt.Ignore())
-//                .ForMember(dest => dest.CreatedAt, opt => opt.Ignore())
-//                .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
-//            CreateMap<UpdateUserDto, ApplicationUser>()
-//                .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
+            // ============================================
+            // USERS MAPPINGS
+            // ============================================
+            CreateMap<ApplicationUser, GetUser>()
+                .ForMember(dest => dest.Cart,
+                    opt => opt.MapFrom(src => src.Cart))
+                .ForMember(dest => dest.Wishlist,
+                    opt => opt.MapFrom(src => src.Wishlist))
+                .ForMember(dest => dest.Orders,
+                    opt => opt.MapFrom(src => src.Orders))
+                .ForMember(dest => dest.VendorProfile,
+                    opt => opt.MapFrom(src => src.VendorProfile));
 
-//            // ============================================
-//            // CART MAPPINGS
-//            // ============================================
-//            CreateMap<CreateCartDto, Cart>();
-//            CreateMap<GetCartDto, Cart>().ReverseMap();
-//            CreateMap<UpdateCartDto, Cart>();
+            CreateMap<VendorProfileDto, VendorProfile>().ReverseMap();
 
-//            // ============================================
-//            // CART ITEM MAPPINGS
-//            // ============================================
-//            CreateMap<CreateCartItemDto, CartItem>()
-//                .ForMember(dest => dest.Product, opt => opt.Ignore())
-//                .ForMember(dest => dest.Cart, opt => opt.Ignore());
+            CreateMap<RegisterDto, ApplicationUser>()
+                .ConstructUsing(src => new ApplicationUser(src.Email, src.FullName))
+                .ForMember(dest => dest.PhoneNumber,
+                    opt => opt.MapFrom(src => src.PhoneNumber));
 
-//            CreateMap<GetCartItemDto, CartItem>().ReverseMap()
-//                .ForMember(dest => dest.ProductName,
-//                    opt => opt.MapFrom(src => src.Product.Name))
-//                .ForMember(dest => dest.ProductImage,
-//                    opt => opt.MapFrom(src => src.Product.ThumbnailUrl))
-//                .ForMember(dest => dest.ProductPrice,
-//                    opt => opt.MapFrom(src => src.Product.Price));
+            CreateMap<UpdateUserDto, ApplicationUser>()
+                .ForMember(dest => dest.Id, opt => opt.Ignore())
+                .ForMember(dest => dest.PasswordHash, opt => opt.Ignore())
+                .ForMember(dest => dest.CreatedAt, opt => opt.Ignore())
+                .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
 
-//            CreateMap<UpdateCartItemDto, CartItem>();
+            CreateMap<GenerateTokenRequest, ApplicationUser>().ReverseMap();
+            // ============================================
+            // CART MAPPINGS
+            // ============================================
+            CreateMap<CreateCartDto, Cart>();
 
-//            // ============================================
-//            // ORDER MAPPINGS
-//            // ============================================
-//            CreateMap<CreateOrderDto, Order>()
-//                .ForMember(dest => dest.User, opt => opt.Ignore())
-//                .ForMember(dest => dest.Items, opt => opt.Ignore());
+            CreateMap<Cart, GetCartDto>()
+                .ForMember(dest => dest.Items,
+                    opt => opt.MapFrom(src => src.CartItems))
+                .ForMember(dest => dest.TotalPrice,
+                    opt => opt.MapFrom(src => src.TotalPrice))
+                .ReverseMap();
 
-//            CreateMap<GetOrderDto, Order>().ReverseMap();
+            CreateMap<UpdateCartDto, Cart>();
 
-//            CreateMap<UpdateOrderDto, Order>();
+            // ============================================
+            // CART ITEM MAPPINGS
+            // ============================================
+            CreateMap<CreateCartItemDto, CartItem>()
+                .ForMember(dest => dest.Product, opt => opt.Ignore())
+                .ForMember(dest => dest.Cart, opt => opt.Ignore());
 
-//            // ============================================
-//            // ORDER ITEM MAPPINGS
-//            // ============================================
-//            CreateMap<CreateOrderItemDto, OrderItem>()
-//                .ForMember(dest => dest.Product, opt => opt.Ignore())
-//                .ForMember(dest => dest.Order, opt => opt.Ignore());
+            CreateMap<CartItem, GetCartItemDto>()
+                .ForMember(dest => dest.ProductName,
+                    opt => opt.MapFrom(src => src.Product.Name))
+                .ForMember(dest => dest.ProductPrice,
+                    opt => opt.MapFrom(src => src.Product.Price))
+                .ForMember(dest => dest.ProductImage,
+                    opt => opt.MapFrom(src => src.Product.Thumbnail.ResourceURL))
+                .ForMember(dest => dest.ProductId,
+                    opt => opt.MapFrom(src => src.Product.Id))
+                .ForMember(dest => dest.CartId,
+                    opt => opt.MapFrom(src => src.Cart.Id))
+                .ForMember(dest => dest.TotalPrice,
+                    opt => opt.MapFrom(src => src.TotalPrice))
+                .ReverseMap();
 
-//            CreateMap<GetOrderItemDto, OrderItem>().ReverseMap()
-//                .ForMember(dest => dest.ProductName,
-//                    opt => opt.MapFrom(src => src.Product.Name));
+            CreateMap<UpdateCartItemDto, CartItem>();
 
-//            // ============================================
-//            // OFFER MAPPINGS
-//            // ============================================
-//            CreateMap<CreateOfferDto, Offer>()
-//                .ForMember(dest => dest.Product, opt => opt.Ignore());
+            // ============================================
+            // ORDER MAPPINGS
+            // ============================================
+            CreateMap<CreateOrderDto, Order>()
+                .ForMember(dest => dest.User, opt => opt.Ignore());
+            //.ForMember(dest => dest.OrderNumber, opt => opt.Ignore());
 
-//            CreateMap<GetOfferDto, Offer>().ReverseMap()
-//                .ForMember(dest => dest.IsActive,
-//                    opt => opt.MapFrom(src => src.IsActive));
+            CreateMap<GetOrderDto, Order>().ReverseMap();
 
-//            CreateMap<UpdateOfferDto, Offer>();
+            CreateMap<UpdateOrderDto, Order>();
 
-//            // ============================================
-//            // SUBSCRIBE MAPPINGS
-//            // ============================================
-//            CreateMap<CreateSubscribeDto, Subscribe>()
-//                .ForMember(dest => dest.User, opt => opt.Ignore())
-//                .ForMember(dest => dest.Category, opt => opt.Ignore());
+            // ============================================
+            // ORDER ITEM MAPPINGS
+            // ============================================
+            CreateMap<CreateOrderItemDto, OrderItem>()
+                .ForMember(dest => dest.Product, opt => opt.Ignore())
+                .ForMember(dest => dest.Order, opt => opt.Ignore());
 
-//            CreateMap<GetSubscribeDto, Subscribe>().ReverseMap();
+            CreateMap<GetOrderItemDto, OrderItem>().ReverseMap()
+                .ForMember(dest => dest.ProductName,
+                    opt => opt.MapFrom(src => src.Product.Name));
 
-//            CreateMap<UpdateSubscribeDto, Subscribe>();
+            // ============================================
+            // OFFER MAPPINGS
+            // ============================================
+            CreateMap<CreateOfferDto, Offer>()
+                .ForMember(dest => dest.Product, opt => opt.Ignore());
 
-//            // ============================================
-//            // WISHLIST MAPPINGS
-//            // ============================================
-//            CreateMap<CreateWishlistDto, Wishlist>() 
-//                .ForMember(dest => dest.User, opt => opt.Ignore())
-//                .ForMember(dest => dest.Products, opt => opt.Ignore());
+            CreateMap<GetOfferDto, Offer>().ReverseMap();
 
-//            CreateMap<GetWishlistDto, Wishlist>().ReverseMap()
-//                .ForMember(dest => dest.Products,
-//                    opt => opt.MapFrom(src => src.Products.Select(p => new GetWishlistProductDto
-//                    {
-//                        Id = p.Id,
-//                        Name = p.Name,
-//                        Price = p.Price,
-//                        ThumbnailUrl = p.ThumbnailUrl,
-//                        Stock = p.Stock
-//                    }).ToList()));
+            CreateMap<UpdateOfferDto, Offer>();
 
-//            CreateMap<UpdateWishlistDto, Wishlist>();
+            // ============================================
+            // SUBSCRIBE MAPPINGS
+            // ============================================
+            CreateMap<CreateSubscribeDto, Subscribe>()
+                .ForMember(dest => dest.User, opt => opt.Ignore())
+                .ForMember(dest => dest.Category, opt => opt.Ignore());
 
-//            CreateMap<GetWishlistProductDto, Product>().ReverseMap();
-//        }
-//    }
-//}
+            CreateMap<GetSubscribeDto, Subscribe>().ReverseMap();
+
+            CreateMap<UpdateSubscribeDto, Subscribe>();
+
+            // ============================================
+            // WISHLIST MAPPINGS
+            // ============================================
+            CreateMap<CreateWishlistDto, Wishlist>()
+                .ForMember(dest => dest.User, opt => opt.Ignore())
+                .ForMember(dest => dest.Products, opt => opt.Ignore());
+
+            CreateMap<GetWishlistDto, Wishlist>().ReverseMap()
+                .ForMember(dest => dest.Products,
+                    opt => opt.MapFrom(src => src.Products.Select(p => new GetWishlistProductDto
+                    {
+                        Id = p.Id,
+                        Name = p.Name,
+                        Price = p.Price,
+                        Stock = p.Stock
+                    }).ToList()));
+
+            CreateMap<UpdateWishlistDto, Wishlist>();
+
+            CreateMap<GetWishlistProductDto, Product>().ReverseMap();
+        }
+    }
+}

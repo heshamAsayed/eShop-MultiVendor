@@ -10,6 +10,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SwiftCart.Application", "..
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SwiftCart.Infrastructure", "..\Swiftcart.Infrastructure\SwiftCart.Infrastructure.csproj", "{92EF4E46-0DC1-D0DF-E9D0-7914008D9F42}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SwiftCart.API", "..\SwiftCart.API\SwiftCart.API.csproj", "{196A84EB-D40B-4B59-B480-97D2E3AF6977}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SwiftCart.Tests", "..\SwiftCart.Tests\SwiftCart.Tests.csproj", "{8F0CE2E3-88FC-7B1A-AEC4-C488E50874DE}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -32,6 +36,14 @@ Global
 		{92EF4E46-0DC1-D0DF-E9D0-7914008D9F42}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{92EF4E46-0DC1-D0DF-E9D0-7914008D9F42}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{92EF4E46-0DC1-D0DF-E9D0-7914008D9F42}.Release|Any CPU.Build.0 = Release|Any CPU
+		{196A84EB-D40B-4B59-B480-97D2E3AF6977}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{196A84EB-D40B-4B59-B480-97D2E3AF6977}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{196A84EB-D40B-4B59-B480-97D2E3AF6977}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{196A84EB-D40B-4B59-B480-97D2E3AF6977}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8F0CE2E3-88FC-7B1A-AEC4-C488E50874DE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8F0CE2E3-88FC-7B1A-AEC4-C488E50874DE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8F0CE2E3-88FC-7B1A-AEC4-C488E50874DE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8F0CE2E3-88FC-7B1A-AEC4-C488E50874DE}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

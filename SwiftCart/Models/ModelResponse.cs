@@ -7,6 +7,7 @@ namespace SwiftCart.Models
     {
         public IList<GetCategories>? Categories { get; set; }
         public IList<GetProducts>? Products { get; set; }
+        public IList<int>? count { get; set; }
         //public GetUser? user { get; set; }
     }
 }

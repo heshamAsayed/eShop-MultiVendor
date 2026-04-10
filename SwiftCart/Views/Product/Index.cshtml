@@ -1,201 +1,201 @@
-﻿    @model List<SwiftCart.Models.Product.GetProducts>
+﻿@model List<SwiftCart.Models.Product.GetProducts>
   
 
-    <!-- Custom CSS -->
-    @section Styles {
-    <link rel="stylesheet" href="~/css/components.css">
-    <link rel="stylesheet" href="~/css/products.css">
-    }
+<!-- Custom CSS -->
+@section Styles {
+<link rel="stylesheet" href="~/css/components.css">
+<link rel="stylesheet" href="~/css/products.css">
+}
 
-    <!-- Page Header -->
-    <section class="page-header">
-    <div class="container">
-        <h1 class="page-title">Products</h1>
-        <nav class="breadcrumb">
-            <a href="index.html">Home</a>
-            <span class="breadcrumb-separator"><i class="fas fa-chevron-right"></i></span>
-            <span class="breadcrumb-current">Products</span>
-        </nav>
-    </div>
-    </section>
+<!-- Page Header -->
+<section class="page-header">
+<div class="container">
+    <h1 class="page-title">Products</h1>
+    <nav class="breadcrumb">
+        <a asp-controller="Home" asp-action="Index">Home</a>
+        <span class="breadcrumb-separator"><i class="fas fa-chevron-right"></i></span>
+        <span class="breadcrumb-current">Products</span>
+    </nav>
+</div>
+</section>
 
-    <!-- Products Page -->
-    <section class="products-page">
-    <div class="container">
-        <!-- Mobile Filter Toggle -->
-        <button class="btn btn-outline mobile-filter-toggle" id="mobile-filter-toggle">
-            <i class="fas fa-filter"></i>
-            <span>Filters</span>
-        </button>
+<!-- Products Page -->
+<section class="products-page">
+<div class="container">
+    <!-- Mobile Filter Toggle -->
+    <button class="btn btn-outline mobile-filter-toggle" id="mobile-filter-toggle">
+        <i class="fas fa-filter"></i>
+        <span>Filters</span>
+    </button>
 
-        <div class="products-layout">
-            <!-- Sidebar Filters -->
-            <aside class="products-sidebar" id="products-sidebar">
-                <!-- Close Button for Mobile -->
-                <button class="sidebar-close" id="sidebar-close">
-                    <i class="fas fa-times"></i>
-                </button>
+    <div class="products-layout">
+        <!-- Sidebar Filters -->
+        <aside class="products-sidebar" id="products-sidebar">
+            <!-- Close Button for Mobile -->
+            <button class="sidebar-close" id="sidebar-close">
+                <i class="fas fa-times"></i>
+            </button>
 
-                <!-- Category Filter -->
-                <div class="filter-section">
-                    <div class="filter-header" data-toggle="category-filter">
-                        <h3 class="filter-title">Categories</h3>
-                        <i class="fas fa-chevron-down filter-toggle"></i>
+            <!-- Category Filter -->
+            <div class="filter-section">
+                <div class="filter-header" data-toggle="category-filter">
+                    <h3 class="filter-title">Categories</h3>
+                    <i class="fas fa-chevron-down filter-toggle"></i>
+                </div>
+                <div class="filter-body" id="category-filter">
+                    <div class="category-list">
+                        <label class="category-item">
+                            <input type="checkbox" name="category" value="all" checked>
+                            <span>All Categories</span>
+                            <span class="category-count" id="all-count"></span>
+                        </label>
+                        <!-- Other categories will be populated dynamically if needed -->
                     </div>
-                    <div class="filter-body" id="category-filter">
-                        <div class="category-list">
-                            <label class="category-item">
-                                <input type="checkbox" name="category" value="all" checked>
-                                <span>All Categories</span>
-                                <span class="category-count" id="all-count"></span>
-                            </label>
-                            <!-- Other categories will be populated dynamically if needed -->
+                </div>
+            </div>
+
+            <!-- Price Range Filter -->
+            <div class="filter-section">
+                <div class="filter-header" data-toggle="price-filter">
+                    <h3 class="filter-title">Price Range</h3>
+                    <i class="fas fa-chevron-down filter-toggle"></i>
+                </div>
+                <div class="filter-body" id="price-filter">
+                    <div class="price-range">
+                        <div class="price-inputs">
+                            <input type="number" class="price-input" id="price-min" placeholder="Min" min="0">
+                            <span class="price-separator">-</span>
+                            <input type="number" class="price-input" id="price-max" placeholder="Max" min="0">
+                        </div>
+                        <input type="range" class="price-slider" id="price-slider" min="0" max="10000" value="10000" step="10">
+                        <div class="price-labels">
+                            <span>$0</span>
+                            <span id="price-max-label">$10,000</span>
                         </div>
                     </div>
                 </div>
+            </div>
 
-                <!-- Price Range Filter -->
-                <div class="filter-section">
-                    <div class="filter-header" data-toggle="price-filter">
-                        <h3 class="filter-title">Price Range</h3>
-                        <i class="fas fa-chevron-down filter-toggle"></i>
+            <!-- Brand Filter -->
+            <div class="filter-section">
+                <div class="filter-header" data-toggle="brand-filter">
+                    <h3 class="filter-title">Brands</h3>
+                    <i class="fas fa-chevron-down filter-toggle"></i>
+                </div>
+                <div class="filter-body" id="brand-filter">
+                    <div class="brand-list" id="brand-list">
+                        <!-- Brands will be populated by JavaScript -->
                     </div>
-                    <div class="filter-body" id="price-filter">
-                        <div class="price-range">
-                            <div class="price-inputs">
-                                <input type="number" class="price-input" id="price-min" placeholder="Min" min="0">
-                                <span class="price-separator">-</span>
-                                <input type="number" class="price-input" id="price-max" placeholder="Max" min="0">
+                </div>
+            </div>
+
+            <!-- Rating Filter -->
+            <div class="filter-section">
+                <div class="filter-header" data-toggle="rating-filter">
+                    <h3 class="filter-title">Rating</h3>
+                    <i class="fas fa-chevron-down filter-toggle"></i>
+                </div>
+                <div class="filter-body" id="rating-filter">
+                    <div class="rating-list">
+                        <label class="rating-item">
+                            <input type="radio" name="rating" value="0" checked>
+                            <span>All Ratings</span>
+                        </label>
+                        <label class="rating-item">
+                            <input type="radio" name="rating" value="4">
+                            <div class="rating-stars">
+                                <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="far fa-star empty"></i>
                             </div>
-                            <input type="range" class="price-slider" id="price-slider" min="0" max="10000" value="10000" step="10">
-                            <div class="price-labels">
-                                <span>$0</span>
-                                <span id="price-max-label">$10,000</span>
+                            <span class="rating-count">& Up</span>
+                        </label>
+                        <label class="rating-item">
+                            <input type="radio" name="rating" value="3">
+                            <div class="rating-stars">
+                                <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="far fa-star empty"></i><i class="far fa-star empty"></i>
                             </div>
-                        </div>
+                            <span class="rating-count">& Up</span>
+                        </label>
+                        <label class="rating-item">
+                            <input type="radio" name="rating" value="2">
+                            <div class="rating-stars">
+                                <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="far fa-star empty"></i><i class="far fa-star empty"></i><i class="far fa-star empty"></i>
+                            </div>
+                            <span class="rating-count">& Up</span>
+                        </label>
+                        <label class="rating-item">
+                            <input type="radio" name="rating" value="1">
+                            <div class="rating-stars">
+                                <i class="fas fa-star"></i><i class="far fa-star empty"></i><i class="far fa-star empty"></i><i class="far fa-star empty"></i><i class="far fa-star empty"></i>
+                            </div>
+                            <span class="rating-count">& Up</span>
+                        </label>
                     </div>
                 </div>
+            </div>
 
-                <!-- Brand Filter -->
-                <div class="filter-section">
-                    <div class="filter-header" data-toggle="brand-filter">
-                        <h3 class="filter-title">Brands</h3>
-                        <i class="fas fa-chevron-down filter-toggle"></i>
-                    </div>
-                    <div class="filter-body" id="brand-filter">
-                        <div class="brand-list" id="brand-list">
-                            <!-- Brands will be populated by JavaScript -->
-                        </div>
-                    </div>
+            <!-- Filter Actions -->
+            <div class="filter-actions">
+                <button class="btn btn-primary" id="apply-filters">Apply Filters</button>
+                <button class="btn btn-outline" id="clear-filters">Clear All</button>
+            </div>
+        </aside>
+
+        <!-- Mobile Filter Overlay -->
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+        <!-- Main Products Area -->
+        <div class="products-main">
+            <!-- Toolbar -->
+            <div class="products-toolbar">
+                <div class="products-count">
+                    Showing <strong id="showing-count">0</strong> of <strong id="total-count">0</strong> products
                 </div>
-
-                <!-- Rating Filter -->
-                <div class="filter-section">
-                    <div class="filter-header" data-toggle="rating-filter">
-                        <h3 class="filter-title">Rating</h3>
-                        <i class="fas fa-chevron-down filter-toggle"></i>
-                    </div>
-                    <div class="filter-body" id="rating-filter">
-                        <div class="rating-list">
-                            <label class="rating-item">
-                                <input type="radio" name="rating" value="0" checked>
-                                <span>All Ratings</span>
-                            </label>
-                            <label class="rating-item">
-                                <input type="radio" name="rating" value="4">
-                                <div class="rating-stars">
-                                    <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="far fa-star empty"></i>
-                                </div>
-                                <span class="rating-count">& Up</span>
-                            </label>
-                            <label class="rating-item">
-                                <input type="radio" name="rating" value="3">
-                                <div class="rating-stars">
-                                    <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="far fa-star empty"></i><i class="far fa-star empty"></i>
-                                </div>
-                                <span class="rating-count">& Up</span>
-                            </label>
-                            <label class="rating-item">
-                                <input type="radio" name="rating" value="2">
-                                <div class="rating-stars">
-                                    <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="far fa-star empty"></i><i class="far fa-star empty"></i><i class="far fa-star empty"></i>
-                                </div>
-                                <span class="rating-count">& Up</span>
-                            </label>
-                            <label class="rating-item">
-                                <input type="radio" name="rating" value="1">
-                                <div class="rating-stars">
-                                    <i class="fas fa-star"></i><i class="far fa-star empty"></i><i class="far fa-star empty"></i><i class="far fa-star empty"></i><i class="far fa-star empty"></i>
-                                </div>
-                                <span class="rating-count">& Up</span>
-                            </label>
-                        </div>
-                    </div>
+                <div class="products-sort">
+                    <label for="sort-select">Sort by:</label>
+                    <select id="sort-select">
+                        <option value="default">Default</option>
+                        <option value="price-low">Price: Low to High</option>
+                        <option value="price-high">Price: High to Low</option>
+                        <option value="name-az">Name: A to Z</option>
+                        <option value="name-za">Name: Z to A</option>
+                        <option value="rating">Highest Rating</option>
+                        <option value="newest">Newest First</option>
+                        <option value="bestselling">Best Selling</option>
+                    </select>
                 </div>
-
-                <!-- Filter Actions -->
-                <div class="filter-actions">
-                    <button class="btn btn-primary" id="apply-filters">Apply Filters</button>
-                    <button class="btn btn-outline" id="clear-filters">Clear All</button>
+                <div class="products-view">
+                    <button class="view-btn active" data-view="grid" title="Grid View">
+                        <i class="fas fa-th"></i>
+                    </button>
+                    <button class="view-btn" data-view="list" title="List View">
+                        <i class="fas fa-list"></i>
+                    </button>
                 </div>
-            </aside>
+            </div>
 
-            <!-- Mobile Filter Overlay -->
-            <div class="sidebar-overlay" id="sidebar-overlay"></div>
+            <!-- Products Grid -->
+            <div class="products-container" id="products-container">
+                <!-- Products will be loaded here by JavaScript -->
+            </div>
 
-            <!-- Main Products Area -->
-            <div class="products-main">
-                <!-- Toolbar -->
-                <div class="products-toolbar">
-                    <div class="products-count">
-                        Showing <strong id="showing-count">0</strong> of <strong id="total-count">0</strong> products
-                    </div>
-                    <div class="products-sort">
-                        <label for="sort-select">Sort by:</label>
-                        <select id="sort-select">
-                            <option value="default">Default</option>
-                            <option value="price-low">Price: Low to High</option>
-                            <option value="price-high">Price: High to Low</option>
-                            <option value="name-az">Name: A to Z</option>
-                            <option value="name-za">Name: Z to A</option>
-                            <option value="rating">Highest Rating</option>
-                            <option value="newest">Newest First</option>
-                            <option value="bestselling">Best Selling</option>
-                        </select>
-                    </div>
-                    <div class="products-view">
-                        <button class="view-btn active" data-view="grid" title="Grid View">
-                            <i class="fas fa-th"></i>
-                        </button>
-                        <button class="view-btn" data-view="list" title="List View">
-                            <i class="fas fa-list"></i>
-                        </button>
-                    </div>
+            <!-- No Products Found -->
+            <div class="no-products" id="no-products" style="display: none;">
+                <div class="no-products-icon">
+                    <i class="fas fa-box-open"></i>
                 </div>
+                <h3 class="no-products-title">No Products Found</h3>
+                <p class="no-products-text">Try adjusting your filters or search criteria</p>
+                <button class="btn btn-primary" id="reset-filters">Reset Filters</button>
+            </div>
 
-                <!-- Products Grid -->
-                <div class="products-container" id="products-container">
-                    <!-- Products will be loaded here by JavaScript -->
-                </div>
-
-                <!-- No Products Found -->
-                <div class="no-products" id="no-products" style="display: none;">
-                    <div class="no-products-icon">
-                        <i class="fas fa-box-open"></i>
-                    </div>
-                    <h3 class="no-products-title">No Products Found</h3>
-                    <p class="no-products-text">Try adjusting your filters or search criteria</p>
-                    <button class="btn btn-primary" id="reset-filters">Reset Filters</button>
-                </div>
-
-                <!-- Pagination -->
-                <div class="pagination" id="pagination">
-                    <!-- Pagination will be generated here -->
-                </div>
+            <!-- Pagination -->
+            <div class="pagination" id="pagination">
+                <!-- Pagination will be generated here -->
             </div>
         </div>
     </div>
-    </section>
+</div>
+</section>
 
 
 @section ScriptCart{
@@ -206,38 +206,81 @@
          id="toast-container">
     </div>
 
+    <style>
+        /* Simple fade-in for cart updates */
+        .fade-in {
+            animation: fadeIn 220ms ease-in;
+        }
+        @@keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+
     <script>
         let productsData = @Html.Raw(Json.Serialize(Model));
 
-        function renderProducts() {
+              function renderProducts() {
             const container = document.getElementById('products-container');
-            container.innerHTML = productsData.map(product => `
-                <div class="product-card">
-                    <img src="${product.thumbnailUrl || '/images/placeholder.jpg'}"
-                         alt="${product.name}" />
-                    <h3>${product.name}</h3>
-                    <p>$${parseFloat(product.price).toFixed(2)}</p>
-                    <button onclick="addToCart('${product.id}')"
-                            ${product.stock === 0 ? 'disabled' : ''}>
-                        ${product.stock === 0 ? 'Out of Stock' : 'Add to Cart'}
-                    </button>
-                </div>
-            `).join('');
-        }
+            container.innerHTML = productsData.map(product => {
+                // تحويل الأوبجكت لنص عشان يتحط في الـ onclick
+                const productDataAttr = JSON.stringify(product).replace(/'/g, "\\'");
 
-        async function addToCart(productId) {
+                return `
+                    <div class="product-card">
+                        <img src="${product.thumbnailUrl || window.noImagePlaceholder}"
+                             onerror="this.src=window.noImagePlaceholder"
+                             alt="${product.name}" />
+                        <h3>${product.name}</h3>
+                        <p>$${parseFloat(product.price).toFixed(2)}</p>
+
+                        <button id="add-btn-${product.id}"
+                                onclick='addToCart(${JSON.stringify(product).replace(/"/g, '&quot;')})'
+                                class="btn btn-primary"
+                                ${product.stock === 0 ? 'disabled' : ''}>
+                            ${product.stock === 0 ? 'Out of Stock' : 'Add to Cart'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+             async function addToCart(productDto) {
             try {
+                // مش محتاجين نعمل find لأن الأوبجكت جالي كامل في البارامتر
+                if (!productDto || !productDto.id) {
+                    showToast('Product data is missing.', 'danger');
+                    return;
+                }
+
                 const response = await fetch('/Cart/AddProduct', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ Id: productId, Quantity: 1 })
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    // بنبعت الأوبجكت كامل للـ Controller
+                    body: JSON.stringify(productDto)
                 });
 
                 const result = await response.json();
+
+                if (result?.isSuccess) {
+                    // تحديث العداد في الهيدر
+                    const cart = result.cart;
+                    const items = cart?.items || cart?.Items || [];
+                    const totalCount = items.reduce((sum, it) => sum + (it.quantity ?? it.Quantity ?? 0), 0);
+
+                    const cartCountEl = document.getElementById('cartCount');
+                    if (cartCountEl) {
+                        cartCountEl.textContent = totalCount.toString();
+                        cartCountEl.style.display = 'flex';
+                    }
+                }
+
                 showToast(result.message, result.isSuccess ? 'success' : 'danger');
 
             } catch (err) {
-                showToast('Something went wrong. Please try again.', 'danger');
+                console.error('Error:', err);
+                showToast('Something went wrong.', 'danger');
             }
         }
 

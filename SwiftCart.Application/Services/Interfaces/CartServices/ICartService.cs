@@ -12,6 +12,7 @@ namespace SwiftCart.Application.Services.Interfaces.CartServices
         Task<ServiceResponse<GetCartItemDto>> IncreaseQunatity(int number, GetCartItemDto cartItemDto);
         Task<ServiceResponse<GetCartItemDto>> DecreaseQunatity(int number, GetCartItemDto cartItemDto);
         Task<ServiceResponse<IEnumerable<GetCartItemDto>>> GetCartItems(string userId);
-
+        Task<ServiceResponse<int>> GetCartItemsCountAsync(string userId);
     }
 }
+

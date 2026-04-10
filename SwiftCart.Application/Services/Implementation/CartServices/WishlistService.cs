@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using SwiftCart.Application.DTOs.Identity;
 using SwiftCart.Application.DTOs.Product;
 using SwiftCart.Application.DTOs.Response;
+using SwiftCart.Application.DTOs.WishLists;
 using SwiftCart.Application.Services.Interfaces.CartServices;
 using SwiftCart.Core.Entities.Identity;
 using SwiftCart.Core.Entities.WishList;
@@ -59,7 +60,61 @@ namespace SwiftCart.Application.Services.Implementation.CartServices
                 : ServiceResponse<bool>.Failure("Failed");
         }
 
+        public async Task<ServiceResponse<IEnumerable<GetWishlistProductDto>>> GetWishlistItems(string userId)
+        {
+            try
+            {
+                var wishlist = await GetOrCreateWishlist(userId);
 
+                if (wishlist == null || wishlist.Products == null || !wishlist.Products.Any())
+                    return ServiceResponse<IEnumerable<GetWishlistProductDto>>.Success(
+                        new List<GetWishlistProductDto>(), 
+                        "Wishlist is empty");
+
+                var mappedProducts = _mapper.Map<IEnumerable<GetWishlistProductDto>>(wishlist.Products);
+
+                return ServiceResponse<IEnumerable<GetWishlistProductDto>>.Success(
+                    mappedProducts, 
+                    "Wishlist items retrieved successfully");
+            }
+            catch (Exception ex)
+            {
+                return ServiceResponse<IEnumerable<GetWishlistProductDto>>.Failure($"Error: {ex.Message}");
+            }
+        }
+
+        public async Task<ServiceResponse<GetWishlistDto>> AddItem(GetProduct product, string userId)
+        {
+            try
+            {
+                var result = await AddProduct(product, new GetUser { Id = userId });
+
+                if (!result.IsSuccess)
+                    return ServiceResponse<GetWishlistDto>.Failure(result.Message);
+
+                var wishlist = await GetOrCreateWishlist(userId);
+                var mappedWishlist = _mapper.Map<GetWishlistDto>(wishlist);
+
+                return ServiceResponse<GetWishlistDto>.Success(mappedWishlist, "Item added successfully");
+            }
+            catch (Exception ex)
+            {
+                return ServiceResponse<GetWishlistDto>.Failure($"Error: {ex.Message}");
+            }
+        }
+
+        public async Task<ServiceResponse<bool>> DeleteItem(GetProduct product, GetWishlistDto wishlist)
+        {
+            try
+            {
+                var user = new GetUser { Id = wishlist.UserId };
+                return await DeleteProduct(product, user);
+            }
+            catch (Exception ex)
+            {
+                return ServiceResponse<bool>.Failure($"Error: {ex.Message}");
+            }
+        }
 
         //public Task<ServiceResponse<bool>> GetAllProducts(string userId)
         //{
@@ -88,3 +143,4 @@ namespace SwiftCart.Application.Services.Implementation.CartServices
 
     }
 }
+

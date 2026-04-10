@@ -1,7 +1,5 @@
 ﻿@model SwiftCart.Models.ModelResponse
 
-
-
 <!-- Custom CSS -->
 @section Styles {
     <link rel="stylesheet" href="~/css/home.css">
@@ -13,7 +11,7 @@
 <div class="mobile-menu">
     <div class="mobile-menu-header">
         <div class="header-logo">
-            <a href="index.html">
+            <a asp-controller="Home" asp-action="Index">
                 <span class="header-logo-text">Shop<span>Hub</span></span>
             </a>
         </div>
@@ -24,7 +22,7 @@
     <div class="mobile-menu-body">
         <div class="mobile-menu-section">
             <div class="mobile-menu-title">Menu</div>
-            <a href="index.html" class="mobile-menu-item">
+            <a asp-controller="Home" asp-action="Index" class="mobile-menu-item">
                 <i class="fas fa-home"></i>
                 <span>Home</span>
             </a>
@@ -75,7 +73,7 @@
             <div class="mobile-menu-title">Categories</div>
         @foreach(var category in Model.Categories)
         {
-        <a href="products.html?category=electronics" class="mobile-menu-item">
+                <a asp-controller="Product" asp-action="GetProductsByCategory" asp-route-categoryName="@category.Name" class="mobile-menu-item">
                 <i class="fas fa-laptop"></i>
                 <span>@category.Name</span>
 
@@ -88,8 +86,6 @@
     </div>
 </div>
 
-<!-- Main Content -->
-<main>
     <!-- Categories Section -->
     <section class="categories-section">
         <div class="container">
@@ -105,56 +101,15 @@
             <div class="categories-grid">
             @foreach (var category in Model.Categories)
             {
-                <a href="products.html?category=electronics" class="category-card">
+                <a asp-controller="Product" asp-action="GetProductsByCategory" asp-route-categoryName="@category.Name" class="category-card">
                     <div class="category-icon">
                         <i class="fas fa-laptop"></i>
                     </div>
                     <div class="category-name">@category.Name</div>
-                    <div class="category-count">1,250 Products</div>
+                    @* <div class="category-count">@Model.count[Model.Categories.IndexOf(category)] Products</div> *@
+                    <div class="category-count">@category.ProductCount Products</div>
                 </a>
             }
-                @* <a href="products.html?category=electronics" class="category-card">
-                    <div class="category-icon">
-                        <i class="fas fa-laptop"></i>
-                    </div>
-                    <div class="category-name">Electronics</div>
-                    <div class="category-count">1,250 Products</div>
-                </a>
-                <a href="products.html?category=fashion" class="category-card">
-                    <div class="category-icon">
-                        <i class="fas fa-tshirt"></i>
-                    </div>
-                    <div class="category-name">Fashion</div>
-                    <div class="category-count">3,450 Products</div>
-                </a>
-                <a href="products.html?category=home" class="category-card">
-                    <div class="category-icon">
-                        <i class="fas fa-home"></i>
-                    </div>
-                    <div class="category-name">Home & Garden</div>
-                    <div class="category-count">890 Products</div>
-                </a>
-                <a href="products.html?category=beauty" class="category-card">
-                    <div class="category-icon">
-                        <i class="fas fa-spa"></i>
-                    </div>
-                    <div class="category-name">Beauty</div>
-                    <div class="category-count">1,230 Products</div>
-                </a>
-                <a href="products.html?category=toys" class="category-card">
-                    <div class="category-icon">
-                        <i class="fas fa-gamepad"></i>
-                    </div>
-                    <div class="category-name">Toys</div>
-                    <div class="category-count">567 Products</div>
-                </a>
-                <a href="products.html?category=sports" class="category-card">
-                    <div class="category-icon">
-                        <i class="fas fa-futbol"></i>
-                    </div>
-                    <div class="category-name">Sports</div>
-                    <div class="category-count">789 Products</div>
-                </a> *@
             </div>
         </div>
     </section>
@@ -203,7 +158,6 @@
                         </h3>
                         <div class="product-rating">
                             <div class="product-stars">
-                                @* هنا يمكنك استدعاء Helper Method للنجوم أو كتابة loop بسيطة *@
                                 @for (int i = 1; i <= 5; i++)
                                 {
                                     <i class="@(i <= product.Rate ? "fas" : "far") fa-star"></i>
@@ -218,7 +172,7 @@
                                 <span class="product-old-price">$@product.Price</span>
                             }
                         </div>
-                        <button class="btn btn-primary product-add-btn" onclick="cart.add(@product.Id)">
+                        <button class="btn btn-primary product-add-btn" onclick="addToCart(@product.Id)">
                             <i class="fas fa-shopping-cart"></i>
                             Add to Cart
                         </button>
@@ -228,253 +182,39 @@
         </div>
     </div>
 </section>
-    <!-- Banner Section -->
-    @* <section class="banner-section">
-        <div class="container">
-            <div class="banner-grid">
-                <div class="banner-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-                    <div class="banner-content">
-                        <span class="banner-label">Limited Offer</span>
-                        <h3 class="banner-title">Up to 50% Off Electronics</h3>
-                        <p class="banner-desc">Get amazing deals on smartphones, laptops, and accessories.</p>
-                        <a href="products.html?category=electronics" class="btn btn-light">Shop Now</a>
-                    </div>
-                </div>
-                <div class="banner-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
-                    <div class="banner-content">
-                        <span class="banner-label">New Collection</span>
-                        <h3 class="banner-title">Fashion Week Sale</h3>
-                        <p class="banner-desc">Discover the latest trends with exclusive discounts.</p>
-                        <a href="products.html?category=fashion" class="btn btn-light">Explore</a>
-                    </div>
-                </div>
+
+<!-- Brands Section -->
+<section class="brands-section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <h2 class="section-title">Popular Brands</h2>
+                <p class="section-subtitle">Shop from trusted brands</p>
             </div>
         </div>
-    </section> *@
-
-    <!-- New Arrivals Section -->
-    @* <section class="products-section" style="background-color: var(--bg-secondary);">
-        <div class="container">
-            <div class="section-header">
-                <div>
-                    <h2 class="section-title">New Arrivals</h2>
-                    <p class="section-subtitle">Just landed in our store</p>
-                </div>
-                <a href="products.html?new=true" class="section-link">
-                    View All <i class="fas fa-arrow-right"></i>
-                </a>
-            </div>
-            <div class="products-grid" id="new-products">
-                <!-- Products will be loaded via JavaScript -->
-            </div>
-        </div>
-    </section>
-
-    <!-- Features Section -->
-    <section class="features-section">
-        <div class="container">
-            <div class="features-grid">
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <i class="fas fa-truck"></i>
-                    </div>
-                    <div class="feature-text">
-                        <h4>Free Shipping</h4>
-                        <p>On orders over $50</p>
-                    </div>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <i class="fas fa-shield-alt"></i>
-                    </div>
-                    <div class="feature-text">
-                        <h4>Secure Payment</h4>
-                        <p>100% protected</p>
-                    </div>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <i class="fas fa-undo"></i>
-                    </div>
-                    <div class="feature-text">
-                        <h4>Easy Returns</h4>
-                        <p>30-day return policy</p>
-                    </div>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <i class="fas fa-headset"></i>
-                    </div>
-                    <div class="feature-text">
-                        <h4>24/7 Support</h4>
-                        <p>Dedicated help center</p>
-                    </div>
-                </div>
+            <div class="brands-grid">
+        @* @foreach(var product in Model.Products) *@
+        @* { *@
+            <a href="products.html?brand=apple" class="brand-card">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/f/fa/Apple_logo_black.svg" alt="Apple">
+            </a>
+            <a href="products.html?brand=samsung" class="brand-card">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/2/24/Samsung_Logo.svg" alt="Samsung">
+            </a>
+            <a href="products.html?brand=sony" class="brand-card">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/c/ca/Sony_logo.svg" alt="Sony">
+            </a>
+            <a href="products.html?brand=nike" class="brand-card">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/a/a6/Logo_NIKE.svg" alt="Nike">
+            </a>
+            <a href="products.html?brand=adidas" class="brand-card">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/2/20/Adidas_Logo.svg" alt="Adidas">
+            </a>
+            <a href="products.html?brand=dyson" class="brand-card">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/4/4d/Dyson_Logo.svg" alt="Dyson">
+            </a>
+            @* } *@
             </div>
         </div>
-    </section> *@
-
-    <!-- Brands Section -->
-    <section class="brands-section">
-        <div class="container">
-            <div class="section-header">
-                <div>
-                    <h2 class="section-title">Popular Brands</h2>
-                    <p class="section-subtitle">Shop from trusted brands</p>
-                </div>
-            </div>
-                <div class="brands-grid">
-            @* @foreach(var product in Model.Products) *@
-            @* { *@
-                <a href="products.html?brand=apple" class="brand-card">
-                    <img src="https://upload.wikimedia.org/wikipedia/commons/f/fa/Apple_logo_black.svg" alt="Apple">
-                </a>
-                <a href="products.html?brand=samsung" class="brand-card">
-                    <img src="https://upload.wikimedia.org/wikipedia/commons/2/24/Samsung_Logo.svg" alt="Samsung">
-                </a>
-                <a href="products.html?brand=sony" class="brand-card">
-                    <img src="https://upload.wikimedia.org/wikipedia/commons/c/ca/Sony_logo.svg" alt="Sony">
-                </a>
-                <a href="products.html?brand=nike" class="brand-card">
-                    <img src="https://upload.wikimedia.org/wikipedia/commons/a/a6/Logo_NIKE.svg" alt="Nike">
-                </a>
-                <a href="products.html?brand=adidas" class="brand-card">
-                    <img src="https://upload.wikimedia.org/wikipedia/commons/2/20/Adidas_Logo.svg" alt="Adidas">
-                </a>
-                <a href="products.html?brand=dyson" class="brand-card">
-                    <img src="https://upload.wikimedia.org/wikipedia/commons/4/4d/Dyson_Logo.svg" alt="Dyson">
-                </a>
-                @* } *@
-                </div>
-            </div>
-        </div>
-    </section>
-
-</main>
-
-<!-- Back to Top Button -->
-<button class="back-to-top">
-    <i class="fas fa-chevron-up"></i>
-</button>
-
-<!-- Toast Container -->
-<div class="toast-container"></div>
-
-<!-- Bootstrap JS -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    
-<!-- Custom JS -->
-<script src="js/data.js"></script>
-<script src="js/main.js"></script>
-<script>
-    // Load Featured Products
-    document.addEventListener('DOMContentLoaded', function() {
-        const featuredGrid = document.getElementById('featured-products');
-        const newGrid = document.getElementById('new-products');
-            
-        if (newGrid) {
-            const newProducts = productsData.filter(p => p.isNew).slice(0, 4);
-            newGrid.innerHTML = newProducts.map(product => createProductCard(product)).join('');
-        }
-    });
-
-    function createProductCard(product) {
-        const isInWishlist = state.wishlist.includes(product.id);
-        const salePercent = product.salePrice ? Math.round((1 - product.salePrice / product.price) * 100) : 0;
-            
-        return `
-            <div class="product-card" data-product-id="${product.id}">
-                <div class="product-image-wrapper">
-                    <img src="${product.image}" alt="${product.name}" class="product-image">
-                    <div class="product-badges">
-                        ${product.isNew ? '<span class="product-badge new">New</span>' : ''}
-                        ${salePercent > 0 ? '<span class="product-badge sale">-' + salePercent + '%</span>' : ''}
-                    </div>
-                    <div class="product-actions">
-                        <button class="product-action-btn wishlist-btn ${isInWishlist ? 'active' : ''}" onclick="wishlist.toggle(${product.id})">
-                            <i class="${isInWishlist ? 'fas' : 'far'} fa-heart"></i>
-                        </button>
-                        <button class="product-action-btn" onclick="quickView(${product.id})">
-                            <i class="far fa-eye"></i>
-                        </button>
-                    </div>
-                </div>
-                <div class="product-info">
-                    <div class="product-category">${product.brand}</div>
-                    <h3 class="product-name">
-                        <a href="product-details.html?id=${product.id}">${product.name}</a>
-                    </h3>
-                    <div class="product-rating">
-                        <div class="product-stars">
-                            ${generateStars(product.rating)}
-                        </div>
-                        <span class="product-rating-count">(${product.reviewCount})</span>
-                    </div>
-                    <div class="product-price">
-                        <span class="product-current-price">$${product.salePrice || product.price}</span>
-                        ${product.salePrice ? '<span class="product-old-price">$' + product.price + '</span>' : ''}
-                    </div>
-                    <button class="btn btn-primary product-add-btn" onclick="cart.add(${product.id})">
-                        <i class="fas fa-shopping-cart"></i>
-                        Add to Cart
-                    </button>
-                </div>
-            </div>
-        `;
-    }
-
-    function generateStars(rating) {
-        let stars = '';
-        for (let i = 1; i <= 5; i++) {
-            if (i <= rating) {
-                stars += '<i class="fas fa-star"></i>';
-            } else if (i - 0.5 <= rating) {
-                stars += '<i class="fas fa-star-half-alt"></i>';
-            } else {
-                stars += '<i class="far fa-star"></i>';
-            }
-        }
-        return stars;
-    }
-
-    function quickView(productId) {
-        // Quick view functionality
-        window.location.href = 'product-details.html?id=' + productId;
-    }
-
-    // Category Dropdown Functionality
-    document.addEventListener('DOMContentLoaded', function() {
-        const categoryBtn = document.getElementById('categoryBtn');
-        const categoryMenu = document.getElementById('categoryMenu');
-        const categoryItems = document.querySelectorAll('.search-category-item');
-        const selectedCategory = document.getElementById('selectedCategory');
-
-        // Toggle dropdown on click
-        categoryBtn.addEventListener('click', function(e) {
-            e.stopPropagation();
-            categoryMenu.classList.toggle('active');
-        });
-
-        // Handle category selection
-        categoryItems.forEach(item => {
-            item.addEventListener('click', function() {
-                // Remove active class from all items
-                categoryItems.forEach(i => i.classList.remove('active'));
-                // Add active class to selected item
-                this.classList.add('active');
-                // Update button text
-                selectedCategory.textContent = this.querySelector('span').textContent;
-                // Close dropdown
-                categoryMenu.classList.remove('active');
-            });
-        });
-
-        // Close dropdown when clicking outside
-        document.addEventListener('click', function(e) {
-            if (!e.target.closest('.search-category')) {
-                categoryMenu.classList.remove('active');
-            }
-        });
-    });
-</script>
-
+    </div>
+</section>

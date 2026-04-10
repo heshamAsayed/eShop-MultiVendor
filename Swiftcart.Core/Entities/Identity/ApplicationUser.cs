@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using SwiftCart.Core.Entities.Carts;
 using SwiftCart.Core.Entities.Orders;
-using SwiftCart.Core.Entities.Products.Comments;
 using SwiftCart.Core.Entities.WishList;
 
 namespace SwiftCart.Core.Entities.Identity;
@@ -13,7 +12,6 @@ public class ApplicationUser : IdentityUser
 
     // Navigation Properties 
     public virtual ICollection<Order> Orders { get; set; }
-    public virtual ICollection<Review> Reviews { get; set; }
     public virtual VendorProfile? VendorProfile { get; set; } = null;
     public virtual Cart Cart { get; set; }
     public virtual Wishlist Wishlist { get; set; }
@@ -30,7 +28,6 @@ public class ApplicationUser : IdentityUser
         Cart = new Cart(this);
         Wishlist = new Wishlist(this);
         Orders = new List<Order>();
-        Reviews = new List<Review>();
     }
 
 

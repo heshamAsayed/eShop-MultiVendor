@@ -11,5 +11,6 @@ namespace SwiftCart.Application.DTOs.Identity
         public string Password { get; set; } = string.Empty;
 
         public bool RememberMe { get; set; } = false;
+        //public string Token { get; set; } = string.Empty;
     }
 }

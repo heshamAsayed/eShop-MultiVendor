@@ -89,5 +89,17 @@ namespace SwiftCart.Infrastructure.Repositories.Common
 
         public void UpdateAsync(T entity) =>
             _context.Set<T>().Update(entity);
+
+
+
+        public async Task<IEnumerable<T>?> GetAllWithQueryAsync(Func<IQueryable<T>, IQueryable<T>> queryFunc)
+        {
+            var query = _context.Set<T>().AsNoTracking();
+            query = queryFunc(query);
+            return await query.ToListAsync();
+        }
     }
+
+
+
 }

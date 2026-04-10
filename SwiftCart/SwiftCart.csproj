@@ -26,4 +26,8 @@
     <ProjectReference Include="..\Swiftcart.Infrastructure\SwiftCart.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Views\VendorProduct\" />
+  </ItemGroup>
+
 </Project>

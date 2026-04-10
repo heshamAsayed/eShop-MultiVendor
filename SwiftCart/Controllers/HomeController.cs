@@ -29,21 +29,37 @@ public class HomeController : Controller
     /// </summary>
 
     // Testing For Onther Updated Version
+    [HttpGet]
     public async Task<IActionResult> Index()
     {
-        var Categories = await _categoryService.GetCategoriesAsync();
-        if (Categories.Data == null)
-            return NotFound("Not Found Categorues");
+        var categories = await _categoryService.GetCategoriesAsync();
+        if (categories.Data == null)
+            return NotFound("Not Found Categories");
 
         var products = await _productService.GetProductsAsync();
         if (products.Data == null)
             return NotFound("Not Found Products");
 
+        var categoryList = _mapper.Map<IList<GetCategories>>(categories.Data.ToList());
+        var productList = _mapper.Map<IList<GetProducts>>(products.Data.ToList());
+
+        var productCounts = productList
+            .GroupBy(p => p.CategoryId)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        foreach (var category in categoryList)
+        {
+            category.ProductCount = productCounts.ContainsKey(category.Id)
+                ? productCounts[category.Id]
+                : 0;
+        }
+
         var serviceResponse = new ModelResponse
         {
-            Categories = _mapper.Map<IList<GetCategories>>(Categories.Data.ToList()),
-            Products = _mapper.Map<IList<GetProducts>>(products.Data.ToList())
+            Categories = categoryList,
+            Products = productList
         };
+
         return View(serviceResponse);
     }
 

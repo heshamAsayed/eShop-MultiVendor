@@ -1,82 +1,230 @@
 ﻿using AutoMapper;
+using AutoMapper;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using SwiftCart.Application.DTOs.Identity;
-using SwiftCart.Application.DTOs.Product;
-using SwiftCart.Application.Services.Interfaces.Auth;
+using SwiftCart.Application.DTOs.Carts;
+using SwiftCart.Application.Features.Cart.AddToCart;
+using SwiftCart.Application.Features.Cart.ClearCart;
+using SwiftCart.Application.Features.Cart.GetCart;
+using SwiftCart.Application.Features.Cart.GetCartCount;
+using SwiftCart.Application.Features.Cart.RemoveFromCart;
 using SwiftCart.Application.Services.Interfaces.CartServices;
 using SwiftCart.Core.Entities.Identity;
 using SwiftCart.Models.Carts;
 using SwiftCart.Models.Product;
+using System.Security.Claims;
 
 namespace SwiftCart.Controllers
 {
     public class CartController(
-        IMapper _mapper,
-        IMediator _mediator,
-        IUserService _userService,
-        ICartService _cartService,
-        SignInManager<ApplicationUser> _signInManager
+        IMapper mapper,
+        IMediator mediator,
+        SignInManager<ApplicationUser> signInManager,
+        ICartService _cartService
         ) : Controller
     {
-        private async Task<GetUser?> GetCurrentuser()
+        private readonly IMapper _mapper = mapper;
+        private readonly IMediator _mediator = mediator;
+        private readonly SignInManager<ApplicationUser> _signInManager = signInManager;
+        // ==============================
+        // Helper: Get Current User ID
+        // ==============================
+        private string? GetCurrentUserId()
         {
             if (!User.Identity!.IsAuthenticated)
                 return null;
 
-            var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-
-            Console.WriteLine($"[DEBUG] userId from claims = '{userId}'");
-            Console.WriteLine($"[DEBUG] IsAuthenticated = {User.Identity.IsAuthenticated}");
-
-            if (string.IsNullOrEmpty(userId))
-                return null;
-
-            var result = await _userService.GetUserByIdAsync(userId);
-
-            Console.WriteLine($"[DEBUG] GetUserById IsSuccess = {result.IsSuccess}");
-
-            return result.IsSuccess ? result.Data : null;
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            return string.IsNullOrEmpty(userId) ? null : userId;
         }
+
+        // ==============================
+        // GET: /Cart/Index
+        // ==============================
         public async Task<IActionResult> Index()
         {
-            var user = await GetCurrentuser();
-            if (user == null) RedirectToAction("Login", "Account");
-            if (user == null)
-                return View(new GetCartModel());
-            var cartItems = await _cartService.GetCartItems(user.Id.ToString());
+            var userId = GetCurrentUserId();
+            if (string.IsNullOrEmpty(userId))
+                return RedirectToAction("Login", "Account");
 
-            return View(_mapper.Map<GetCartModel>(cartItems.Data) ?? new GetCartModel());
+            var result = await _mediator.Send(new GetCartQuery(userId));
+
+            if (!result.IsSuccess)
+                return View(new GetCartModel());
+
+            return View(_mapper.Map<GetCartModel>(result.Data) ?? new GetCartModel());
         }
 
-        [HttpPost]
+        // ==============================
+        // GET: /Cart/GetCartPartial
+        // Returns partial view of cart items for AJAX refresh
+        // ==============================
+        [HttpGet]
+        public async Task<IActionResult> GetCartPartial()
+        {
+            var userId = GetCurrentUserId();
+            if (string.IsNullOrEmpty(userId))
+                return PartialView("_CartItemsPartial", new GetCartModel());
+
+            var result = await _mediator.Send(new GetCartQuery(userId));
+            if (!result.IsSuccess)
+                return PartialView("_CartItemsPartial", new GetCartModel());
+
+            var model = _mapper.Map<GetCartModel>(result.Data) ?? new GetCartModel();
+            return PartialView("_CartItemsPartial", model);
+        }
+
+        // ==============================
+        // POST: /Cart/AddProduct
+        // ==============================
         [HttpPost]
         public async Task<IActionResult> AddProduct([FromBody] GetProducts product)
         {
             try
             {
-                var user = await GetCurrentuser();
-                if (user == null)
+                var userId = GetCurrentUserId();
+                if (string.IsNullOrEmpty(userId))
                     return Json(new { isSuccess = false, message = "Please login first." });
 
-                var cartResult = await _cartService.AddItem(
-                    _mapper.Map<GetProduct>(product),
-                    user  // ✅ مباشرة بدون mapper لأنه GetUser فعلاً
-                );
+                var result = await _mediator.Send(new AddToCartCommand(userId, product.Id));
 
+                // Return updated cart DTO so frontend can refresh UI/count
                 return Json(new
                 {
-                    isSuccess = cartResult.IsSuccess,
-                    message = cartResult.IsSuccess ? "Item Added Successfully!" : "Item can't be added"
+                    isSuccess = result.IsSuccess,
+                    message = result.IsSuccess ? "Item Added Successfully!" : "Item can't be added",
+                    cart = result.IsSuccess ? result.Data : null
                 });
             }
             catch (Exception ex)
             {
-                // ✅ بدل ما يرجع HTML error page - يرجع JSON
                 Console.WriteLine($"[ERROR] AddProduct: {ex.Message}");
                 return Json(new { isSuccess = false, message = $"Server error: {ex.Message}" });
             }
         }
-    }
+
+        // ==============================
+        // POST: /Cart/RemoveProduct
+        // ==============================
+        [HttpPost]
+        public async Task<IActionResult> RemoveProduct([FromBody] RemoveCartItemModel request)
+        {
+            // RemoveCartItemModel request = new RemoveCartItemModel { ProductId = productId };
+            try
+            {
+                if (string.IsNullOrEmpty(request?.ProductId))
+                    return Json(new { isSuccess = false, message = "Product ID is required" });
+
+                var userId = GetCurrentUserId();
+                if (string.IsNullOrEmpty(userId))
+                    return Json(new { isSuccess = false, message = "Please login first." });
+
+                var appRequest = _mapper.Map<RemoveCartItemRequest>(request);
+                var result = await _mediator.Send(new RemoveFromCartCommand(userId, appRequest.ProductId));
+
+                return Json(new
+                {
+                    isSuccess = result.IsSuccess,
+                    message = result.IsSuccess ? "Item Removed Successfully!" : "Item can't be removed"
+                });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[ERROR] RemoveProduct: {ex.Message}");
+                return Json(new { isSuccess = false, message = $"Server error: {ex.Message}" });
+            }
+        }
+
+        // ==============================
+        // POST: /Cart/ClearCart
+        // ==============================
+        [HttpPost]
+        public async Task<IActionResult> ClearCart()
+        {
+            try
+            {
+                var userId = GetCurrentUserId();
+                if (string.IsNullOrEmpty(userId))
+                    return Json(new { isSuccess = false, message = "Please login first." });
+
+                var result = await _mediator.Send(new ClearCartCommand(userId));
+
+                return Json(new
+                {
+                    isSuccess = result.IsSuccess,
+                    message = result.IsSuccess ? "Cart Cleared Successfully!" : "Cart can't be cleared"
+                });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[ERROR] ClearCart: {ex.Message}");
+                return Json(new { isSuccess = false, message = $"Server error: {ex.Message}" });
+            }
+        }
+
+        // ==============================
+        // GET: /Cart/Count
+        // ==============================
+        [HttpGet]
+        public async Task<IActionResult> GetCartCount()
+        {
+            try
+            {
+                var userId = GetCurrentUserId();
+                if (string.IsNullOrEmpty(userId))
+                    return Json(new { count = 0 });
+
+                var result = await _mediator.Send(new GetCartCountQuery(userId));
+
+                if (!result.IsSuccess)
+                    return Json(new { count = 0 });
+
+                return Json(new { count = result.Data });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[ERROR] GetCartCount: {ex.Message}");
+                return Json(new { count = 0 });
+            }
+        }
+
+
+        // ==============================
+        // POST: /Cart/UpdateProduct
+        // ==============================
+        [HttpPost]
+        public async Task<IActionResult> UpdateProduct([FromBody] UpdateCartItemModel CartItemDto)
+        {
+            try 
+            {
+                var userId = GetCurrentUserId();
+                if (string.IsNullOrEmpty(userId))
+                    return Json(new { success = false, message = "Please login first." });
+
+                if (CartItemDto == null)
+                    return Json(new { success = false, message = "Invalid Data" });
+
+                var mappedDto = new GetCartItemDto 
+                { 
+                    ProductId = CartItemDto.CartItemId, 
+                    Quantity = CartItemDto.Quantity 
+                };
+            var citem = (await _cartService.GetCartItems(CartItemDto.CartItemId)).Data.FirstOrDefault(item => item.ProductId == CartItemDto.CartItemId);
+
+
+                if (CartItemDto.Quantity < 1)
+                    await _cartService.DecreaseQunatity(CartItemDto.Quantity, mappedDto);
+                else
+                    await _cartService.IncreaseQunatity(CartItemDto.Quantity, mappedDto);
+
+                return Json(new { success = true, newCount = CartItemDto.Quantity });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+       
+       }
 }

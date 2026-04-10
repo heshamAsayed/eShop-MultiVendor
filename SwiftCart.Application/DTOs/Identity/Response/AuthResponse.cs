@@ -1,4 +1,4 @@
-﻿namespace SwiftCart.Application.DTOs.Identity
+﻿namespace SwiftCart.Application.DTOs.Identity.Response
 {
     public class AuthResponse
     {
@@ -10,6 +10,6 @@
         public GetUser? User { get; set; }
         public bool IsVendor { get; set; }
         public List<string>? Roles { get; set; }
-
     }
 }
+

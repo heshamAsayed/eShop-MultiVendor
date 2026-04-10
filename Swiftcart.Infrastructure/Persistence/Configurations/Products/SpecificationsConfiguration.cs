@@ -22,7 +22,7 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Products
                 .IsRequired()
                 .HasMaxLength(500);
 
-            // Navigation Property
+            // Navigation Property - Explicit FK
             builder.HasOne(s => s.ProductItem)
                 .WithMany()
                 .HasForeignKey(s => s.ProductItemId)

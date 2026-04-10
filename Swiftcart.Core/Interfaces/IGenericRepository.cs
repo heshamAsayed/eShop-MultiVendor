@@ -9,6 +9,7 @@ namespace SwiftCart.Core.Interfaces
         Task<T?> GetByIDAsync(string id);
         Task<IEnumerable<T>?> GetByPropertyAsync(string property, string value);
         Task<IEnumerable<T>?> GetAllWithIncludesAsync(params Expression<Func<T, object>>[] includes);
+        Task<IEnumerable<T>?> GetAllWithQueryAsync(Func<IQueryable<T>, IQueryable<T>> query);
 
         //          Command
         // Create

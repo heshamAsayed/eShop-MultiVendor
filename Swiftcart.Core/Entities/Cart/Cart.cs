@@ -8,13 +8,14 @@ namespace SwiftCart.Core.Entities.Carts
         public ApplicationUser User { get; set; }
         public virtual ICollection<CartItem> CartItems { get; set; }
 
-        public decimal TotalPrice => CartItems.Sum(i => i.TotalPrice);
+        public decimal TotalPrice => CartItems?.Sum(i => i.TotalPrice) ?? 0;
 
 
-        protected Cart() { }
+        protected Cart() { CartItems = new List<CartItem>(); }
         public Cart(ApplicationUser user) : base()
         {
             User = user;
+            CartItems = new List<CartItem>();
         }
 
         public void AddItem(Product product, int quantity = 1)

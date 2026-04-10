@@ -1,21 +1,13 @@
-using System.ComponentModel.DataAnnotations;
+namespace SwiftCart.Models.Carts;
 
-namespace SwiftCart.Models.Carts
+public class GetCartItemModel
 {
-    public class GetCartItemModel
-    {
-        public string Id { get; set; } = string.Empty;
-
-        public string ProductId { get; set; } = string.Empty;
-
-        public string ProductName { get; set; } = string.Empty;
-
-        public string ProductImage { get; set; } = string.Empty;
-
-        public int Quantity { get; set; }
-
-        public decimal ProductPrice { get; set; }
-
-        public decimal TotalPrice { get; set; }
-    }
+    public string Id { get; set; } = string.Empty;
+    public string CartId { get; set; } = string.Empty;
+    public string ProductId { get; set; } = string.Empty;
+    public string ProductName { get; set; } = string.Empty;
+    public string ProductImage { get; set; } = string.Empty;
+    public int Quantity { get; set; }
+    public decimal ProductPrice { get; set; }
+    public decimal TotalPrice { get; set; }
 }

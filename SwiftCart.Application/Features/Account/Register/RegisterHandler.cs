@@ -1,5 +1,5 @@
 ﻿using MediatR;
-using SwiftCart.Application.DTOs.Identity;
+using SwiftCart.Application.DTOs.Identity.Response;
 using SwiftCart.Application.DTOs.Response;
 using SwiftCart.Application.Services.Interfaces.Auth;
 

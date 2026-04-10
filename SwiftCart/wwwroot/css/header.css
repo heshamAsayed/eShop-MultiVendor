@@ -530,12 +530,10 @@
     font-weight: 600;
     border-radius: var(--radius-full);
     padding: 0 4px;
+    visibility: visible !important;
+    opacity: 1 !important;
 }
 
-[dir="rtl"] .header-action-count {
-    right: auto;
-    left: 5px;
-}
 
 /* ============================================
    User Dropdown
@@ -1134,4 +1132,14 @@ body.header-sticky {
 .mini-cart-empty p {
     color: var(--text-secondary);
     margin-bottom: 0;
+}
+
+/* ============================================
+   CRITICAL FIX: Force Cart Badge Visibility
+   ============================================ */
+#cartCount,
+#wishlistCount {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
 }

@@ -1,0 +1,6 @@
+@SwiftCart.API_HostAddress = http://localhost:5136
+
+GET {{SwiftCart.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

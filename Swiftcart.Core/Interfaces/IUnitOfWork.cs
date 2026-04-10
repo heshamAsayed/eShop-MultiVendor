@@ -27,6 +27,7 @@ namespace SwiftCart.Core.Interfaces
         IGenericRepository<ProductItem> ProductItems { get; }
         IGenericRepository<Specifications> Specifications { get; }
 
+        Task<ApplicationUser?> GetUserWithCartAsync(string userId);
         Task<int> CommitChangeAsync();
     }
 }

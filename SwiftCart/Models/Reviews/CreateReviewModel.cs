@@ -2,6 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace SwiftCart.Models.Reviews
 {
+    /// <summary>
+    /// Model for creating a Review
+    /// </summary>
     public class CreateReviewModel
     {
         [Required]
@@ -15,7 +18,20 @@ namespace SwiftCart.Models.Reviews
 
         [Required, StringLength(500)]
         public string Comment { get; set; } = string.Empty;
+    }
 
-        public string? ParentReviewId { get; set; }
+    /// <summary>
+    /// Model for creating a reply to a review
+    /// </summary>
+    public class CreateReviewReplyModel
+    {
+        [Required]
+        public string ReviewId { get; set; } = string.Empty;
+
+        [Required]
+        public string UserId { get; set; } = string.Empty;
+
+        [Required, StringLength(500)]
+        public string Comment { get; set; } = string.Empty;
     }
 }

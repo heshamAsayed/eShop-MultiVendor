@@ -26,6 +26,7 @@ namespace SwiftCart.Application.DependencyInjection
         {
             services.AddScoped<IProductService, ProductService>();
             services.AddScoped<ICategoryService, CategorySerivce>();
+            services.AddScoped<ICartService, CartService>();
             services.AddScoped<IUserService, UserService>();
             services.AddScoped<IOrderService, OrderService>();
             services.AddScoped<IWishlistService, WishlistService>();

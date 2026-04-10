@@ -1,0 +1,90 @@
+@model List<SwiftCart.Models.Orders.GetOrderModel>
+
+@{
+    ViewData["Title"] = "My Orders - VenderHub";
+}
+
+<section class="page-header" style="background-color: var(--bg-secondary); padding: 2rem 0; margin-bottom: 0;">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb" style="margin: 0 0 1rem 0; padding: 0; list-style: none; display: flex; gap: 0.5rem; font-size: 0.875rem;">
+                <li><a asp-controller="Home" asp-action="Index" style="color: var(--text-secondary);"><i class="fas fa-home"></i> Home</a></li>
+                <li style="color: var(--text-muted);">/</li>
+                <li style="color: var(--text-primary); font-weight: 500;">My Orders</li>
+            </ol>
+        </nav>
+        <h1 class="page-title" style="font-size: 2rem; font-weight: 700; margin: 0; color: var(--text-primary);">My Orders</h1>
+    </div>
+</section>
+
+<section style="padding: 2rem 0;">
+    <div class="container">
+        @if (!Model.Any())
+        {
+            <div class="text-center" style="padding: 3rem 1rem;">
+                <div style="font-size: 4rem; color: var(--gray-300); margin-bottom: 1rem;">
+                    <i class="fas fa-box-open"></i>
+                </div>
+                <h3 style="margin-bottom: 0.5rem;">No orders yet</h3>
+                <p class="text-muted" style="margin-bottom: 1.5rem;">Start shopping and place your first order.</p>
+                <a asp-controller="Shop" asp-action="Index" class="btn btn-primary">
+                    <i class="fas fa-shopping-bag"></i>
+                    Start Shopping
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Date</th>
+                            <th>Items</th>
+                            <th>Status</th>
+                            <th>Total</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var order in Model)
+                        {
+                            <tr>
+                                <td><strong>@order.Id</strong></td>
+                                <td>@order.CreatedAt.ToString("dd MMM yyyy")</td>
+                                <td>@order.Items.Count item@(order.Items.Count != 1 ? "s" : "")</td>
+                                <td>
+                                    <span class="badge @GetStatusBadge(order.Status)">
+                                        @order.Status
+                                    </span>
+                                </td>
+                                <td><strong>@order.TotalAmount.ToString("C")</strong></td>
+                                <td>
+                                    <a asp-controller="Order" asp-action="Details" asp-route-orderId="@order.Id" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>
+
+@{
+    string GetStatusBadge(string status)
+    {
+        return status?.ToLower() switch
+        {
+            "pending" => "bg-warning",
+            "processing" => "bg-info",
+            "shipped" => "bg-primary",
+            "delivered" => "bg-success",
+            "cancelled" => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+}

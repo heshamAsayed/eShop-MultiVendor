@@ -36,7 +36,7 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Identity
             {
                 rt.ToTable("UserRefreshTokens");
                 rt.WithOwner().HasForeignKey("UserId");
-                rt.Property<string>("Id");
+                rt.Property<string>("Id").ValueGeneratedOnAdd();
                 rt.HasKey("Id");
 
                 rt.Property(t => t.Token).IsRequired().HasMaxLength(500);

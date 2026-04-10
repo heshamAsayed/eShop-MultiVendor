@@ -1,28 +1,30 @@
 ﻿using AutoMapper;
-using SwiftCart.Application.DTOs.Category;
-using SwiftCart.Application.DTOs.Product;
-using SwiftCart.Application.DTOs.Identity;
-using SwiftCart.Application.DTOs.Orders;
 using SwiftCart.Application.DTOs.Carts;
-using SwiftCart.Application.DTOs.WishLists;
+using SwiftCart.Application.DTOs.Category;
+using SwiftCart.Application.DTOs.Identity;
+using SwiftCart.Application.DTOs.Identity.Auth;
 using SwiftCart.Application.DTOs.Offers;
+using SwiftCart.Application.DTOs.Orders;
+using SwiftCart.Application.DTOs.Product;
 using SwiftCart.Application.DTOs.Subscribes;
-using SwiftCart.Models.Category;
-using SwiftCart.Models.Product;
-using SwiftCart.Models.Identity;
-using SwiftCart.Models.Orders;
-using SwiftCart.Models.Carts;
-using SwiftCart.Models.Reviews;
-using SwiftCart.Models.WishLists;
-using SwiftCart.Models.Offers;
-using SwiftCart.Models.Subscribes;
-using SwiftCart.Models.Products;
+using SwiftCart.Application.DTOs.WishLists;
 using SwiftCart.Core.Entities.Categories;
+using SwiftCart.Core.Entities.Identity;
 using SwiftCart.Core.Entities.Products;
+using SwiftCart.Core.Entities.Products.Comments;
+using SwiftCart.Models.Carts;
+using SwiftCart.Models.Category;
+using SwiftCart.Models.Identity;
+using SwiftCart.Models.Offers;
+using SwiftCart.Models.Orders;
+using SwiftCart.Models.Product;
+using SwiftCart.Models.Products;
+using SwiftCart.Models.Reviews;
+using SwiftCart.Models.Subscribes;
+using SwiftCart.Models.WishLists;
+using AuthResponseModel = SwiftCart.Models.Identity.AuthResponse;
 using CategoryDto = SwiftCart.Application.DTOs.Category.UpdateCategory;
 using CategoryModel = SwiftCart.Models.Category.UpdateCategory;
-using AuthResponseDto = SwiftCart.Application.DTOs.Identity.AuthResponse;
-using AuthResponseModel = SwiftCart.Models.Identity.AuthResponse;
 
 namespace SwiftCart.Mapping
 {
@@ -51,9 +53,9 @@ namespace SwiftCart.Mapping
             CreateMap<UpdateSpecificationsModel, UpdateSpecificationsModel>().ReverseMap();
             CreateMap<GetSpecificationsModel, GetSpecificationsModel>().ReverseMap();
             CreateMap<Product, GetProduct>()
-                .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Category.Name))
-                .ForMember(dest => dest.SellerName, opt => opt.MapFrom(src => src.Vendor.User.UserName))
-                .ForMember(dest => dest.ThumbnailUrl, opt => opt.MapFrom(src => src.Thumbnail.ResourceURL))
+                .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Category != null ? src.Category.Name : ""))
+                .ForMember(dest => dest.SellerName, opt => opt.MapFrom(src => src.Vendor != null && src.Vendor.User != null ? src.Vendor.User.UserName : ""))
+                .ForMember(dest => dest.ThumbnailUrl, opt => opt.MapFrom(src => src.Thumbnail != null ? src.Thumbnail.ResourceURL : ""))
                 .ReverseMap();
 
             // ============================================
@@ -63,6 +65,23 @@ namespace SwiftCart.Mapping
             CreateMap<LoginModel, LoginUserDto>().ReverseMap();
             CreateMap<GetUserModel, GetUser>().ReverseMap();
 
+            // GenerateTokenRequest mapping - FIX للـ AutoMapper error
+            CreateMap<ApplicationUser, GenerateTokenRequest>()
+                .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.FullName ?? src.UserName))
+                .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.Id))
+                .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.Email))
+                .ForMember(dest => dest.Roles, opt => opt.Ignore()); // Roles will be set separately
+
+            CreateMap<ApplicationUser, GetUser>()
+                .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))
+                .ForMember(dest => dest.FullName, opt => opt.MapFrom(src => src.FullName))
+                .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.Email))
+                .ForMember(dest => dest.UserName, opt => opt.MapFrom(src => src.UserName))
+                .ForMember(dest => dest.PhoneNumber, opt => opt.MapFrom(src => src.PhoneNumber))
+                //.ForMember(dest => dest.CartId, opt => opt.MapFrom(src => src.Cart != null ? src.Cart.Id : null))
+                //.ForMember(dest => dest.WishlistId, opt => opt.MapFrom(src => src.Wishlist != null ? src.Wishlist.Id : null))
+                .ReverseMap();
+
             // ============================================
             // ORDER MAPPINGS
             // ============================================
@@ -80,20 +99,90 @@ namespace SwiftCart.Mapping
             CreateMap<UpdateCartItemModel, UpdateCartItemDto>().ReverseMap();
             CreateMap<GetCartItemModel, GetCartItemDto>().ReverseMap();
 
+            // Domain entity -> Application DTO mappings for Cart
+            CreateMap<SwiftCart.Core.Entities.Carts.Cart, GetCartDto>()
+                .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))
+                .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.User != null ? src.User.Id : string.Empty))
+                .ForMember(dest => dest.Items, opt => opt.MapFrom(src => src.CartItems))
+                .ForMember(dest => dest.TotalPrice, opt => opt.MapFrom(src => src.TotalPrice));
+
+            CreateMap<SwiftCart.Core.Entities.Carts.CartItem, GetCartItemDto>()
+                .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))
+                .ForMember(dest => dest.CartId, opt => opt.MapFrom(src => src.Cart != null ? src.Cart.Id : string.Empty))
+                .ForMember(dest => dest.ProductId, opt => opt.MapFrom(src => src.Product != null ? src.Product.Id : string.Empty))
+                .ForMember(dest => dest.ProductName, opt => opt.MapFrom(src => src.Product != null ? src.Product.Name : string.Empty))
+                .ForMember(dest => dest.ProductImage, opt => opt.MapFrom(src => src.Product != null && src.Product.Thumbnail != null ? src.Product.Thumbnail.ResourceURL : string.Empty))
+                .ForMember(dest => dest.Quantity, opt => opt.MapFrom(src => src.Quantity))
+                .ForMember(dest => dest.ProductPrice, opt => opt.MapFrom(src => src.Product != null ? src.Product.Price : 0))
+                .ForMember(dest => dest.TotalPrice, opt => opt.MapFrom(src => src.TotalPrice));
+
             // ============================================
             // WISHLIST MAPPINGS
             // ============================================
             CreateMap<CreateWishlistModel, CreateWishlistDto>().ReverseMap();
             CreateMap<UpdateWishlistModel, UpdateWishlistDto>().ReverseMap();
+
+            // DTO -> Model (for controllers returning to views)
+            CreateMap<GetWishlistDto, GetWishlistModel>()
+                .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))
+                .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.UserId))
+                .ForMember(dest => dest.Products, opt => opt.MapFrom(src => src.Products))
+                .ForMember(dest => dest.IsAvailable, opt => opt.MapFrom(src => src.IsAvailable));
+
             CreateMap<GetWishlistModel, GetWishlistDto>().ReverseMap();
             CreateMap<GetWishlistProductModel, GetWishlistProductDto>().ReverseMap();
 
             // ============================================
             // REVIEW MAPPINGS
             // ============================================
+            // Model <-> DTO mappings
             CreateMap<CreateReviewModel, CreateReviewDto>().ReverseMap();
+            CreateMap<CreateReviewReplyModel, CreateReviewReplyDto>().ReverseMap();
             CreateMap<UpdateReviewModel, UpdateReviewDto>().ReverseMap();
+            CreateMap<UpdateReviewReplyModel, UpdateReviewReplyDto>().ReverseMap();
             CreateMap<GetReviewModel, GetReviewDto>().ReverseMap();
+            CreateMap<GetReviewReplyModel, GetReviewReplyDto>().ReverseMap();
+
+            // Entity -> DTO mappings for Review
+            CreateMap<SwiftCart.Core.Entities.Products.Comments.Review, GetReviewDto>()
+                .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))
+                .ForMember(dest => dest.ProductId, opt => opt.MapFrom(src => src.Product != null ? src.Product.Id : string.Empty))
+                .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.User != null ? src.User.Id : string.Empty))
+                .ForMember(dest => dest.UserFullName, opt => opt.MapFrom(src => src.User != null ? src.User.FullName : string.Empty))
+                .ForMember(dest => dest.Rating, opt => opt.MapFrom(src => src.Rating))
+                .ForMember(dest => dest.Comment, opt => opt.MapFrom(src => src.Comment))
+                .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => src.CreatedAt))
+                .ForMember(dest => dest.Replies, opt => opt.MapFrom(src => src.Replies));
+
+            // Entity -> DTO mappings for ReviewReply
+            CreateMap<SwiftCart.Core.Entities.Products.Comments.ReviewReply, GetReviewReplyDto>()
+                .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))
+                .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.User != null ? src.User.Id : string.Empty))
+                .ForMember(dest => dest.UserFullName, opt => opt.MapFrom(src => src.User != null ? src.User.FullName : string.Empty))
+                .ForMember(dest => dest.Comment, opt => opt.MapFrom(src => src.Comment))
+                .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => src.CreatedAt))
+                .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => src.UpdatedAt))
+                .ForMember(dest => dest.Replies, opt => opt.MapFrom(src => src.Replies));
+
+            // Entity -> Model mappings
+            CreateMap<SwiftCart.Core.Entities.Products.Comments.Review, GetReviewModel>()
+                .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))
+                .ForMember(dest => dest.ProductId, opt => opt.MapFrom(src => src.Product != null ? src.Product.Id : string.Empty))
+                .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.User != null ? src.User.Id : string.Empty))
+                .ForMember(dest => dest.UserFullName, opt => opt.MapFrom(src => src.User != null ? src.User.FullName : string.Empty))
+                .ForMember(dest => dest.Rating, opt => opt.MapFrom(src => src.Rating))
+                .ForMember(dest => dest.Comment, opt => opt.MapFrom(src => src.Comment))
+                .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => src.CreatedAt))
+                .ForMember(dest => dest.Replies, opt => opt.MapFrom(src => src.Replies));
+
+            CreateMap<SwiftCart.Core.Entities.Products.Comments.ReviewReply, GetReviewReplyModel>()
+                .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))
+                .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.User != null ? src.User.Id : string.Empty))
+                .ForMember(dest => dest.UserFullName, opt => opt.MapFrom(src => src.User != null ? src.User.FullName : string.Empty))
+                .ForMember(dest => dest.Comment, opt => opt.MapFrom(src => src.Comment))
+                .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => src.CreatedAt))
+                .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => src.UpdatedAt))
+                .ForMember(dest => dest.Replies, opt => opt.MapFrom(src => src.Replies));
 
             // ============================================
             // OFFER MAPPINGS
@@ -108,61 +197,6 @@ namespace SwiftCart.Mapping
             CreateMap<CreateSubscribeModel, CreateSubscribeDto>().ReverseMap();
             CreateMap<UpdateSubscribeModel, UpdateSubscribeDto>().ReverseMap();
             CreateMap<GetSubscribeModel, GetSubscribeDto>().ReverseMap();
-
-            // ============================================
-            // AUTH MAPPINGS
-            // ============================================
-            CreateMap<AuthResponseModel, AuthResponseDto>().ReverseMap();
-
-            CreateMap<AuthResponseModel, AuthResponseDto>().ReverseMap();
-
-            // ============================================
-            // ORDER MAPPINGS
-            // ============================================
-            CreateMap<CreateOrderModel, CreateOrderDto>().ReverseMap();
-            CreateMap<GetOrderModel, GetOrderDto>().ReverseMap();
-            CreateMap<UpdateOrderModel, UpdateOrderDto>().ReverseMap();
-            CreateMap<CreateOrderItemModel, CreateOrderItemDto>().ReverseMap();
-            CreateMap<GetOrderItemModel, GetOrderItemDto>().ReverseMap();
-
-            // ============================================
-            // CART MAPPINGS
-            // ============================================
-            CreateMap<CreateCartModel, CreateCartDto>().ReverseMap();
-            CreateMap<GetCartModel, GetCartDto>().ReverseMap();
-            CreateMap<UpdateCartModel, UpdateCartDto>().ReverseMap();
-            CreateMap<CreateCartItemModel, CreateCartItemDto>().ReverseMap();
-            CreateMap<GetCartItemModel, GetCartItemDto>().ReverseMap();
-            CreateMap<UpdateCartItemModel, UpdateCartItemDto>().ReverseMap();
-
-            // ============================================
-            // REVIEW MAPPINGS
-            // ============================================
-            CreateMap<CreateReviewModel, CreateReviewDto>().ReverseMap();
-            CreateMap<GetReviewModel, GetReviewDto>().ReverseMap();
-            CreateMap<UpdateReviewModel, UpdateReviewDto>().ReverseMap();
-
-            // ============================================
-            // WISHLIST MAPPINGS
-            // ============================================
-            CreateMap<CreateWishlistModel, CreateWishlistDto>().ReverseMap();
-            CreateMap<GetWishlistModel, GetWishlistDto>().ReverseMap();
-            CreateMap<GetWishlistProductModel, GetWishlistProductDto>().ReverseMap();
-            CreateMap<UpdateWishlistModel, UpdateWishlistDto>().ReverseMap();
-
-            // ============================================
-            // OFFER MAPPINGS
-            // ============================================
-            CreateMap<CreateOfferModel, CreateOfferDto>().ReverseMap();
-            CreateMap<GetOfferModel, GetOfferDto>().ReverseMap();
-            CreateMap<UpdateOfferModel, UpdateOfferDto>().ReverseMap();
-
-            // ============================================
-            // SUBSCRIBE MAPPINGS
-            // ============================================
-            CreateMap<CreateSubscribeModel, CreateSubscribeDto>().ReverseMap();
-            CreateMap<GetSubscribeModel, GetSubscribeDto>().ReverseMap();
-            CreateMap<UpdateSubscribeModel, UpdateSubscribeDto>().ReverseMap();
 
             // ============================================
             // PRODUCT ITEM MAPPINGS

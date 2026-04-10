@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Mvc;
 using SwiftCart.Application.DTOs.Identity;
 using SwiftCart.Application.DTOs.Identity.Vendor;
 using SwiftCart.Application.Features.Account.Account;
-using SwiftCart.Application.Features.Account.Login;
 using SwiftCart.Application.Features.Account.Register;
 using SwiftCart.Application.Services.Interfaces.Auth;
 using SwiftCart.Application.Services.Interfaces.Vendors;
@@ -23,13 +22,15 @@ namespace SwiftCart.Controllers
         private readonly IUserService _userService;
         private readonly IVendorProfileService _vendorService;
         private readonly SignInManager<ApplicationUser> _signInManager;
+        private readonly UserManager<ApplicationUser> _userManager;
 
         public AccountController(
             IMapper mapper,
             IMediator mediator,
             IUserService userService,
             IVendorProfileService vendorService,
-            SignInManager<ApplicationUser> signInManager)
+            SignInManager<ApplicationUser> signInManager,
+            UserManager<ApplicationUser> _userManager)
         {
             _mapper = mapper;
             _mediator = mediator;
@@ -51,33 +52,33 @@ namespace SwiftCart.Controllers
         [HttpPost]
         public async Task<IActionResult> Login(LoginModel model)
         {
-            if (!ModelState.IsValid) 
+            if (!ModelState.IsValid)
                 return View(model);
 
-            dynamic result = await _mediator.Send(new LoginCommand(_mapper.Map<LoginUserDto>(model)));
-            try
-            {
-                if (result is bool && result)
-                    return RedirectToAction("Index", "Home");
-                else if (result.IsSuccess)
-                    return RedirectToAction("Index", "Home");
-            }
-            catch
-            {
-                // Continue to error
-            }
+            var result = await _signInManager.PasswordSignInAsync(
+                userName: model.Email,
+                password: model.Password,
+                isPersistent: model.RememberMe,
+                lockoutOnFailure: true
+            );
 
-            ModelState.AddModelError(string.Empty, "Invalid Login Attempt");
+            if (result.Succeeded)
+                return RedirectToAction("Index", "Home");
+
+            if (result.IsLockedOut)
+                ModelState.AddModelError(string.Empty, "Account locked. Try again later.");
+            else
+                ModelState.AddModelError(string.Empty, "Invalid email or password.");
+
             return View(model);
         }
-
         [HttpGet]
         public IActionResult Register() => View();
 
         [HttpPost]
         public async Task<IActionResult> Register(RegisterModel model)
         {
-            if (!ModelState.IsValid) 
+            if (!ModelState.IsValid)
                 return View(model);
 
             dynamic result = await _mediator.Send(new RegisterCommand(_mapper.Map<RegisterDto>(model)));

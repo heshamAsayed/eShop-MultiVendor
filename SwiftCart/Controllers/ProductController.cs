@@ -9,7 +9,9 @@ using SwiftCart.Application.Features.Product.GetEditProduct;
 using SwiftCart.Application.Features.Product.GetProductsByCategory;
 using SwiftCart.Application.Features.Product.PostEditProduct;
 using SwiftCart.Application.Features.Product.Product;
+using SwiftCart.Application.Services.Interfaces.Reviews;
 using SwiftCart.Models.Product;
+using SwiftCart.Models.Reviews;
 
 namespace SwiftCart.Controllers
 {
@@ -18,15 +20,18 @@ namespace SwiftCart.Controllers
         private readonly ILogger<ProductController> _logger;
         private readonly IMediator _mediator;
         private readonly IMapper _mapper;
+        private readonly IReviewService _reviewService;
 
         public ProductController(
             ILogger<ProductController> logger,
             IMediator mediator,
+            IReviewService reviewService,
             IMapper mapper)
         {
             _logger = logger;
             _mediator = mediator;
             _mapper = mapper;
+            _reviewService = reviewService;
         }
 
         #region Public Actions (users)
@@ -43,7 +48,9 @@ namespace SwiftCart.Controllers
                 return View(new List<GetProducts>());
             }
 
+
             var products = _mapper.Map<List<GetProducts>>(result.Data);
+
             return View(products);
         }
 
@@ -75,7 +82,17 @@ namespace SwiftCart.Controllers
             if (!result.IsSuccess || result.Data == null)
                 return NotFound($"Product with ID {id} not found.");
 
-            var product = _mapper.Map<GetProduct>(result.Data);
+            var product = _mapper.Map<GetProducts>(result.Data);
+            var reviewsResult = await _reviewService.GetProductReviewsAsync(product.Id);
+            if (reviewsResult.IsSuccess && reviewsResult.Data != null)
+            {
+                product.reviews = _mapper.Map<List<GetReviewModel>>(reviewsResult.Data);
+            }
+            else
+            {
+                _logger.LogWarning("Failed to retrieve reviews for product ID {ProductId}: {ErrorMessage}", product.Id, reviewsResult.Message);
+                product.reviews = new List<GetReviewModel>();
+            }
             return View(product);
         }
 

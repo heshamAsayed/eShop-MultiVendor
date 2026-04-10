@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using SwiftCart.Models.Reviews;
+using System.ComponentModel.DataAnnotations;
 
 namespace SwiftCart.Models.Product
 {
@@ -29,5 +30,6 @@ namespace SwiftCart.Models.Product
         public DateTime CreateAt { get; set; }
 
         public DateTime? UpdatedAt { get; set; }
+        public IList<GetReviewModel> reviews { get; set; } = new List<GetReviewModel>();
     }
 }

@@ -1,13 +1,8 @@
-using System.ComponentModel.DataAnnotations;
+namespace SwiftCart.Models.Orders;
 
-namespace SwiftCart.Models.Orders
+public class CreateOrderModel
 {
-    public class CreateOrderModel
-    {
-        [Required]
-        public string UserId { get; set; } = string.Empty;
-
-        [Required]
-        public List<CreateOrderItemModel> Items { get; set; } = new();
-    }
+    public List<CreateOrderItemModel> Items { get; set; } = new();
+    public string ShippingAddress { get; set; } = string.Empty;
+    public decimal TotalAmount { get; set; }
 }

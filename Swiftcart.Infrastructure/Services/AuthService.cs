@@ -3,22 +3,31 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using SwiftCart.Application.DTOs.Identity;
 using SwiftCart.Application.DTOs.Identity.Auth;
+using SwiftCart.Application.DTOs.Identity.Response;
 using SwiftCart.Application.DTOs.Identity.Users;
 using SwiftCart.Application.DTOs.Response;
 using SwiftCart.Application.Services.Interfaces.Auth;
 using SwiftCart.Application.Services.Interfaces.Auth.GenerateToken;
 using SwiftCart.Core.Entities.Identity;
+using SwiftCart.Infrastructure.Persistence;
 using System.Security.Claims;
 
 namespace SwiftCart.Infrastructure.Services
 {
     public class AuthService(
-        UserManager<ApplicationUser> _userManager,
-        SignInManager<ApplicationUser> _signInManager,
-        IJwtProvider _jwtProvider,
-        IMapper _mapper,
-        IConfiguration _config) : IAuthService
+        UserManager<ApplicationUser> userManager,
+        SignInManager<ApplicationUser> signInManager,
+        IJwtProvider jwtProvider,
+        IMapper mapper,
+        IConfiguration config,
+        AppDBContext dbContext) : IAuthService
     {
+        private readonly UserManager<ApplicationUser> _userManager = userManager;
+        private readonly SignInManager<ApplicationUser> _signInManager = signInManager;
+        private readonly IJwtProvider _jwtProvider = jwtProvider;
+        private readonly IMapper _mapper = mapper;
+        private readonly IConfiguration _config = config;
+        private readonly AppDBContext _dbContext = dbContext;
 
 
         public bool IsSignedIn(ClaimsPrincipal model)
@@ -102,12 +111,15 @@ namespace SwiftCart.Infrastructure.Services
         {
             var roles = await _userManager.GetRolesAsync(newUser);
             var JwtToken = _jwtProvider.GenerateToken(_mapper.Map<GenerateTokenRequest>(newUser));
+
             // Generate Random Refresh Token 
             var refreshToken = Guid.NewGuid().ToString();
-
             newUser.AddRefreshToken(refreshToken, 7);
 
-            await _userManager.UpdateAsync(newUser);
+            // استخدم DbContext مباشرة لتجنب الـ Split Query Timeout
+            _dbContext.Update(newUser);
+            await _dbContext.SaveChangesAsync();
+
             return ServiceResponse<AuthResponse>.Success(new AuthResponse
             {
                 IsAuthenticated = true,
@@ -119,7 +131,7 @@ namespace SwiftCart.Infrastructure.Services
                 IsVendor = roles.Contains("Vendor"),
                 Roles = roles.ToList()
             });
-
         }
+
     }
 }
