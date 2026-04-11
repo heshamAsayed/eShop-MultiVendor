@@ -1,332 +1,161 @@
-﻿@model List<SwiftCart.Models.Product.GetProducts>
-  
+﻿@model SwiftCart.Application.DTOs.Product.ProductSearchResultDto
+@using SwiftCart.Helpers
+@{
+    ViewData["Title"] = "Products — SwiftCart";
+    var q = Model.Query;
+    var total = Model.TotalCount;
+    var pageSize = q.PageSize;
+    var start = total == 0 ? 0 : (Model.CurrentPage - 1) * pageSize + 1;
+    var end = Math.Min(Model.CurrentPage * pageSize, total);
+    var basePath = Url.Action("Index", "Product") ?? "/Product";
+    var placeholderImg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Crect fill='%23e5e7eb' width='200' height='200'/%3E%3C/svg%3E";
+}
 
-<!-- Custom CSS -->
 @section Styles {
-<link rel="stylesheet" href="~/css/components.css">
-<link rel="stylesheet" href="~/css/products.css">
-}
-
-<!-- Page Header -->
-<section class="page-header">
-<div class="container">
-    <h1 class="page-title">Products</h1>
-    <nav class="breadcrumb">
-        <a asp-controller="Home" asp-action="Index">Home</a>
-        <span class="breadcrumb-separator"><i class="fas fa-chevron-right"></i></span>
-        <span class="breadcrumb-current">Products</span>
-    </nav>
-</div>
-</section>
-
-<!-- Products Page -->
-<section class="products-page">
-<div class="container">
-    <!-- Mobile Filter Toggle -->
-    <button class="btn btn-outline mobile-filter-toggle" id="mobile-filter-toggle">
-        <i class="fas fa-filter"></i>
-        <span>Filters</span>
-    </button>
-
-    <div class="products-layout">
-        <!-- Sidebar Filters -->
-        <aside class="products-sidebar" id="products-sidebar">
-            <!-- Close Button for Mobile -->
-            <button class="sidebar-close" id="sidebar-close">
-                <i class="fas fa-times"></i>
-            </button>
-
-            <!-- Category Filter -->
-            <div class="filter-section">
-                <div class="filter-header" data-toggle="category-filter">
-                    <h3 class="filter-title">Categories</h3>
-                    <i class="fas fa-chevron-down filter-toggle"></i>
-                </div>
-                <div class="filter-body" id="category-filter">
-                    <div class="category-list">
-                        <label class="category-item">
-                            <input type="checkbox" name="category" value="all" checked>
-                            <span>All Categories</span>
-                            <span class="category-count" id="all-count"></span>
-                        </label>
-                        <!-- Other categories will be populated dynamically if needed -->
-                    </div>
-                </div>
-            </div>
-
-            <!-- Price Range Filter -->
-            <div class="filter-section">
-                <div class="filter-header" data-toggle="price-filter">
-                    <h3 class="filter-title">Price Range</h3>
-                    <i class="fas fa-chevron-down filter-toggle"></i>
-                </div>
-                <div class="filter-body" id="price-filter">
-                    <div class="price-range">
-                        <div class="price-inputs">
-                            <input type="number" class="price-input" id="price-min" placeholder="Min" min="0">
-                            <span class="price-separator">-</span>
-                            <input type="number" class="price-input" id="price-max" placeholder="Max" min="0">
-                        </div>
-                        <input type="range" class="price-slider" id="price-slider" min="0" max="10000" value="10000" step="10">
-                        <div class="price-labels">
-                            <span>$0</span>
-                            <span id="price-max-label">$10,000</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Brand Filter -->
-            <div class="filter-section">
-                <div class="filter-header" data-toggle="brand-filter">
-                    <h3 class="filter-title">Brands</h3>
-                    <i class="fas fa-chevron-down filter-toggle"></i>
-                </div>
-                <div class="filter-body" id="brand-filter">
-                    <div class="brand-list" id="brand-list">
-                        <!-- Brands will be populated by JavaScript -->
-                    </div>
-                </div>
-            </div>
-
-            <!-- Rating Filter -->
-            <div class="filter-section">
-                <div class="filter-header" data-toggle="rating-filter">
-                    <h3 class="filter-title">Rating</h3>
-                    <i class="fas fa-chevron-down filter-toggle"></i>
-                </div>
-                <div class="filter-body" id="rating-filter">
-                    <div class="rating-list">
-                        <label class="rating-item">
-                            <input type="radio" name="rating" value="0" checked>
-                            <span>All Ratings</span>
-                        </label>
-                        <label class="rating-item">
-                            <input type="radio" name="rating" value="4">
-                            <div class="rating-stars">
-                                <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="far fa-star empty"></i>
-                            </div>
-                            <span class="rating-count">& Up</span>
-                        </label>
-                        <label class="rating-item">
-                            <input type="radio" name="rating" value="3">
-                            <div class="rating-stars">
-                                <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="far fa-star empty"></i><i class="far fa-star empty"></i>
-                            </div>
-                            <span class="rating-count">& Up</span>
-                        </label>
-                        <label class="rating-item">
-                            <input type="radio" name="rating" value="2">
-                            <div class="rating-stars">
-                                <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="far fa-star empty"></i><i class="far fa-star empty"></i><i class="far fa-star empty"></i>
-                            </div>
-                            <span class="rating-count">& Up</span>
-                        </label>
-                        <label class="rating-item">
-                            <input type="radio" name="rating" value="1">
-                            <div class="rating-stars">
-                                <i class="fas fa-star"></i><i class="far fa-star empty"></i><i class="far fa-star empty"></i><i class="far fa-star empty"></i><i class="far fa-star empty"></i>
-                            </div>
-                            <span class="rating-count">& Up</span>
-                        </label>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Filter Actions -->
-            <div class="filter-actions">
-                <button class="btn btn-primary" id="apply-filters">Apply Filters</button>
-                <button class="btn btn-outline" id="clear-filters">Clear All</button>
-            </div>
-        </aside>
-
-        <!-- Mobile Filter Overlay -->
-        <div class="sidebar-overlay" id="sidebar-overlay"></div>
-
-        <!-- Main Products Area -->
-        <div class="products-main">
-            <!-- Toolbar -->
-            <div class="products-toolbar">
-                <div class="products-count">
-                    Showing <strong id="showing-count">0</strong> of <strong id="total-count">0</strong> products
-                </div>
-                <div class="products-sort">
-                    <label for="sort-select">Sort by:</label>
-                    <select id="sort-select">
-                        <option value="default">Default</option>
-                        <option value="price-low">Price: Low to High</option>
-                        <option value="price-high">Price: High to Low</option>
-                        <option value="name-az">Name: A to Z</option>
-                        <option value="name-za">Name: Z to A</option>
-                        <option value="rating">Highest Rating</option>
-                        <option value="newest">Newest First</option>
-                        <option value="bestselling">Best Selling</option>
-                    </select>
-                </div>
-                <div class="products-view">
-                    <button class="view-btn active" data-view="grid" title="Grid View">
-                        <i class="fas fa-th"></i>
-                    </button>
-                    <button class="view-btn" data-view="list" title="List View">
-                        <i class="fas fa-list"></i>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Products Grid -->
-            <div class="products-container" id="products-container">
-                <!-- Products will be loaded here by JavaScript -->
-            </div>
-
-            <!-- No Products Found -->
-            <div class="no-products" id="no-products" style="display: none;">
-                <div class="no-products-icon">
-                    <i class="fas fa-box-open"></i>
-                </div>
-                <h3 class="no-products-title">No Products Found</h3>
-                <p class="no-products-text">Try adjusting your filters or search criteria</p>
-                <button class="btn btn-primary" id="reset-filters">Reset Filters</button>
-            </div>
-
-            <!-- Pagination -->
-            <div class="pagination" id="pagination">
-                <!-- Pagination will be generated here -->
-            </div>
-        </div>
-    </div>
-</div>
-</section>
-
-
-@section ScriptCart{
-
-    <!-- Toast Container -->
-    <div class="position-fixed top-0 start-50 translate-middle-x p-3"
-         style="z-index: 9999; margin-top: 70px;"
-         id="toast-container">
-    </div>
-
+    <link rel="stylesheet" href="~/css/products.css">
     <style>
-        /* Simple fade-in for cart updates */
-        .fade-in {
-            animation: fadeIn 220ms ease-in;
-        }
-        @@keyframes fadeIn {
-            from { opacity: 0; transform: translateY(4px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
+        .product-search-results { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+        .product-search-results.list-view { display: flex; flex-direction: column; }
+        .product-search-results.list-view .search-product-card { flex-direction: row; max-width: 100%; }
+        .search-product-card { display: flex; flex-direction: column; border: 1px solid var(--border-color, #e5e7eb); border-radius: 8px; overflow: hidden; background: #fff; }
+        .search-product-card .thumb { aspect-ratio: 1; object-fit: cover; width: 100%; background: #f3f4f6; }
+        .product-search-results.list-view .search-product-card .thumb { width: 140px; min-width: 140px; aspect-ratio: 1; }
+        .search-product-card .body { padding: 0.75rem 1rem; flex: 1; }
     </style>
-
-    <script>
-        let productsData = @Html.Raw(Json.Serialize(Model));
-
-              function renderProducts() {
-            const container = document.getElementById('products-container');
-            container.innerHTML = productsData.map(product => {
-                // تحويل الأوبجكت لنص عشان يتحط في الـ onclick
-                const productDataAttr = JSON.stringify(product).replace(/'/g, "\\'");
-
-                return `
-                    <div class="product-card">
-                        <img src="${product.thumbnailUrl || window.noImagePlaceholder}"
-                             onerror="this.src=window.noImagePlaceholder"
-                             alt="${product.name}" />
-                        <h3>${product.name}</h3>
-                        <p>$${parseFloat(product.price).toFixed(2)}</p>
-
-                        <button id="add-btn-${product.id}"
-                                onclick='addToCart(${JSON.stringify(product).replace(/"/g, '&quot;')})'
-                                class="btn btn-primary"
-                                ${product.stock === 0 ? 'disabled' : ''}>
-                            ${product.stock === 0 ? 'Out of Stock' : 'Add to Cart'}
-                        </button>
-                    </div>
-                `;
-            }).join('');
-        }
-             async function addToCart(productDto) {
-            try {
-                // مش محتاجين نعمل find لأن الأوبجكت جالي كامل في البارامتر
-                if (!productDto || !productDto.id) {
-                    showToast('Product data is missing.', 'danger');
-                    return;
-                }
-
-                const response = await fetch('/Cart/AddProduct', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    // بنبعت الأوبجكت كامل للـ Controller
-                    body: JSON.stringify(productDto)
-                });
-
-                const result = await response.json();
-
-                if (result?.isSuccess) {
-                    // تحديث العداد في الهيدر
-                    const cart = result.cart;
-                    const items = cart?.items || cart?.Items || [];
-                    const totalCount = items.reduce((sum, it) => sum + (it.quantity ?? it.Quantity ?? 0), 0);
-
-                    const cartCountEl = document.getElementById('cartCount');
-                    if (cartCountEl) {
-                        cartCountEl.textContent = totalCount.toString();
-                        cartCountEl.style.display = 'flex';
-                    }
-                }
-
-                showToast(result.message, result.isSuccess ? 'success' : 'danger');
-
-            } catch (err) {
-                console.error('Error:', err);
-                showToast('Something went wrong.', 'danger');
-            }
-        }
-
-        function showToast(message, type = 'success') {
-            const icons = {
-                success: '✅',
-                danger:  '❌',
-                warning: '⚠️',
-                info:    'ℹ️'
-            };
-
-            const toastId = `toast-${Date.now()}`;
-            const toastHtml = `
-                <div id="${toastId}"
-                     class="toast align-items-center text-white bg-${type} border-0 shadow"
-                     role="alert"
-                     aria-live="assertive"
-                     aria-atomic="true"
-                     data-bs-delay="3500">
-                    <div class="d-flex">
-                        <div class="toast-body fs-6 fw-semibold">
-                            <span class="me-2">${icons[type] ?? ''}</span>
-                            ${message}
-                        </div>
-                        <button type="button"
-                                class="btn-close btn-close-white me-2 m-auto"
-                                data-bs-dismiss="toast"
-                                aria-label="Close">
-                        </button>
-                    </div>
-                </div>
-            `;
-
-            const container = document.getElementById('toast-container');
-            container.insertAdjacentHTML('beforeend', toastHtml);
-
-            const toastEl = document.getElementById(toastId);
-            const toast = new bootstrap.Toast(toastEl);
-            toast.show();
-
-            // تنظيف بعد ما يختفي
-            toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
-        }
-
-        document.addEventListener('DOMContentLoaded', function () {
-            renderProducts();
-        });
-    </script>
 }
+
+<section class="page-header" style="background-color: var(--bg-secondary, #f8fafc); padding: 1.5rem 0;">
+    <div class="container">
+        <h1 class="page-title" style="font-size: 1.75rem; font-weight: 700; margin: 0;">Products</h1>
+        <nav class="breadcrumb mt-2 small">
+            <a asp-controller="Home" asp-action="Index">Home</a>
+            <span class="mx-1">/</span>
+            <span class="breadcrumb-current">Products</span>
+        </nav>
+    </div>
+</section>
+
+<section class="py-4">
+    <div class="container">
+        <form method="get" asp-controller="Product" asp-action="Index" id="product-search-form">
+            <input type="hidden" name="Page" id="searchPageField" value="@Model.CurrentPage" />
+
+            <div class="row g-4">
+                <div class="col-lg-3">
+                    @await Component.InvokeAsync("SearchFilter", Model)
+                </div>
+                <div class="col-lg-9">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                        <p class="mb-0 text-muted small">
+                            Showing <strong>@start</strong>–<strong>@end</strong> of <strong>@total</strong> products
+                        </p>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <label class="small mb-0" for="toolbarSortBy">Sort</label>
+                            <select name="SortBy" id="toolbarSortBy" class="form-select form-select-sm" style="width: auto; min-width: 10rem;">
+                                @if (q.SortBy == "default")
+                                {<option value="default" selected>Default (name)</option>}
+                                else
+                                {<option value="default">Default (name)</option>}
+                                @if (q.SortBy == "price-asc")
+                                {<option value="price-asc" selected>Price: low to high</option>}
+                                else
+                                {<option value="price-asc">Price: low to high</option>}
+                                @if (q.SortBy == "price-desc")
+                                {<option value="price-desc" selected>Price: high to low</option>}
+                                else
+                                {<option value="price-desc">Price: high to low</option>}
+                                @if (q.SortBy == "newest")
+                                {<option value="newest" selected>Newest</option>}
+                                else
+                                {<option value="newest">Newest</option>}
+                            </select>
+                            <label class="small mb-0" for="toolbarPageSize">Page size</label>
+                            <select name="PageSize" id="toolbarPageSize" class="form-select form-select-sm" style="width: auto;">
+                                @foreach (var ps in new[] { 12, 24, 36, 48 })
+                                {
+                                    if (q.PageSize == ps)
+                                    {<option value="@ps" selected>@ps</option>}
+                                    else
+                                    {<option value="@ps">@ps</option>}
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-outline-primary btn-sm" onclick="var p=document.getElementById('searchPageField'); if(p) p.value='1';">Apply</button>
+                            <div class="btn-group btn-group-sm" role="group" aria-label="View mode">
+                                <button type="button" class="btn btn-outline-secondary active" id="view-grid-btn" title="Grid"><i class="fas fa-th"></i></button>
+                                <button type="button" class="btn btn-outline-secondary" id="view-list-btn" title="List"><i class="fas fa-list"></i></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (!Model.Products.Any())
+                    {
+                        <div class="alert alert-light border text-center py-5">
+                            <p class="mb-0 text-muted">No products match your filters.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="product-search-results" id="product-search-results">
+                            @foreach (var p in Model.Products)
+                            {
+                                <article class="search-product-card">
+                                    <a asp-action="Details" asp-route-id="@p.Id">
+                                        <img class="thumb" src="@(string.IsNullOrWhiteSpace(p.ThumbnailUrl) ? placeholderImg : p.ThumbnailUrl)" alt="" loading="lazy" onerror="this.src='@placeholderImg'" />
+                                    </a>
+                                    <div class="body">
+                                        <h2 class="h6 mb-1">
+                                            <a asp-action="Details" asp-route-id="@p.Id" class="text-decoration-none text-dark">@p.Name</a>
+                                        </h2>
+                                        @if (!string.IsNullOrWhiteSpace(p.Brand))
+                                        {
+                                            <p class="small text-muted mb-1">@p.Brand</p>
+                                        }
+                                        <p class="fw-semibold mb-1">@p.Price.ToString("N2")</p>
+                                        @if (p.AverageRating > 0)
+                                        {
+                                            <p class="small text-muted mb-2">@p.AverageRating.ToString("N1") ★</p>
+                                        }
+                                        <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-primary">View</a>
+                                    </div>
+                                </article>
+                            }
+                        </div>
+                    }
+
+                    @if (Model.TotalPages > 1)
+                    {
+                        <nav class="mt-4" aria-label="Product list pages">
+                            <ul class="pagination pagination-sm flex-wrap justify-content-center gap-1">
+                                @for (var i = 1; i <= Model.TotalPages; i++)
+                                {
+                                    <li class="page-item @(i == Model.CurrentPage ? "active" : null)">
+                                        <a class="page-link" href="@($"{basePath}{q.ToSearchQueryString(i)}")">@i</a>
+                                    </li>
+                                }
+                            </ul>
+                        </nav>
+                    }
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+
+<script>
+    (function () {
+        var grid = document.getElementById('view-grid-btn');
+        var list = document.getElementById('view-list-btn');
+        var results = document.getElementById('product-search-results');
+        if (!grid || !list || !results) return;
+        grid.addEventListener('click', function () {
+            results.classList.remove('list-view');
+            grid.classList.add('active');
+            list.classList.remove('active');
+        });
+        list.addEventListener('click', function () {
+            results.classList.add('list-view');
+            list.classList.add('active');
+            grid.classList.remove('active');
+        });
+    })();
+</script>

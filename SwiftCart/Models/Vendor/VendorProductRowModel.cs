@@ -8,5 +8,6 @@ namespace SwiftCart.Models.Vendor
         public decimal Price { get; set; }
         public int Sold { get; set; }
         public int ReturnsCount { get; set; }
+        public string? ThumbnailUrl { get; set; }
     }
 }

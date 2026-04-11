@@ -53,6 +53,16 @@ namespace SwiftCart.Controllers
                 return RedirectToAction("Index", "Profile");
             }
 
+            var profile = profileResult.Data;
+            if (!profile.IsApproved && !profile.IsRejected)
+                return View("PendingApproval");
+
+            if (!profile.IsApproved)
+            {
+                TempData["Error"] = "Your vendor application was not approved. Please contact support.";
+                return RedirectToAction("Index", "Profile");
+            }
+
             var productsResp = await _productService.GetVendorProductsAsync(userId);
             var ordersResp = await _orderService.GetVendorOrdersAsync(userId);
 
@@ -72,9 +82,44 @@ namespace SwiftCart.Controllers
             };
 
             var model = _mapper.Map<VendorDashboardModel>(dataDto);
-            model.StoreName = profileResult.Data.StoreName;
-            model.JoinedAt = profileResult.Data.JoinedAt;
+            model.StoreName = profile.StoreName;
+            model.JoinedAt = profile.JoinedAt;
 
+            return View(model);
+        }
+
+        // GET: /Vendor/Products
+        [HttpGet]
+        [Authorize]
+        public async Task<IActionResult> Products()
+        {
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userId))
+                return RedirectToAction("Login", "Account");
+
+            var profileResult = await _vendorProfileService.GetVendorProfileByUserIdAsync(userId);
+            if (!profileResult.IsSuccess || profileResult.Data == null)
+            {
+                TempData["Error"] = profileResult.Message ?? "You are not registered as a vendor.";
+                return RedirectToAction("Index", "Profile");
+            }
+
+            var profile = profileResult.Data;
+            if (!profile.IsApproved && !profile.IsRejected)
+                return View("PendingApproval");
+
+            if (!profile.IsApproved)
+            {
+                TempData["Error"] = "Your vendor application was not approved. Please contact support.";
+                return RedirectToAction("Index", "Profile");
+            }
+
+            var productsResp = await _productService.GetVendorProductsAsync(userId);
+            var products = productsResp.IsSuccess && productsResp.Data != null
+                ? productsResp.Data.ToList()
+                : new List<VendorProductRowDto>();
+
+            var model = _mapper.Map<List<VendorProductRowModel>>(products);
             return View(model);
         }
 

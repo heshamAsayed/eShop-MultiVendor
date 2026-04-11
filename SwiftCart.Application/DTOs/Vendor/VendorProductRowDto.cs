@@ -9,5 +9,6 @@ namespace SwiftCart.Application.DTOs.Vendor
         public int Sold { get; set; }
         /// <summary>Maps from entity <c>Product.Retireved</c>.</summary>
         public int ReturnsCount { get; set; }
+        public string? ThumbnailUrl { get; set; }
     }
 }

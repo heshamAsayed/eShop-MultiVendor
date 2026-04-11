@@ -135,7 +135,9 @@ namespace SwiftCart.Application.Services.Implementation
                 return ServiceResponse<IEnumerable<VendorProductRowDto>>.Failure("Vendor profile not found");
 
             var products = await _unitOfWork.Products.GetAllWithQueryAsync(q =>
-                q.Where(p => p.Vendor.Id == vendor.Id).OrderBy(p => p.Name));
+                q.Include(p => p.Thumbnail)
+                    .Where(p => p.Vendor.Id == vendor.Id)
+                    .OrderBy(p => p.Name));
 
             var list = products ?? Enumerable.Empty<Product>();
             return ServiceResponse<IEnumerable<VendorProductRowDto>>.Success(

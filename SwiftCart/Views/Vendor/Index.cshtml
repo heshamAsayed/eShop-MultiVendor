@@ -3,10 +3,32 @@
 @{
     ViewData["Title"] = "Vendor — SwiftCart";
     var jsonOpts = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-    var productChartPayload = Model.Products.Select(p => new { name = p.Name, sold = p.Sold, returns = p.ReturnsCount });
-    var productsJson = JsonSerializer.Serialize(productChartPayload, jsonOpts);
     var statusCounts = Model.Orders.GroupBy(o => o.Status).ToDictionary(g => g.Key, g => g.Count());
     var ordersStatusJson = JsonSerializer.Serialize(statusCounts, jsonOpts);
+
+    var salesOrdersPayload = Model.Orders
+        .Where(o => !string.Equals(o.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+        .Select(o => new
+        {
+            d = o.OrderDate.ToUniversalTime().ToString("o"),
+            lines = o.VendorLines.Select(l => new { pid = l.ProductId, q = l.Quantity })
+        });
+    var salesOrdersJson = JsonSerializer.Serialize(salesOrdersPayload, jsonOpts);
+
+    var chartMetaPayload = new
+    {
+        mostSoldProductId = Model.ProductStats.MostSold?.ProductId,
+        leastSoldProductId = Model.ProductStats.LeastSold?.ProductId,
+        products = Model.Products.Select(p => new
+        {
+            id = p.Id,
+            name = p.Name,
+            stock = p.Stock,
+            sold = p.Sold,
+            returns = p.ReturnsCount
+        })
+    };
+    var chartMetaJson = JsonSerializer.Serialize(chartMetaPayload, jsonOpts);
 }
 
 <section class="page-header" style="background-color: var(--bg-secondary); padding: 2rem 0; margin-bottom: 0;">
@@ -25,7 +47,10 @@
                 <h1 class="page-title" style="font-size: 2rem; font-weight: 700; margin: 0;">@Model.StoreName</h1>
                 <p class="text-muted mb-0">Joined: @Model.JoinedAt.ToString("dd MMM yyyy")</p>
             </div>
-            <button type="button" id="vendorViewToggle" class="btn btn-outline-primary">Switch to Chart View</button>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <a asp-controller="Vendor" asp-action="Products" class="btn btn-outline-secondary btn-sm">All products</a>
+                <button type="button" id="vendorViewToggle" class="btn btn-outline-primary">Switch to Chart View</button>
+            </div>
         </div>
     </div>
 </section>
@@ -95,8 +120,8 @@
             </div>
 
             <div class="table-view">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span></span>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <a asp-controller="Vendor" asp-action="Products" class="btn btn-outline-secondary btn-sm">View all products (read-only)</a>
                     <a asp-controller="Product" asp-action="AddProduct" class="btn btn-success btn-sm"><i class="fas fa-plus me-1"></i>Add New Product</a>
                 </div>
                 <div class="table-responsive border rounded">
@@ -143,9 +168,43 @@
             </div>
 
             <div class="chart-view mt-3" style="display: none;">
+                <div class="border rounded p-3 mb-3 bg-light">
+                    <h3 class="h6 mb-2">Sales chart</h3>
+                    <p class="small text-muted mb-3 mb-md-2">
+                        Daily <strong>units sold</strong> come from your orders (cancelled orders excluded).
+                        <strong>Returns</strong> are lifetime totals on the product — there is no per-day return history in the system.
+                    </p>
+                    <div class="row g-2 align-items-end mb-3">
+                        <div class="col-md-4 col-lg-3">
+                            <label class="form-label small mb-0" for="vendorChartScope">Product scope</label>
+                            <select id="vendorChartScope" class="form-select form-select-sm">
+                                <option value="all">All products (total sold)</option>
+                                <option value="topSold">Top sold product</option>
+                                <option value="leastSold">Least sold product</option>
+                                <option value="one">Specific product…</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 col-lg-3" id="vendorChartProductWrap" style="display: none;">
+                            <label class="form-label small mb-0" for="vendorChartProduct">Product</label>
+                            <select id="vendorChartProduct" class="form-select form-select-sm"></select>
+                        </div>
+                        <div class="col-md-4 col-lg-3">
+                            <label class="form-label small mb-0" for="vendorChartRange">Date range</label>
+                            <select id="vendorChartRange" class="form-select form-select-sm">
+                                <option value="today">Today</option>
+                                <option value="week" selected>Last 7 days</option>
+                                <option value="month">Last 30 days</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 col-lg-3">
+                            <button type="button" id="vendorChartApply" class="btn btn-primary btn-sm w-100 w-md-auto">Apply</button>
+                        </div>
+                    </div>
+                </div>
                 <div style="max-height: 420px;">
                     <canvas id="vendorProductsChart"></canvas>
                 </div>
+                <p id="vendorChartEmpty" class="text-muted small mt-2 mb-0" style="display: none;">No sales in this range for the selected scope.</p>
             </div>
         </div>
 
@@ -224,63 +283,274 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
     (function () {
-        const productsData = @Html.Raw(productsJson);
+        const salesOrders = @Html.Raw(salesOrdersJson);
+        const chartMeta = @Html.Raw(chartMetaJson);
         const ordersStatusData = @Html.Raw(ordersStatusJson);
         const toggleBtn = document.getElementById('vendorViewToggle');
         let tableVisible = true;
-        let productsChart = null;
         let ordersChart = null;
+        let vendorSalesChartInstance = null;
 
-        function initCharts() {
-            if (productsChart || ordersChart) return;
+        function dayKeyLocal(dt) {
+            return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+        }
 
-            const pLabels = productsData.map(p => p.name);
-            const pSold = productsData.map(p => p.sold);
-            const pRet = productsData.map(p => p.returns);
+        function getRangeBounds(kind) {
+            const now = new Date();
+            const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+            let start;
+            if (kind === 'today') {
+                start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+            } else if (kind === 'week') {
+                start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6, 0, 0, 0, 0);
+            } else {
+                start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29, 0, 0, 0, 0);
+            }
+            return { start, end };
+        }
 
+        function eachDayInRange(start, end, cb) {
+            const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+            const endDay = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+            while (cur <= endDay) {
+                cb(new Date(cur));
+                cur.setDate(cur.getDate() + 1);
+            }
+        }
+
+        function countRangeDays(start, end) {
+            let n = 0;
+            eachDayInRange(start, end, function () { n++; });
+            return n;
+        }
+
+        function inRange(dt, start, end) {
+            return dt >= start && dt <= end;
+        }
+
+        function buildDailyMap(orders, start, end, linePredicate) {
+            const byDay = new Map();
+            eachDayInRange(start, end, function (d) { byDay.set(dayKeyLocal(d), 0); });
+            for (let i = 0; i < orders.length; i++) {
+                const o = orders[i];
+                const dt = new Date(o.d);
+                if (isNaN(dt.getTime()) || !inRange(dt, start, end)) continue;
+                const key = dayKeyLocal(dt);
+                if (!byDay.has(key)) continue;
+                let sum = 0;
+                const lines = o.lines || [];
+                for (let j = 0; j < lines.length; j++) {
+                    const l = lines[j];
+                    if (linePredicate(l)) sum += l.q;
+                }
+                byDay.set(key, byDay.get(key) + sum);
+            }
+            const labels = Array.from(byDay.keys()).sort();
+            const values = labels.map(function (k) { return byDay.get(k); });
+            return { labels: labels, values: values };
+        }
+
+        function destroySalesChart() {
+            if (vendorSalesChartInstance) {
+                vendorSalesChartInstance.destroy();
+                vendorSalesChartInstance = null;
+            }
+        }
+
+        function applyVendorSalesChart() {
+            const scopeEl = document.getElementById('vendorChartScope');
+            const rangeEl = document.getElementById('vendorChartRange');
+            const productEl = document.getElementById('vendorChartProduct');
+            const emptyEl = document.getElementById('vendorChartEmpty');
             const pCtx = document.getElementById('vendorProductsChart');
-            if (pCtx && pLabels.length) {
-                productsChart = new Chart(pCtx, {
+            if (!scopeEl || !rangeEl || !emptyEl || !pCtx) return;
+
+            const scope = scopeEl.value;
+            const rangeKind = rangeEl.value;
+            const { start, end } = getRangeBounds(rangeKind);
+            const rangeDayCount = countRangeDays(start, end);
+            const useBar = rangeDayCount === 1;
+
+            let productId = '';
+            if (scope === 'topSold') productId = chartMeta.mostSoldProductId || '';
+            else if (scope === 'leastSold') productId = chartMeta.leastSoldProductId || '';
+            else if (scope === 'one') productId = productEl ? productEl.value : '';
+
+            if (scope === 'topSold' && !chartMeta.mostSoldProductId) {
+                emptyEl.textContent = 'No product data for “top sold” yet.';
+                emptyEl.style.display = '';
+                destroySalesChart();
+                return;
+            }
+            if (scope === 'leastSold' && !chartMeta.leastSoldProductId) {
+                emptyEl.textContent = 'No product data for “least sold” yet.';
+                emptyEl.style.display = '';
+                destroySalesChart();
+                return;
+            }
+            if (scope === 'one' && !productId) {
+                emptyEl.textContent = 'Select a specific product.';
+                emptyEl.style.display = '';
+                destroySalesChart();
+                return;
+            }
+
+            const linePredicate = scope === 'all'
+                ? function () { return true; }
+                : function (line) { return line.pid === productId; };
+
+            const series = buildDailyMap(salesOrders, start, end, linePredicate);
+            const labels = series.labels;
+            const values = series.values;
+            let totalSoldInRange = 0;
+            for (let i = 0; i < values.length; i++) totalSoldInRange += values[i];
+
+            const prodMeta = scope === 'one' ? chartMeta.products.find(function (p) { return p.id === productId; }) : null;
+            if (scope === 'one' && !prodMeta) {
+                emptyEl.textContent = 'Product not found.';
+                emptyEl.style.display = '';
+                destroySalesChart();
+                return;
+            }
+
+            const showEmptyNonSpecific = scope !== 'one' && totalSoldInRange === 0;
+            if (showEmptyNonSpecific) {
+                emptyEl.textContent = 'No sales in this range for the selected scope.';
+                emptyEl.style.display = '';
+                destroySalesChart();
+                return;
+            }
+
+            emptyEl.style.display = 'none';
+            destroySalesChart();
+
+            let config;
+
+            if (scope === 'one' && prodMeta) {
+                if (useBar) {
+                    const dayLabel = labels[0] || dayKeyLocal(start);
+                    const soldVal = values[0] || 0;
+                    config = {
+                        type: 'bar',
+                        data: {
+                            labels: [dayLabel],
+                            datasets: [
+                                { label: 'Units sold', data: [soldVal], backgroundColor: 'rgba(37, 99, 235, 0.75)', yAxisID: 'y' },
+                                { label: 'Returns (lifetime)', data: [prodMeta.returns], backgroundColor: 'rgba(234, 88, 12, 0.75)', yAxisID: 'y' },
+                                { label: 'Current stock', data: [prodMeta.stock], backgroundColor: 'rgba(16, 185, 129, 0.75)', yAxisID: 'y1' }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: { position: 'left', beginAtZero: true, title: { display: true, text: 'Sold / returns (units)' } },
+                                y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: 'Stock' } }
+                            }
+                        }
+                    };
+                } else {
+                    const retLine = labels.map(function () { return prodMeta.returns; });
+                    const stockLine = labels.map(function () { return prodMeta.stock; });
+                    config = {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [
+                                { label: 'Units sold', data: values, borderColor: 'rgb(37, 99, 235)', backgroundColor: 'rgba(37, 99, 235, 0.12)', fill: true, tension: 0.2, yAxisID: 'y' },
+                                { label: 'Returns (lifetime)', data: retLine, borderColor: 'rgb(234, 88, 12)', borderDash: [5, 5], fill: false, tension: 0, yAxisID: 'y' },
+                                { label: 'Current stock', data: stockLine, borderColor: 'rgb(16, 185, 129)', borderDash: [2, 4], fill: false, tension: 0, yAxisID: 'y1' }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: { position: 'left', beginAtZero: true, title: { display: true, text: 'Sold / returns (units)' } },
+                                y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: 'Stock' } }
+                            }
+                        }
+                    };
+                }
+            } else if (useBar) {
+                config = {
                     type: 'bar',
                     data: {
-                        labels: pLabels,
-                        datasets: [
-                            { label: 'Sold', data: pSold, backgroundColor: 'rgba(37, 99, 235, 0.7)' },
-                            { label: 'Returns', data: pRet, backgroundColor: 'rgba(234, 88, 12, 0.7)' }
-                        ]
+                        labels: [labels[0] || dayKeyLocal(start)],
+                        datasets: [{ label: 'Units sold', data: [values[0] || 0], backgroundColor: 'rgba(37, 99, 235, 0.75)' }]
                     },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        scales: { x: { ticks: { maxRotation: 45, minRotation: 0 } } }
+                        scales: { y: { beginAtZero: true } }
                     }
-                });
-            }
-
-            const labels = Object.keys(ordersStatusData);
-            const values = Object.values(ordersStatusData);
-            const oCtx = document.getElementById('vendorOrdersChart');
-            if (oCtx && labels.length) {
-                ordersChart = new Chart(oCtx, {
-                    type: 'pie',
+                };
+            } else {
+                config = {
+                    type: 'line',
                     data: {
                         labels: labels,
-                        datasets: [{ data: values, backgroundColor: [
-                            'rgba(37,99,235,0.75)','rgba(16,185,129,0.75)','rgba(245,158,11,0.75)','rgba(139,92,246,0.75)','rgba(239,68,68,0.75)','rgba(100,116,139,0.75)'
-                        ] }]
+                        datasets: [{ label: 'Units sold', data: values, borderColor: 'rgb(37, 99, 235)', backgroundColor: 'rgba(37, 99, 235, 0.12)', fill: true, tension: 0.2 }]
                     },
-                    options: { responsive: true, maintainAspectRatio: false }
-                });
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { y: { beginAtZero: true } }
+                    }
+                };
             }
+
+            vendorSalesChartInstance = new Chart(pCtx, config);
+        }
+
+        function initCharts() {
+            const oCtx = document.getElementById('vendorOrdersChart');
+            if (!ordersChart && oCtx) {
+                const oLabels = Object.keys(ordersStatusData);
+                const oValues = Object.values(ordersStatusData);
+                if (oLabels.length) {
+                    ordersChart = new Chart(oCtx, {
+                        type: 'pie',
+                        data: {
+                            labels: oLabels,
+                            datasets: [{ data: oValues, backgroundColor: [
+                                'rgba(37,99,235,0.75)','rgba(16,185,129,0.75)','rgba(245,158,11,0.75)','rgba(139,92,246,0.75)','rgba(239,68,68,0.75)','rgba(100,116,139,0.75)'
+                            ] }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false }
+                    });
+                }
+            }
+            applyVendorSalesChart();
         }
 
         function setView(showTable) {
-            document.querySelectorAll('.table-view').forEach(el => { el.style.display = showTable ? '' : 'none'; });
-            document.querySelectorAll('.chart-view').forEach(el => { el.style.display = showTable ? 'none' : ''; });
+            document.querySelectorAll('.table-view').forEach(function (el) { el.style.display = showTable ? '' : 'none'; });
+            document.querySelectorAll('.chart-view').forEach(function (el) { el.style.display = showTable ? 'none' : ''; });
             toggleBtn.textContent = showTable ? 'Switch to Chart View' : 'Switch to Table View';
             tableVisible = showTable;
             if (!showTable) initCharts();
         }
+
+        const scopeSelect = document.getElementById('vendorChartScope');
+        const productWrap = document.getElementById('vendorChartProductWrap');
+        const productSelect = document.getElementById('vendorChartProduct');
+        if (productSelect && chartMeta.products) {
+            chartMeta.products.forEach(function (p) {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                opt.textContent = p.name;
+                productSelect.appendChild(opt);
+            });
+        }
+        if (scopeSelect && productWrap) {
+            scopeSelect.addEventListener('change', function () {
+                productWrap.style.display = scopeSelect.value === 'one' ? '' : 'none';
+            });
+        }
+        document.getElementById('vendorChartApply').addEventListener('click', function () {
+            applyVendorSalesChart();
+        });
 
         toggleBtn.addEventListener('click', function () {
             setView(!tableVisible);

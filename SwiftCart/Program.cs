@@ -1,7 +1,9 @@
 ﻿using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
-using SwiftCart.Application.DependencyInjection; 
+using SwiftCart.Application.DependencyInjection;
 using SwiftCart.Application.Features.Account.Account;
+using SwiftCart.Application.Services.Implementation;
+using SwiftCart.Application.Services.Interfaces;
 using SwiftCart.Core.Entities.Identity;
 using SwiftCart.Infrastructure.DependencyInjection;
 using SwiftCart.Infrastructure.Persistence;
@@ -23,6 +25,7 @@ builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Accou
 // Add DependencyInjection Services
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddApplicationLayerSerivces();
+builder.Services.AddScoped<IProductSearchService, ProductSearchService>();
 //builder.Services.AddAutoMapper(map => { }, typeof(SwiftCart.Application.Mapping.MappingProfile).Assembly);
 builder.Services.AddAutoMapper(map => { },
     typeof(SwiftCart.Mapping.MappingProfile).Assembly,

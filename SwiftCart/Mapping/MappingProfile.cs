@@ -88,6 +88,7 @@ namespace SwiftCart.Mapping
                     src.Id,
                     src.StoreName,
                     src.IsApproved,
+                    src.IsRejected,
                     src.JoinedAt,
                     src.Description,
                     src.PhoneNumber,

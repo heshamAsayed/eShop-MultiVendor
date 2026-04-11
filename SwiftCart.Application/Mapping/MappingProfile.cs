@@ -93,6 +93,7 @@ namespace SwiftCart.Application.Mapping
                     src.Id,
                     src.StoreName,
                     src.IsApproved,
+                    src.IsRejected,
                     src.JoinedAt,
                     src.Description,
                     src.PhoneNumber,
@@ -102,6 +103,7 @@ namespace SwiftCart.Application.Mapping
             CreateMap<BecomeVendorDto, VendorProfile>()
                 .ForMember(dest => dest.User, opt => opt.Ignore())
                 .ForMember(dest => dest.IsApproved, opt => opt.Ignore())
+                .ForMember(dest => dest.IsRejected, opt => opt.Ignore())
                 .ForMember(dest => dest.JoinedAt, opt => opt.Ignore());
 
             CreateMap<RegisterDto, ApplicationUser>()
@@ -194,7 +196,9 @@ namespace SwiftCart.Application.Mapping
             // VENDOR DASHBOARD (Entity → DTO)
             // ============================================
             CreateMap<Product, VendorProductRowDto>()
-                .ForMember(dest => dest.ReturnsCount, opt => opt.MapFrom(src => src.Retireved));
+                .ForMember(dest => dest.ReturnsCount, opt => opt.MapFrom(src => src.Retireved))
+                .ForMember(dest => dest.ThumbnailUrl,
+                    opt => opt.MapFrom(src => src.Thumbnail != null ? src.Thumbnail.ResourceURL : null));
 
             CreateMap<Order, VendorOrderSummaryDto>()
                 .ForMember(dest => dest.OrderDate, opt => opt.MapFrom(src => src.CreatedAt))

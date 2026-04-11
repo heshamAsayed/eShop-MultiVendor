@@ -1,14 +1,14 @@
 ﻿using AutoMapper;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using SwiftCart.Application.DTOs.Product;
 using SwiftCart.Application.Features.Product.AddProduct;
 using SwiftCart.Application.Features.Product.DeleteProduct;
 using SwiftCart.Application.Features.Product.Details;
 using SwiftCart.Application.Features.Product.GetEditProduct;
 using SwiftCart.Application.Features.Product.GetProductsByCategory;
 using SwiftCart.Application.Features.Product.PostEditProduct;
-using SwiftCart.Application.Features.Product.Product;
+using SwiftCart.Application.DTOs.Product;
+using SwiftCart.Application.Services.Interfaces;
 using SwiftCart.Application.Services.Interfaces.Reviews;
 using SwiftCart.Models.Product;
 using SwiftCart.Models.Reviews;
@@ -21,37 +21,44 @@ namespace SwiftCart.Controllers
         private readonly IMediator _mediator;
         private readonly IMapper _mapper;
         private readonly IReviewService _reviewService;
+        private readonly IProductSearchService _productSearchService;
 
         public ProductController(
             ILogger<ProductController> logger,
             IMediator mediator,
             IReviewService reviewService,
-            IMapper mapper)
+            IMapper mapper,
+            IProductSearchService productSearchService)
         {
             _logger = logger;
             _mediator = mediator;
             _mapper = mapper;
             _reviewService = reviewService;
+            _productSearchService = productSearchService;
         }
 
         #region Public Actions (users)
 
+        // GET: /Product (legacy — replaced by search-based Index)
+        // [HttpGet]
+        // public async Task<IActionResult> Index()
+        // {
+        //     var result = await _mediator.Send(new ProductQuery());
+        //     if (!result.IsSuccess || result.Data == null)
+        //     {
+        //         TempData["Error"] = "No products found.";
+        //         return View(new List<GetProducts>());
+        //     }
+        //     var products = _mapper.Map<List<GetProducts>>(result.Data);
+        //     return View(products);
+        // }
+
         // GET: /Product
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index([FromQuery] ProductSearchQuery query)
         {
-            var result = await _mediator.Send(new ProductQuery());
-
-            if (!result.IsSuccess || result.Data == null)
-            {
-                TempData["Error"] = "No products found.";
-                return View(new List<GetProducts>());
-            }
-
-
-            var products = _mapper.Map<List<GetProducts>>(result.Data);
-
-            return View(products);
+            var result = await _productSearchService.SearchProductsAsync(query);
+            return View(result);
         }
 
         // GET: /Product/Category/{categoryName}
@@ -63,14 +70,14 @@ namespace SwiftCart.Controllers
 
             var result = await _mediator.Send(new GetProductsByCategoryQuery(categoryName));
 
-            if (!result.IsSuccess || result.Data == null)
+            if (!result.IsSuccess || result.Data == null || !result.Data.Any())
             {
                 TempData["Error"] = $"No products found in category: {categoryName}";
-                return View("Index", new List<GetProducts>());
+                return RedirectToAction(nameof(Index));
             }
 
-            var products = _mapper.Map<List<GetProducts>>(result.Data);
-            return View("Index", products);
+            var catId = result.Data.First().CategoryId;
+            return RedirectToAction(nameof(Index), new { CategoryId = catId });
         }
 
         // GET: /Product/Details/{id}
