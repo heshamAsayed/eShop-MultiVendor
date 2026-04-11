@@ -96,7 +96,12 @@ namespace SwiftCart.Application.Services.Implementation
 
         public async Task<ServiceResponse<IEnumerable<GetProduct>>> GetProductsAsync()
         {
-            var Products = await _unitOfWork.Products.GetAllAsync();
+            var Products = await _unitOfWork.Products.GetAllWithQueryAsync(q =>
+                q.Include(p => p.Thumbnail)
+                    .Include(p => p.Category)
+                    .Include(p => p.Vendor)
+                        .ThenInclude(v => v.User)
+                    .Include(p => p.Reviews));
             return ServiceResponse<IEnumerable<GetProduct>>.Success(
                 _mapper.Map<IEnumerable<GetProduct>>(Products),
                 "Reterival All Products Succesfully");

@@ -382,7 +382,7 @@ namespace SwiftCart.Infrastructure.Persistence.SeedData
             await context.Orders.AddRangeAsync(orders);
             await context.SaveChangesAsync();
 
-            // ── REVIEWS ────────────────────────────────────────────────────
+                       // ── REVIEWS ────────────────────────────────────────────────────
             var revs = new List<Review>
             {
                 new Review(products[0], b1, 5, "أفضل هاتف استخدمته! الكاميرا مذهلة وشريحة A18 Pro تجعله أسرع هاتف في السوق.")      { CreatedAt=DateTime.UtcNow.AddDays(-22) },
@@ -409,8 +409,34 @@ namespace SwiftCart.Infrastructure.Persistence.SeedData
                 new Review(products[71], b3, 5, "Xbox Series X بقوة هائلة وألعاب بجودة 4K مذهلة. الأفضل في فئته.")                  { CreatedAt=DateTime.UtcNow.AddDays(-48) },
                 new Review(products[78], b5, 4, "Google Nest ذكي جداً ووفّر في فاتورة الكهرباء بشكل ملحوظ.")                          { CreatedAt=DateTime.UtcNow.AddDays(-38) },
             };
-            await context.Reviews.AddRangeAsync(revs);
 
+            // ربط الـ Reviews بالمنتجات مباشرة (أأمن طريقة في EF Core بدل DbContext.Set)
+            void AddReviewsToProduct(int productIndex, params Review[] reviewsToAdd)
+            {
+                if (products[productIndex].Reviews == null)
+                    products[productIndex].Reviews = new List<Review>();
+                
+                foreach (var r in reviewsToAdd)
+                    products[productIndex].Reviews.Add(r);
+            }
+
+            AddReviewsToProduct(0, revs[0], revs[1], revs[2]); // iPhone
+            AddReviewsToProduct(4, revs[3], revs[4]);           // Sony WH-1000XM5
+            AddReviewsToProduct(5, revs[5]);                     // AirPods Pro 2
+            AddReviewsToProduct(18, revs[6], revs[7]);           // Nike Air Max
+            AddReviewsToProduct(20, revs[8], revs[9]);           // Cotton T-Shirt
+            AddReviewsToProduct(42, revs[10]);                   // Manduka Yoga Mat
+            AddReviewsToProduct(49, revs[11], revs[12], revs[13]); // Atomic Habits
+            AddReviewsToProduct(27, revs[14]);                   // Nespresso
+            AddReviewsToProduct(53, revs[15]);                   // The Ordinary
+            AddReviewsToProduct(60, revs[16]);                   // LEGO Ferrari
+            AddReviewsToProduct(76, revs[17]);                   // Echo Dot
+            AddReviewsToProduct(32, revs[18], revs[19]);         // Stanley Quencher
+            AddReviewsToProduct(12, revs[20]);                   // Apple Watch
+            AddReviewsToProduct(71, revs[21]);                   // Xbox Series X
+            AddReviewsToProduct(78, revs[22]);                   // Google Nest
+
+            // ── REPLIES ────────────────────────────────────────────────────
             var replies = new List<ReviewReply>
             {
                 new ReviewReply(revs[0], b2, "صحيح! الكاميرا خاصةً في الليل مذهلة جداً.")         { CreatedAt=DateTime.UtcNow.AddDays(-21) },
@@ -426,10 +452,8 @@ namespace SwiftCart.Infrastructure.Persistence.SeedData
             revs[7].AddReply(replies[3]);
             revs[18].AddReply(replies[4]);
 
-            await context.ReviewReplies.AddRangeAsync(replies);
-
             // ── OFFERS & SUBSCRIBES ────────────────────────────────────────
-            await context.Offers.AddRangeAsync(new List<Offer>
+            await context.Set<Offer>().AddRangeAsync(new List<Offer>
             {
                 new Offer(products[0], 15m, DateTime.UtcNow.AddMonths(1), 50),
                 new Offer(products[4], 10m, DateTime.UtcNow.AddDays(15), null),
@@ -439,15 +463,16 @@ namespace SwiftCart.Infrastructure.Persistence.SeedData
                 new Offer(products[32], 10m, DateTime.UtcNow.AddDays(20), 150),
             });
 
-            await context.Subscribes.AddRangeAsync(new List<Subscribe>
+            await context.Set<Subscribe>().AddRangeAsync(new List<Subscribe>
             {
-                new Subscribe(b1.Email, b1, cats[0]),
-                new Subscribe(b2.Email, b2, cats[1]),
-                new Subscribe(b3.Email, b3, cats[4]),
-                new Subscribe(b4.Email, b4, cats[8]),
-                new Subscribe(b5.Email, b5, cats[2]),
+                new Subscribe(b1.Email!, b1, cats[0]),
+                new Subscribe(b2.Email!, b2, cats[1]),
+                new Subscribe(b3.Email!, b3, cats[4]),
+                new Subscribe(b4.Email!, b4, cats[8]),
+                new Subscribe(b5.Email!, b5, cats[2]),
             });
 
+            // SaveChanges الأخير ده هيحفظ (التعليقات + الردود + العروض + الاشتراكات) مع بعض
             await context.SaveChangesAsync();
         }
     }
