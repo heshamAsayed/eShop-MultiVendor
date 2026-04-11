@@ -1,9 +1,11 @@
 using AutoMapper;
+using Microsoft.EntityFrameworkCore;
 using SwiftCart.Application.DTOs.Product;
 using SwiftCart.Application.DTOs.Response;
 using SwiftCart.Application.Services.Interfaces.Reviews;
 using SwiftCart.Core.Entities.Products.Comments;
 using SwiftCart.Core.Interfaces;
+using System.Linq;
 
 namespace SwiftCart.Application.Services.Implementation.Reviews
 {
@@ -58,10 +60,21 @@ namespace SwiftCart.Application.Services.Implementation.Reviews
         {
             try
             {
-                var reviews = await _unitOfWork.Reviews.GetAllWithIncludesAsync(r => r.Replies, r => r.User);
-                var productReviews = reviews?
-                    .Where(r => r.Product.Id == productId)
-                    .ToList() ?? new List<Review>();
+                var reviews = await _unitOfWork.Reviews.GetAllWithQueryAsync(q =>
+                {
+                    IQueryable<Review> x = q
+                        .Include(r => r.Product)
+                        .Include(r => r.User)
+                        .Include(r => r.Replies)
+                            .ThenInclude(reply => reply.User)
+                        .Include(r => r.Replies)
+                            .ThenInclude(reply => reply.Replies)
+                                .ThenInclude(sub => sub.User)
+                        .Where(r => r.Product != null && r.Product.Id == productId);
+                    return x;
+                });
+
+                var productReviews = reviews?.ToList() ?? new List<Review>();
 
                 if (!productReviews.Any())
                     return ServiceResponse<IEnumerable<GetReviewDto>>.Success(new List<GetReviewDto>(), "No reviews found");

@@ -26,45 +26,45 @@
                 <i class="fas fa-home"></i>
                 <span>Home</span>
             </a>
-            <a href="products.html" class="mobile-menu-item">
+            <a asp-controller="Product" asp-action="Index" class="mobile-menu-item">
                 <i class="fas fa-store"></i>
                 <span>Shop</span>
             </a>
-            <a href="products.html?featured=true" class="mobile-menu-item">
+            <a asp-controller="Product" asp-action="Index" class="mobile-menu-item">
                 <i class="fas fa-star"></i>
                 <span>All Product</span>
             </a>
-            <a href="products.html?new=true" class="mobile-menu-item">
+            <a asp-controller="Product" asp-action="Index" class="mobile-menu-item">
                 <i class="fas fa-sparkles"></i>
                 <span>New Arrivals</span>
             </a>
         </div>
         <div class="mobile-menu-section">
             <div class="mobile-menu-title">Account</div>
-            <a href="login.html" class="mobile-menu-item">
+            <a asp-area="Identity" asp-page="/Account/Login" class="mobile-menu-item">
                 <i class="fas fa-sign-in-alt"></i>
                 <span>Login</span>
             </a>
-            <a href="register.html" class="mobile-menu-item">
+            <a asp-area="Identity" asp-page="/Account/Register" class="mobile-menu-item">
                 <i class="fas fa-user-plus"></i>
                 <span>Register</span>
             </a>
-            <a href="account.html" class="mobile-menu-item">
+            <a asp-controller="Account" asp-action="Account" class="mobile-menu-item">
                 <i class="fas fa-user"></i>
                 <span>My Account</span>
             </a>
-            <a href="wishlist.html" class="mobile-menu-item">
+            <a asp-controller="Wishlist" asp-action="Index" class="mobile-menu-item">
                 <i class="fas fa-heart"></i>
                 <span>Wishlist</span>
             </a>
         </div>
         <div class="mobile-menu-section">
             <div class="mobile-menu-title">Quick Links</div>
-            <a href="account.html#orders" class="mobile-menu-item">
+            <a asp-controller="Order" asp-action="Index" class="mobile-menu-item">
                 <i class="fas fa-truck"></i>
                 <span>Track Order</span>
             </a>
-            <a href="#" class="mobile-menu-item">
+            <a asp-controller="Vendor" asp-action="Index" class="mobile-menu-item">
                 <i class="fas fa-store"></i>
                 <span>Sell on ShopHub</span>
             </a>
@@ -73,11 +73,10 @@
             <div class="mobile-menu-title">Categories</div>
         @foreach(var category in Model.Categories)
         {
-                <a asp-controller="Product" asp-action="GetProductsByCategory" asp-route-categoryName="@category.Name" class="mobile-menu-item">
-                <i class="fas fa-laptop"></i>
-                <span>@category.Name</span>
-
-            </a>
+                <a asp-controller="Product" asp-action="Index" asp-route-categoryId="@category.Id" class="mobile-menu-item">
+                    <i class="fas fa-laptop"></i>
+                    <span>@category.Name</span>
+                </a>
             <span style="font-size:10px;opacity:0.7;">@category.Description</span>
 
         }
@@ -101,7 +100,7 @@
             <div class="categories-grid">
             @foreach (var category in Model.Categories)
             {
-                <a asp-controller="Product" asp-action="GetProductsByCategory" asp-route-categoryName="@category.Name" class="category-card">
+                <a asp-controller="Product" asp-action="Index" asp-route-categoryId="@category.Id" class="category-card">
                     <div class="category-icon">
                         <i class="fas fa-laptop"></i>
                     </div>
@@ -154,7 +153,7 @@
                     <div class="product-info">
                         <div class="product-category">@product.Brand</div>
                         <h3 class="product-name">
-                            <a href="/Product/Details/@product.Id">@product.Name</a>
+                            <a asp-controller="Product" asp-action="Details" asp-route-id="@product.Id">@product.Name</a>
                         </h3>
                         <div class="product-rating">
                             <div class="product-stars">
@@ -195,22 +194,22 @@
             <div class="brands-grid">
         @* @foreach(var product in Model.Products) *@
         @* { *@
-            <a href="products.html?brand=apple" class="brand-card">
+            <a asp-controller="Product" asp-action="Index" asp-route-brand="Apple" class="brand-card">
                 <img src="https://upload.wikimedia.org/wikipedia/commons/f/fa/Apple_logo_black.svg" alt="Apple">
             </a>
-            <a href="products.html?brand=samsung" class="brand-card">
+            <a asp-controller="Product" asp-action="Index" asp-route-brand="Samsung" class="brand-card">
                 <img src="https://upload.wikimedia.org/wikipedia/commons/2/24/Samsung_Logo.svg" alt="Samsung">
             </a>
-            <a href="products.html?brand=sony" class="brand-card">
+            <a asp-controller="Product" asp-action="Index" asp-route-brand="Sony" class="brand-card">
                 <img src="https://upload.wikimedia.org/wikipedia/commons/c/ca/Sony_logo.svg" alt="Sony">
             </a>
-            <a href="products.html?brand=nike" class="brand-card">
+            <a asp-controller="Product" asp-action="Index" asp-route-brand="Nike" class="brand-card">
                 <img src="https://upload.wikimedia.org/wikipedia/commons/a/a6/Logo_NIKE.svg" alt="Nike">
             </a>
-            <a href="products.html?brand=adidas" class="brand-card">
+            <a asp-controller="Product" asp-action="Index" asp-route-brand="Adidas" class="brand-card">
                 <img src="https://upload.wikimedia.org/wikipedia/commons/2/20/Adidas_Logo.svg" alt="Adidas">
             </a>
-            <a href="products.html?brand=dyson" class="brand-card">
+            <a asp-controller="Product" asp-action="Index" asp-route-brand="Dyson" class="brand-card">
                 <img src="https://upload.wikimedia.org/wikipedia/commons/4/4d/Dyson_Logo.svg" alt="Dyson">
             </a>
             @* } *@

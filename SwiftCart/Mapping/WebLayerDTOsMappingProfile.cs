@@ -61,7 +61,26 @@ namespace SwiftCart.Mapping
             CreateMap<VendorDashboardDataDto, VendorDashboardModel>().ReverseMap();
 
             // Product Mappings
-            CreateMap<SwiftCart.Application.DTOs.Product.GetProduct, SwiftCart.Models.Product.GetProducts>().ReverseMap();
+            CreateMap<SwiftCart.Application.DTOs.Product.GetProduct, SwiftCart.Models.Product.GetProducts>()
+                .ForMember(dest => dest.Rate, opt => opt.MapFrom(src => (int)System.Math.Round(src.AverageRating)))
+                .ForMember(dest => dest.AverageRating, opt => opt.MapFrom(src => src.AverageRating))
+                .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.CategoryName))
+                .ForMember(dest => dest.SellerName, opt => opt.MapFrom(src => src.SellerName))
+                .ForMember(dest => dest.Sold, opt => opt.MapFrom(src => src.Sold))
+                .ForMember(dest => dest.CreateAt, opt => opt.MapFrom(src => src.CreatedAt))
+                .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => src.UpdatedAt))
+                .ForMember(dest => dest.ProductItems, opt => opt.MapFrom(src => src.ProductItems));
+
+            CreateMap<SwiftCart.Models.Product.GetProducts, SwiftCart.Application.DTOs.Product.GetProduct>()
+                .ForMember(dest => dest.AverageRating, opt => opt.MapFrom(src => src.AverageRating))
+                .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => src.CreateAt))
+                .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => src.UpdatedAt))
+                .ForMember(dest => dest.Sold, opt => opt.MapFrom(src => src.Sold))
+                .ForMember(dest => dest.ProductItems, opt => opt.MapFrom(src => src.ProductItems));
+
+            CreateMap<SwiftCart.Application.DTOs.Product.GetProductItemDto, SwiftCart.Models.Products.GetProductItemModel>().ReverseMap();
+
+            CreateMap<SwiftCart.Application.DTOs.Product.GetSpecificationsDto, SwiftCart.Models.Products.GetSpecificationsModel>().ReverseMap();
 
             // Category Mappings
             CreateMap<SwiftCart.Application.DTOs.Category.GetCategory, SwiftCart.Models.Category.GetCategories>().ReverseMap();

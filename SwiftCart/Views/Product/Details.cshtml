@@ -1,259 +1,334 @@
 ﻿@model SwiftCart.Models.Product.GetProducts
+@using System.Text.Json
+@using System.Text.Json.Serialization
+@using Microsoft.AspNetCore.Identity
+@using SwiftCart.Core.Entities.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+@{
+    ViewData["Title"] = Model.Name + " — SwiftCart";
+    var jsonOpts = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+    var productJson = JsonSerializer.Serialize(Model, jsonOpts);
+    var ph = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='800'%3E%3Crect fill='%23e5e7eb' width='800' height='800'/%3E%3C/svg%3E";
 
-
-<!-- Custom CSS -->
-@section Styles {
-    <link rel="stylesheet" href="~/css/components.css">
+    var gallery = new List<(string Url, bool IsImage, string? ItemId)>();
+    if (!string.IsNullOrWhiteSpace(Model.ThumbnailUrl))
+    {
+        var ext = System.IO.Path.GetExtension(Model.ThumbnailUrl)?.ToLowerInvariant() ?? "";
+        var isVid = ext is ".mp4" or ".webm" or ".ogg" or ".mov";
+        gallery.Add((Model.ThumbnailUrl, !isVid, null));
+    }
+    foreach (var pi in Model.ProductItems ?? new List<SwiftCart.Models.Products.GetProductItemModel>())
+    {
+        foreach (var url in pi.Images ?? new List<string>())
+        {
+            if (string.IsNullOrWhiteSpace(url)) continue;
+            var ext = System.IO.Path.GetExtension(url)?.ToLowerInvariant() ?? "";
+            var isVid = ext is ".mp4" or ".webm" or ".ogg" or ".mov";
+            gallery.Add((url, !isVid, pi.Id));
+        }
+        if (!string.IsNullOrWhiteSpace(pi.VideoUrl))
+            gallery.Add((pi.VideoUrl!, false, pi.Id));
+    }
+    var distinctColors = (Model.ProductItems ?? new List<SwiftCart.Models.Products.GetProductItemModel>()).Select(p => p.Color).Where(c => !string.IsNullOrWhiteSpace(c)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    var distinctSizes = (Model.ProductItems ?? new List<SwiftCart.Models.Products.GetProductItemModel>()).Select(p => p.Size).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    var reviewCount = Model.reviews?.Count ?? 0;
+    var roundedRating = (int)Math.Round(Model.AverageRating);
 }
 
+@section Styles {
+    <link rel="stylesheet" href="~/css/components.css">
+    <style>
+        /* header.css uses global .nav-link { color: white } for the site menu — restore Bootstrap tab appearance here only */
+        .product-details-page #productTabs.nav-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            padding-left: 0;
+            margin-bottom: 0;
+            gap: 0;
+        }
+        .product-details-page #productTabs.nav-tabs .nav-item {
+            position: static;
+        }
+        .product-details-page #productTabs.nav-tabs .nav-link {
+            color: #495057;
+            background-color: transparent;
+            border: 1px solid transparent;
+            border-top-left-radius: 0.375rem;
+            border-top-right-radius: 0.375rem;
+        }
+        .product-details-page #productTabs.nav-tabs .nav-link:hover,
+        .product-details-page #productTabs.nav-tabs .nav-link:focus {
+            color: #212529;
+            border-color: #e9ecef #e9ecef #dee2e6;
+            isolation: isolate;
+        }
+        .product-details-page #productTabs.nav-tabs .nav-link.active,
+        .product-details-page #productTabs.nav-tabs .nav-link.active:hover,
+        .product-details-page #productTabs.nav-tabs .nav-link.active:focus {
+            color: #212529;
+            background-color: #fff;
+            border-color: #dee2e6 #dee2e6 #fff;
+            font-weight: 600;
+        }
+    </style>
+}
 
+<div class="product-details-page">
+    @if (TempData["Success"] != null)
+    {
+        <div class="container pt-3"><div class="alert alert-success alert-dismissible fade show" role="alert">@TempData["Success"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div></div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="container pt-3"><div class="alert alert-danger alert-dismissible fade show" role="alert">@TempData["Error"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div></div>
+    }
 
-    <!-- Main Content -->
-    <main>
-        <!-- Page Header -->
-        <section class="page-header">
-            <div class="container">
-                <h1 class="page-title">@Model.Name</h1>
-                <nav class="breadcrumb">
-                    <a href="/">Home</a>
-                    <span class="breadcrumb-separator"><i class="fas fa-chevron-right"></i></span>
-                    <a href="/Products">Products</a>
-                    <span class="breadcrumb-separator"><i class="fas fa-chevron-right"></i></span>
-                    <span class="breadcrumb-current">@Model.Name</span>
-                </nav>
-            </div>
-        </section>
+    <section class="page-header border-bottom bg-light py-3">
+        <div class="container">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb small mb-2">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
+                    <li class="breadcrumb-item"><a asp-controller="Product" asp-action="Index" asp-route-CategoryId="@Model.CategoryId">@(string.IsNullOrEmpty(Model.CategoryName) ? "Products" : Model.CategoryName)</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">@Model.Name</li>
+                </ol>
+            </nav>
+            <p class="text-muted small mb-0">@Model.CategoryName</p>
+        </div>
+    </section>
 
-        <!-- Product Details Section -->
-        <section class="product-details">
-            <div class="container">
-                <div class="product-details-grid">
-                    <!-- Product Gallery -->
-                    <div class="product-gallery">
-                        <div class="product-main-image">
-                            <img src="@Model.ThumbnailUrl"
-                                 alt="@Model.Name"
-                                 id="main-image"
-                                 onerror="this.src='/images/placeholder.jpg'">
-
-                            <button class="product-zoom-btn" onclick="openImageModal()">
-                                <i class="fas fa-search-plus"></i>
-                            </button>
+    <section class="py-4">
+        <div class="container">
+            <div class="row g-4 align-items-start">
+                <div class="col-md-6">
+                    <div class="ratio ratio-1x1 bg-light border rounded overflow-hidden position-relative" id="main-viewer-wrap">
+                        <img src="@(string.IsNullOrWhiteSpace(Model.ThumbnailUrl) ? ph : Model.ThumbnailUrl)" alt="" class="object-fit-contain p-2 w-100 h-100" id="main-viewer-img" style="display:none;" onerror="this.onerror=null;this.src='@ph'" />
+                        <video class="w-100 h-100 object-fit-contain p-2" id="main-viewer-video" controls playsinline style="display:none;"></video>
+                    </div>
+                    @if (gallery.Count > 0)
+                    {
+                        <div class="d-flex flex-wrap gap-2 mt-3" id="thumb-strip" role="list">
+                            @{ var ti = 0; }
+                            @foreach (var g in gallery)
+                            {
+                                var id = "thumb-" + ti++;
+                                <button type="button" class="btn p-0 border rounded overflow-hidden thumb-btn @(ti == 1 ? "border-primary border-2" : "")" style="width:64px;height:64px;" data-url="@g.Url" data-is-image="@(g.IsImage.ToString().ToLowerInvariant())" data-item-id="@(g.ItemId ?? "")" aria-label="Media thumbnail">
+                                    @if (g.IsImage)
+                                    {
+                                        <img src="@g.Url" alt="" class="w-100 h-100 object-fit-cover" loading="lazy" onerror="this.onerror=null;this.src='@ph'" />
+                                    }
+                                    else
+                                    {
+                                        <span class="small d-flex align-items-center justify-content-center w-100 h-100 bg-dark text-white">▶</span>
+                                    }
+                                </button>
+                            }
                         </div>
+                    }
+                </div>
+                <div class="col-md-6">
+                    <h1 class="h2 mb-2">@Model.Name</h1>
+                    @if (!string.IsNullOrWhiteSpace(Model.SellerName))
+                    {
+                        <p class="text-muted mb-2">Sold by <strong>@Model.SellerName</strong></p>
+                    }
+                    <div class="d-flex align-items-center gap-2 mb-3" aria-label="Average rating summary">
+                        @if (Model.AverageRating == 0)
+                        {
+                            <span class="small text-muted">0.0 <span class="text-warning">★</span> (0 reviews)</span>
+                        }
+                        else
+                        {
+                            <span class="text-warning">
+                                @for (var s = 1; s <= 5; s++)
+                                {
+                                    if (s <= roundedRating)
+                                    {<i class="fas fa-star"></i>}
+                                    else
+                                    {<i class="far fa-star"></i>}
+                                }
+                            </span>
+                            <span class="small text-muted">@Model.AverageRating.ToString("N1") (@reviewCount reviews)</span>
+                        }
+                    </div>
+                    <h3 class="h4 text-primary mb-3">$@Model.Price.ToString("N2")</h3>
+                    <div class="mb-3">
+                        @if (Model.Stock > 0)
+                        {<span class="badge bg-success">In stock (@Model.Stock available)</span>}
+                        else
+                        {<span class="badge bg-secondary">Out of stock</span>}
                     </div>
 
-                    <!-- Product Info -->
-                    <div class="product-info-section">
-                        <div class="product-brand">
-                            Brand: <strong>@(Model.Brand ?? "Unknown")</strong>
+                    @if (distinctColors.Any() || distinctSizes.Any())
+                    {
+                        <div class="mb-3" id="variant-selectors">
+                            @if (distinctColors.Any())
+                            {
+                                <div class="mb-2"><span class="form-label d-block small text-muted">Color</span><div class="d-flex flex-wrap gap-2" id="color-btns">@foreach (var c in distinctColors){<button type="button" class="btn btn-outline-secondary btn-sm color-btn" data-color="@c">@c</button>}</div></div>
+                            }
+                            @if (distinctSizes.Any())
+                            {
+                                <div class="mb-2"><span class="form-label d-block small text-muted">Size</span><div class="d-flex flex-wrap gap-2" id="size-btns">@foreach (var s in distinctSizes){<button type="button" class="btn btn-outline-secondary btn-sm size-btn" data-size="@s">@s</button>}</div></div>
+                            }
                         </div>
+                    }
 
-                        <h1 class="product-title">@Model.Name</h1>
+                    <div class="mb-3">
+                        <label class="form-label" for="quantity-input">Quantity</label>
+                        <div class="input-group" style="max-width:12rem;">
+                            <button class="btn btn-outline-secondary" type="button" onclick="changeQuantity(-1)"><i class="fas fa-minus"></i></button>
+                            <input type="number" class="form-control text-center" id="quantity-input" value="1" min="1" max="@Model.Stock" />
+                            <button class="btn btn-outline-secondary" type="button" onclick="changeQuantity(1)"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <button type="button" class="btn btn-primary" id="add-to-cart-btn" onclick="addToCart()"><i class="fas fa-shopping-cart me-1"></i>Add to cart</button>
+                        <button type="button" class="btn btn-outline-danger" id="wishlist-btn" onclick="addToWishlist()"><i class="far fa-heart me-1"></i>Wishlist</button>
+                    </div>
+                    <p class="small text-muted mb-0">Brand: <strong>@(Model.Brand ?? "—")</strong> · SKU: <span>SH-@(Model.Id.Length >= 8 ? Model.Id.Substring(0, 8) : Model.Id)</span></p>
+                </div>
+            </div>
 
-                        <div class="product-meta">
-                            <div class="product-rating-section">
-                                <div class="product-rating-stars">
-                                    @for (int i = 1; i <= 5; i++)
+            <div class="row mt-5">
+                <div class="col-12">
+                    <ul class="nav nav-tabs" id="productTabs" role="tablist">
+                        <li class="nav-item" role="presentation"><button class="nav-link active" id="desc-tab" data-bs-toggle="tab" data-bs-target="#desc-pane" type="button" role="tab" aria-controls="desc-pane" aria-selected="true">Description</button></li>
+                        <li class="nav-item" role="presentation"><button class="nav-link" id="spec-tab" data-bs-toggle="tab" data-bs-target="#spec-pane" type="button" role="tab" aria-controls="spec-pane" aria-selected="false">Specifications</button></li>
+                        <li class="nav-item" role="presentation"><button class="nav-link" id="rev-tab" data-bs-toggle="tab" data-bs-target="#rev-pane" type="button" role="tab" aria-controls="rev-pane" aria-selected="false">Reviews</button></li>
+                    </ul>
+                    <div class="tab-content border border-top-0 rounded-bottom p-4 bg-white" id="productTabsContent">
+                <div class="tab-pane fade show active" id="desc-pane" role="tabpanel"><div class="product-description">@Html.Raw(Html.Encode(Model.Description).Replace("\n", "<br />"))</div></div>
+                <div class="tab-pane fade" id="spec-pane" role="tabpanel">
+                    @{
+                        var specRows = new List<(string Label, string Value)>();
+                        foreach (var pi in Model.ProductItems ?? new List<SwiftCart.Models.Products.GetProductItemModel>())
+                        {
+                            void AddRow(string label, string? val)
+                            {
+                                if (string.IsNullOrWhiteSpace(val)) return;
+                                specRows.Add((label, val));
+                            }
+                            AddRow("Color", pi.Color);
+                            AddRow("Size", pi.Size);
+                            var sp = pi.Specifications;
+                            if (sp != null)
+                            {
+                                AddRow("Spec key", sp.SpecKey);
+                                AddRow("Spec value", sp.SpecValue);
+                                AddRow("CPU", sp.CPU);
+                                AddRow("RAM", sp.RAM);
+                                AddRow("Storage", sp.Storage);
+                                AddRow("Display", sp.Display);
+                                AddRow("Battery", sp.Battery);
+                                AddRow("OS", sp.OperatingSystem);
+                            }
+                        }
+                    }
+                    @if (specRows.Count > 0)
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered">
+                                <thead><tr><th>Key</th><th>Value</th></tr></thead>
+                                <tbody>
+                                    @foreach (var row in specRows)
                                     {
-                                        if (i <= Model.Rate)
-                                        {
-                                            <i class="fas fa-star"></i>
-                                        }
-                                        else
-                                        {
-                                            <i class="far fa-star"></i>
-                                        }
+                                        <tr><td>@row.Label</td><td>@row.Value</td></tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-0">No specifications available.</p>
+                    }
+                </div>
+                <div class="tab-pane fade" id="rev-pane" role="tabpanel">
+                    <div class="mb-4">
+                        <h3 class="h6 text-uppercase text-muted small mb-2">Rating summary</h3>
+                        @if (Model.AverageRating == 0)
+                        {
+                            <p class="lead mb-0">0.0 <span class="text-warning">★</span> <span class="text-muted small">(0 reviews)</span></p>
+                        }
+                        else
+                        {
+                            <p class="lead mb-0">
+                                @Model.AverageRating.ToString("N1") <span class="text-warning">★</span>
+                                <span class="text-muted small">(@reviewCount reviews)</span>
+                            </p>
+                        }
+                    </div>
+
+                    @if (SignInManager.IsSignedIn(User))
+                    {
+                        <form asp-controller="Review" asp-action="AddReview" method="post" class="border rounded p-3 mb-4 bg-light">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="ProductId" value="@Model.Id" />
+                            <h3 class="h6 mb-3">Write a review</h3>
+                            <div class="mb-3">
+                                <span class="form-label d-block">Your rating (1–5)</span>
+                                <div class="d-flex flex-wrap align-items-center gap-1" role="radiogroup" aria-label="Star rating 1 to 5">
+                                    @for (var r = 1; r <= 5; r++)
+                                    {
+                                        <input type="radio" class="btn-check" name="Rating" id="addrev-rating-@r" value="@r" autocomplete="off" @(r == 5 ? "checked" : "") />
+                                        <label class="btn btn-outline-warning btn-sm px-2" for="addrev-rating-@r" title="@r out of 5"><i class="fas fa-star me-1"></i>@r</label>
                                     }
                                 </div>
-                                <span class="product-rating-value">@Model.Rate</span>
                             </div>
-                            <div class="product-sku">
-                                SKU: <span>SH-@Model.Id.ToString().Substring(0, 8)</span>
+                            <div class="mb-3">
+                                <label class="form-label" for="rev-comment">Comment</label>
+                                <textarea name="Comment" id="rev-comment" class="form-control" rows="4" maxlength="500" required placeholder="Share your experience…"></textarea>
                             </div>
-                        </div>
+                            <button type="submit" class="btn btn-primary">Submit</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-4">
+                            <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Details", "Product", new { id = Model.Id })">Login to leave a review</a>
+                        </p>
+                    }
 
-                        <!-- Availability -->
-                        <div class="product-availability @(Model.Stock > 0 ? "in-stock" : "out-of-stock")">
-                            <i class="fas @(Model.Stock > 0 ? "fa-check-circle" : "fa-times-circle")"></i>
-                            <span>@(Model.Stock > 0 ? $"In Stock ({Model.Stock} available)" : "Out of Stock")</span>
-                        </div>
-
-                        <!-- Price -->
-                        <div class="product-price-section">
-                            <div class="product-price-row">
-                                <span class="product-current-price">$@Model.Price.ToString("F2")</span>
-                            </div>
-                            <div class="product-tax-info">Tax included. Shipping calculated at checkout.</div>
-                        </div>
-
-                        <!-- Quantity -->
-                        <div class="variant-group">
-                            <div class="variant-label">Quantity</div>
-                            <div class="quantity-selector">
-                                <button class="quantity-btn" onclick="changeQuantity(-1)"><i class="fas fa-minus"></i></button>
-                                <input type="number" class="quantity-input" id="quantity-input" value="1" min="1" max="@Model.Stock">
-                                <button class="quantity-btn" onclick="changeQuantity(1)"><i class="fas fa-plus"></i></button>
-                            </div>
-                        </div>
-
-                        <!-- Action Buttons -->
-                        <div class="product-actions-section">
-                            <div class="product-buttons">
-                                <button class="btn btn-primary" id="add-to-cart-btn" onclick="addToCart()">
-                                    <i class="fas fa-shopping-cart"></i> Add to Cart
-                                </button>
-                                <button class="btn btn-success" id="buy-now-btn" onclick="buyNow()">
-                                    <i class="fas fa-bolt"></i> Buy Now
-                                </button>
-                            </div>
-                            <div class="product-secondary-actions">
-                                <button class="product-action-link" onclick="toggleWishlist()">
-                                    <i class="far fa-heart"></i>
-                                    <span>Add to Wishlist</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Features -->
-                        <div class="product-features">
-                            <div class="product-feature">
-                                <i class="fas fa-truck"></i>
-                                <span>Free shipping on orders over $50</span>
-                            </div>
-                            <div class="product-feature">
-                                <i class="fas fa-undo"></i>
-                                <span>30-day return policy</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Description Tab -->
-                <div class="product-tabs">
-                    <div class="product-tabs-nav">
-                        <button class="product-tab-btn active">Description</button>
-                    </div>
-                    <div class="product-tab-content active">
-                        <div class="product-description">
-                            <p>@Model.Description</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Specifications -->
-                <div class="product-tabs">
-                    <div class="product-tabs-nav">
-                        <button class="product-tab-btn active">Specifications</button>
-                    </div>
-                    <div class="product-tab-content active">
-                        <table class="specifications-table">
-                            <tbody>
-                                <tr><td>Brand</td><td>@(Model.Brand ?? "-")</td></tr>
-                                <tr><td>Stock</td><td>@Model.Stock units</td></tr>
-                                <tr><td>Sold</td><td>@Model.Sold units</td></tr>
-                                <tr><td>Created At</td><td>@Model.CreateAt.ToString("dd MMM yyyy")</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Reviews Tab -->
-                <div class="product-tabs">
-                    <div class="product-tabs-nav">
-                        <button class="product-tab-btn active">Reviews & Ratings</button>
-                    </div>
-                    <div class="product-tab-content active">
-                        <!-- Add Review Section -->
-                        <div class="add-review-section">
-                            <h3>Share Your Opinion</h3>
-                            <form id="review-form">
-                                <div class="form-group">
-                                    <label>Rating</label>
-                                    <div class="rating-input">
-                                        <i class="far fa-star" data-rating="1" onclick="setRating(1)"></i>
-                                        <i class="far fa-star" data-rating="2" onclick="setRating(2)"></i>
-                                        <i class="far fa-star" data-rating="3" onclick="setRating(3)"></i>
-                                        <i class="far fa-star" data-rating="4" onclick="setRating(4)"></i>
-                                        <i class="far fa-star" data-rating="5" onclick="setRating(5)"></i>
-                                        <input type="hidden" id="rating" name="rating" value="0">
-                                    </div>
+                    <h3 class="h6 mb-3">Customer reviews</h3>
+                    @if (Model.reviews != null && Model.reviews.Any())
+                    {
+                        @foreach (var review in Model.reviews)
+                        {
+                            <div class="border-bottom pb-3 mb-3">
+                                <div class="d-flex justify-content-between flex-wrap gap-2">
+                                    <div><strong>@review.UserFullName</strong><span class="text-muted small ms-2">@review.CreatedAt.ToString("dd MMM yyyy HH:mm")</span></div>
+                                    <div class="text-warning small">@for (var s = 1; s <= 5; s++){ if (s <= review.Rating){<i class="fas fa-star"></i>} else {<i class="far fa-star"></i>} } <span class="text-dark">@review.Rating/5</span></div>
                                 </div>
-
-                                <div class="form-group">
-                                    <label for="comment">Your Review</label>
-                                    <textarea id="comment" name="comment" rows="5" placeholder="Share your experience with this product..." required></textarea>
-                                </div>
-
-                                <button type="submit" class="btn btn-primary">
-                                    <i class="fas fa-paper-plane"></i> Submit Review
-                                </button>
-                            </form>
-                        </div>
-
-                        <!-- Reviews List -->
-                        <div class="reviews-list">
-                            <h3>Customer Reviews (@(Model.reviews?.Count ?? 0))</h3>
-                            @if (Model.reviews != null && Model.reviews.Count > 0)
-                            {
-                                @foreach (var review in Model.reviews)
+                                <p class="mb-2">@review.Comment</p>
+                                @if (SignInManager.IsSignedIn(User))
                                 {
-                                    <div class="review-item">
-                                        <div class="review-header">
-                                            <div style="flex: 1;">
-                                                <strong>@review.UserFullName</strong>
-                                                <span style="font-size: 12px; color: #999; margin-left: 8px;">@review.UserId</span>
+                                    <button class="btn btn-outline-secondary btn-sm mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#reply-@review.Id" aria-expanded="false" aria-controls="reply-@review.Id">Reply</button>
+                                    <div class="collapse mt-1" id="reply-@review.Id">
+                                        <form asp-controller="Review" asp-action="AddReply" method="post" class="border rounded p-2 bg-light small">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="productId" value="@Model.Id" />
+                                            <input type="hidden" name="ReviewId" value="@review.Id" />
+                                            <div class="mb-2">
+                                                <label class="form-label visually-hidden" for="reply-comment-@review.Id">Your reply</label>
+                                                <textarea name="Comment" id="reply-comment-@review.Id" class="form-control form-control-sm" rows="2" maxlength="500" required placeholder="Write your reply…"></textarea>
                                             </div>
-                                            <div class="review-rating">
-                                                @for (int i = 1; i <= 5; i++)
-                                                {
-                                                    if (i <= review.Rating)
-                                                    {
-                                                        <i class="fas fa-star"></i>
-                                                    }
-                                                    else
-                                                    {
-                                                        <i class="far fa-star"></i>
-                                                    }
-                                                }
-                                                <span style="margin-left: 8px; color: #333;">@review.Rating/5</span>
-                                            </div>
-                                        </div>
-                                        <p class="review-date">@review.CreatedAt.ToString("dd MMM yyyy HH:mm")</p>
-                                        <p class="review-text">@review.Comment</p>
-
-                                        @if (review.Replies != null && review.Replies.Count > 0)
+                                            <button type="submit" class="btn btn-sm btn-primary">Submit</button>
+                                        </form>
+                                    </div>
+                                }
+                                @if (review.Replies != null && review.Replies.Any())
+                                {
+                                    <div class="ms-md-4 mt-2 border-start ps-3">
+                                        @foreach (var reply in review.Replies)
                                         {
-                                            <div style="margin-left: 30px; margin-top: 15px; padding-top: 15px; border-top: 1px solid #f0f0f0;">
-                                                <h5 style="margin-bottom: 12px; color: #666;">Replies (@review.Replies.Count)</h5>
-                                                @foreach (var reply in review.Replies)
+                                            <div class="mb-2 small">
+                                                <strong>@reply.UserFullName</strong> <span class="text-muted">@reply.CreatedAt.ToString("dd MMM yyyy HH:mm")</span>
+                                                <p class="mb-0">@reply.Comment</p>
+                                                @if (reply.Replies != null && reply.Replies.Any())
                                                 {
-                                                    <div style="margin-bottom: 12px; padding: 10px; background: #f9f9f9; border-radius: 6px;">
-                                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
-                                                            <strong style="color: #333;">@reply.UserFullName</strong>
-                                                            <span style="font-size: 12px; color: #999;">@reply.CreatedAt.ToString("dd MMM yyyy HH:mm")</span>
-                                                        </div>
-                                                        <p style="color: #555; margin: 5px 0;">@reply.Comment</p>
-                                                        @if (reply.UpdatedAt.HasValue && reply.UpdatedAt != reply.CreatedAt)
+                                                    <div class="ms-3 mt-1 border-start ps-2">
+                                                        @foreach (var sr in reply.Replies)
                                                         {
-                                                            <p style="font-size: 11px; color: #999; margin: 3px 0;"><em>Edited: @reply.UpdatedAt.Value.ToString("dd MMM yyyy HH:mm")</em></p>
-                                                        }
-
-                                                        @if (reply.Replies != null && reply.Replies.Count > 0)
-                                                        {
-                                                            <div style="margin-left: 20px; margin-top: 10px; padding-left: 10px; border-left: 2px solid #ddd;">
-                                                                @foreach (var secondaryReply in reply.Replies)
-                                                                {
-                                                                    <div style="margin-bottom: 10px; padding: 8px; background: #fff;">
-                                                                        <strong style="color: #333;">@secondaryReply.UserFullName</strong>
-                                                                        <span style="font-size: 11px; color: #999; margin-left: 8px;">@secondaryReply.CreatedAt.ToString("dd MMM yyyy HH:mm")</span>
-                                                                        <p style="color: #555; margin: 5px 0;">@secondaryReply.Comment</p>
-                                                                        @if (secondaryReply.UpdatedAt.HasValue && secondaryReply.UpdatedAt != secondaryReply.CreatedAt)
-                                                                        {
-                                                                            <p style="font-size: 10px; color: #999; margin: 2px 0;"><em>Edited: @secondaryReply.UpdatedAt.Value.ToString("dd MMM yyyy HH:mm")</em></p>
-                                                                        }
-                                                                    </div>
-                                                                }
-                                                            </div>
+                                                            <div class="mb-1"><strong>@sr.UserFullName</strong> <span class="text-muted">@sr.CreatedAt.ToString("dd MMM yyyy")</span><p class="mb-0">@sr.Comment</p></div>
                                                         }
                                                     </div>
                                                 }
@@ -261,191 +336,196 @@
                                         }
                                     </div>
                                 }
-                            }
-                            else
-                            {
-                                <div style="padding: 30px; text-align: center; background: #f9f9f9; border-radius: 8px;">
-                                    <p style="color: #999; font-size: 14px;">No reviews yet. Be the first to review this product!</p>
-                                </div>
-                            }
-                        </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-0">No reviews yet. Be the first to review!</p>
+                    }
+                </div>
                     </div>
                 </div>
             </div>
-        </section>
-    </main>
+        </div>
+    </section>
+</div>
 
-    <style>
-        .add-review-section {
-            background: #f8f9fa;
-            padding: 20px;
-            border-radius: 8px;
-            margin-bottom: 30px;
+@section Scripts {
+<div class="position-fixed top-0 start-50 translate-middle-x p-3" style="z-index: 9999; margin-top: 70px;" id="details-toast-container"></div>
+<script>
+    let currentProduct = @Html.Raw(productJson);
+    let quantity = 1;
+    const placeholderImg = @Html.Raw(JsonSerializer.Serialize(ph));
+
+    function changeQuantity(delta) {
+        const input = document.getElementById('quantity-input');
+        if (!input) return;
+        let newValue = parseInt(input.value, 10) + delta;
+        if (isNaN(newValue) || newValue < 1) newValue = 1;
+        const max = parseInt(input.getAttribute('max'), 10) || currentProduct.stock || 1;
+        if (newValue > max) newValue = max;
+        input.value = newValue;
+        quantity = newValue;
+    }
+
+    function setMainViewer(url, isImage) {
+        const img = document.getElementById('main-viewer-img');
+        const vid = document.getElementById('main-viewer-video');
+        if (!img || !vid) return;
+        if (isImage) {
+            vid.style.display = 'none'; vid.pause?.(); vid.removeAttribute('src'); vid.load?.();
+            img.style.display = 'block';
+            img.src = url || placeholderImg;
+        } else {
+            img.style.display = 'none';
+            vid.style.display = 'block';
+            vid.src = url;
+            vid.play?.().catch(function () { });
         }
+    }
 
-        .rating-input {
-            display: flex;
-            gap: 10px;
-            font-size: 24px;
-            cursor: pointer;
+    document.querySelectorAll('#thumb-strip .thumb-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () { activateThumb(btn); });
+    });
+
+    (function initViewer() {
+        var first = firstVisibleThumb();
+        if (first) {
+            activateThumb(first);
+        } else {
+            var main = @(string.IsNullOrWhiteSpace(Model.ThumbnailUrl) ? "null" : JsonSerializer.Serialize(Model.ThumbnailUrl));
+            if (main) {
+                var ext = (main.split('?')[0].split('.').pop() || '').toLowerCase();
+                var vid = ['mp4', 'webm', 'ogg', 'mov'].indexOf(ext) >= 0;
+                setMainViewer(main, !vid);
+            } else setMainViewer(placeholderImg, true);
         }
+    })();
 
-        .rating-input i {
-            color: #ddd;
-            transition: color 0.2s;
-        }
-
-        .rating-input i:hover,
-        .rating-input i.fas {
-            color: #ffc107;
-        }
-
-        .review-item {
-            border-bottom: 1px solid #eee;
-            padding: 15px 0;
-        }
-
-        .review-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 8px;
-            gap: 15px;
-        }
-
-        .review-rating {
-            color: #ffc107;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            white-space: nowrap;
-        }
-
-        .review-date {
-            color: #999;
-            font-size: 12px;
-            margin-bottom: 10px;
-        }
-
-        .review-text {
-            color: #333;
-            line-height: 1.5;
-        }
-
-        .review-replies {
-            margin-left: 30px;
-            margin-top: 15px;
-            padding-top: 15px;
-            border-top: 1px solid #f0f0f0;
-        }
-
-        .review-reply-item {
-            margin-bottom: 12px;
-            padding: 10px;
-            background: #f9f9f9;
-            border-radius: 6px;
-        }
-
-        .review-user-info {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-    </style>
-
-
-
-    <!-- Page Specific Script -->
-    <script>
-        let currentProduct = @Html.Raw(Json.Serialize(Model));
-        let quantity = 1;
-        let currentRating = 0;
-
-        function changeQuantity(delta) {
-            const input = document.getElementById('quantity-input');
-            let newValue = parseInt(input.value) + delta;
-            if (newValue < 1) newValue = 1;
-            if (newValue > currentProduct.stock) newValue = currentProduct.stock;
-            input.value = newValue;
-            quantity = newValue;
-        }
-
-        function addToCart() {
-            if (currentProduct.stock <= 0) {
-                alert('Product is out of stock');
-                return;
-            }
-            const qty = parseInt(document.getElementById('quantity-input').value);
-            alert('Added ' + qty + ' item(s) to cart!');
-        }
-
-        function buyNow() {
-            if (currentProduct.stock <= 0) {
-                alert('Product is out of stock');
-                return;
-            }
-            addToCart();
-            window.location.href = '/Checkout';
-        }
-
-        function toggleWishlist() {
-            alert('Added to wishlist!');
-        }
-
-        function openImageModal() {
-            alert('Image zoom coming soon');
-        }
-
-        function setRating(rating) {
-            currentRating = rating;
-            document.getElementById('rating').value = rating;
-
-            // Update star display
-            document.querySelectorAll('.rating-input i').forEach((star, index) => {
-                if (index < rating) {
-                    star.classList.remove('far');
-                    star.classList.add('fas');
-                } else {
-                    star.classList.add('far');
-                    star.classList.remove('fas');
-                }
+    var selectedColor = null, selectedSize = null;
+    function applyVariantFilter() {
+        var itemId = null;
+        if (currentProduct.productItems && currentProduct.productItems.length) {
+            var match = currentProduct.productItems.find(function (pi) {
+                var cOk = !selectedColor || (pi.color && pi.color.toLowerCase() === selectedColor.toLowerCase());
+                var sOk = !selectedSize || (pi.size && pi.size.toLowerCase() === selectedSize.toLowerCase());
+                return cOk && sOk;
             });
+            if (match) itemId = match.id;
         }
-
-        // Initialize
-        document.addEventListener('DOMContentLoaded', function() {
-            document.getElementById('quantity-input').max = currentProduct.stock;
-
-            // Review form submission
-            const reviewForm = document.getElementById('review-form');
-            if (reviewForm) {
-                reviewForm.addEventListener('submit', function(e) {
-                    e.preventDefault();
-
-                    if (currentRating === 0) {
-                        alert('Please select a rating');
-                        return;
-                    }
-
-                    const comment = document.getElementById('comment').value.trim();
-                    if (!comment) {
-                        alert('Please enter a review comment');
-                        return;
-                    }
-
-                    // Here you would submit the review to the server
-                    console.log('Review submitted:', {
-                        productId: currentProduct.id,
-                        rating: currentRating,
-                        comment: comment
-                    });
-
-                    alert('Thank you for your review!');
-                    this.reset();
-                    setRating(0);
-                    // In a real application, you would refresh the reviews list or add the new review dynamically
-                });
-            }
+        document.querySelectorAll('#thumb-strip .thumb-btn').forEach(function (btn) {
+            var bid = btn.getAttribute('data-item-id') || '';
+            if (!itemId) { btn.style.display = ''; return; }
+            btn.style.display = (!bid || bid === itemId) ? '' : 'none';
         });
-    </script>
+        var vis = firstVisibleThumb();
+        if (vis) activateThumb(vis);
+    }
+    document.querySelectorAll('.color-btn').forEach(function (b) {
+        b.addEventListener('click', function () {
+            document.querySelectorAll('.color-btn').forEach(function (x) { x.classList.remove('active', 'btn-secondary'); x.classList.add('btn-outline-secondary'); });
+            b.classList.add('active', 'btn-secondary'); b.classList.remove('btn-outline-secondary');
+            selectedColor = b.getAttribute('data-color');
+            applyVariantFilter();
+        });
+    });
+    document.querySelectorAll('.size-btn').forEach(function (b) {
+        b.addEventListener('click', function () {
+            document.querySelectorAll('.size-btn').forEach(function (x) { x.classList.remove('active', 'btn-secondary'); x.classList.add('btn-outline-secondary'); });
+            b.classList.add('active', 'btn-secondary'); b.classList.remove('btn-outline-secondary');
+            selectedSize = b.getAttribute('data-size');
+            applyVariantFilter();
+        });
+    });
 
+    async function addToCart() {
+        if (!currentProduct || currentProduct.stock <= 0) {
+            showToast('Product is out of stock.', 'danger');
+            return;
+        }
+        var qty = Math.min(parseInt(document.getElementById('quantity-input').value, 10) || 1, currentProduct.stock || 1);
+        var payload = { id: currentProduct.id, name: currentProduct.name || '-' };
+        var last = null;
+        try {
+            for (var i = 0; i < qty; i++) {
+                var res = await fetch('/Cart/AddProduct', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                last = await res.json();
+                if (!last || !last.isSuccess) break;
+            }
+            if (last && last.isSuccess) {
+                var cart = last.cart;
+                var items = cart && (cart.items || cart.Items) || [];
+                var totalCount = items.reduce(function (sum, it) { return sum + (it.quantity || it.Quantity || 0); }, 0);
+                var cartCountEl = document.getElementById('cartCount');
+                if (cartCountEl) {
+                    cartCountEl.textContent = totalCount.toString();
+                    cartCountEl.style.display = 'flex';
+                }
+                showToast(last.message || 'Item added successfully!', 'success');
+            } else {
+                showToast((last && last.message) || 'Item could not be added.', 'danger');
+            }
+        } catch (e) {
+            console.error(e);
+            showToast('Something went wrong.', 'danger');
+        }
+    }
+
+    async function addToWishlist() {
+        try {
+            var res = await fetch('/Wishlist/AddProduct', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ productId: currentProduct.id })
+            });
+            var data = await res.json();
+            showToast(data.message || (data.isSuccess ? 'Added to wishlist' : 'Could not add'), data.isSuccess ? 'success' : 'danger');
+        } catch (e) {
+            console.error(e);
+            showToast('Could not update wishlist.', 'danger');
+        }
+    }
+
+    function showToast(message, type) {
+        type = type || 'success';
+        var icons = { success: '\u2705', danger: '\u274C', warning: '\u26A0\uFE0F', info: '\u2139\uFE0F' };
+        var wrap = document.getElementById('details-toast-container');
+        if (!wrap) return;
+        var id = 'toast-' + Date.now();
+        var el = document.createElement('div');
+        el.id = id;
+        el.className = 'toast align-items-center text-white bg-' + type + ' border-0 shadow mb-2';
+        el.setAttribute('role', 'alert');
+        el.innerHTML = '<div class="d-flex"><div class="toast-body">' + (icons[type] || '') + ' ' + (message || '') + '</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>';
+        wrap.appendChild(el);
+        var t = new bootstrap.Toast(el, { delay: 3500 });
+        t.show();
+        el.addEventListener('hidden.bs.toast', function () { el.remove(); });
+    }
+
+    function firstVisibleThumb() {
+        var btns = document.querySelectorAll('#thumb-strip .thumb-btn');
+        for (var i = 0; i < btns.length; i++) {
+            if (window.getComputedStyle(btns[i]).display !== 'none') return btns[i];
+        }
+        return null;
+    }
+
+    function activateThumb(btn) {
+        if (!btn) return;
+        document.querySelectorAll('#thumb-strip .thumb-btn').forEach(function (b) { b.classList.remove('border-primary', 'border-2'); });
+        btn.classList.add('border-primary', 'border-2');
+        setMainViewer(btn.getAttribute('data-url'), btn.getAttribute('data-is-image') === 'true');
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var q = document.getElementById('quantity-input');
+        if (q) q.addEventListener('change', function () { quantity = parseInt(q.value, 10) || 1; });
+    });
+</script>
+}

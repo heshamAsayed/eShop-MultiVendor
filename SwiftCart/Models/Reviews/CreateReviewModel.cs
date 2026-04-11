@@ -10,7 +10,7 @@ namespace SwiftCart.Models.Reviews
         [Required]
         public string ProductId { get; set; } = string.Empty;
 
-        [Required]
+        /// <summary>Set by the controller from the authenticated user; not posted from the form.</summary>
         public string UserId { get; set; } = string.Empty;
 
         [Required, Range(1, 5)]
@@ -28,7 +28,7 @@ namespace SwiftCart.Models.Reviews
         [Required]
         public string ReviewId { get; set; } = string.Empty;
 
-        [Required]
+        /// <summary>Set by the controller from the authenticated user; not posted from the form.</summary>
         public string UserId { get; set; } = string.Empty;
 
         [Required, StringLength(500)]

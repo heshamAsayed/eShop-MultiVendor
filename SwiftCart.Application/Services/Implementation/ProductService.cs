@@ -8,6 +8,7 @@ using SwiftCart.Core.Entities.Common;
 using SwiftCart.Core.Entities.Identity;
 using SwiftCart.Core.Entities.Products;
 using SwiftCart.Core.Interfaces;
+using System.Linq;
 
 namespace SwiftCart.Application.Services.Implementation
 {
@@ -63,7 +64,29 @@ namespace SwiftCart.Application.Services.Implementation
 
         public async Task<ServiceResponse<GetProduct>?> GetProductById(string id)
         {
-            var batch = await _unitOfWork.Products.GetAllWithQueryAsync(q => q.Where(p => p.Id == id));
+            var batch = await _unitOfWork.Products.GetAllWithQueryAsync(q =>
+            {
+                IQueryable<Product> x = q
+                    .Include(p => p.Thumbnail)
+                    .Include(p => p.Category)
+                    .Include(p => p.Vendor)
+                        .ThenInclude(v => v.User)
+                    .Include(p => p.ProductItems)
+                        .ThenInclude(pi => pi.Images)
+                    .Include(p => p.ProductItems)
+                        .ThenInclude(pi => pi.Specifications)
+                    .Include(p => p.Reviews)
+                        .ThenInclude(r => r.User)
+                    .Include(p => p.Reviews)
+                        .ThenInclude(r => r.Replies)
+                            .ThenInclude(reply => reply.User)
+                    .Include(p => p.Reviews)
+                        .ThenInclude(r => r.Replies)
+                            .ThenInclude(reply => reply.Replies)
+                                .ThenInclude(sub => sub.User)
+                    .Where(p => p.Id == id);
+                return x;
+            });
             var product = batch?.FirstOrDefault();
             if (product == null)
                 return null;

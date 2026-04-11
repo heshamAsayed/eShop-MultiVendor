@@ -1,4 +1,5 @@
-﻿using SwiftCart.Models.Reviews;
+﻿using SwiftCart.Models.Products;
+using SwiftCart.Models.Reviews;
 using System.ComponentModel.DataAnnotations;
 
 namespace SwiftCart.Models.Product
@@ -23,9 +24,18 @@ namespace SwiftCart.Models.Product
 
         public string CategoryId { get; set; } = string.Empty;
 
+        public string CategoryName { get; set; } = string.Empty;
+
+        public string SellerName { get; set; } = string.Empty;
+
         public int Sold { get; set; }
 
+        /// <summary>Legacy integer rating display; mirrors rounded <see cref="AverageRating"/> when mapped from application DTO.</summary>
         public int Rate { get; set; }
+
+        public double AverageRating { get; set; }
+
+        public List<GetProductItemModel> ProductItems { get; set; } = new();
 
         public DateTime CreateAt { get; set; }
 

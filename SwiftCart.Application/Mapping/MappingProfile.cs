@@ -19,6 +19,7 @@ using SwiftCart.Core.Entities.Products;
 using SwiftCart.Core.Entities.Products.Comments;
 using SwiftCart.Core.Entities.SubscribeOffers;
 using SwiftCart.Core.Entities.WishList;
+using System.Linq;
 
 namespace SwiftCart.Application.Mapping
 {
@@ -29,7 +30,29 @@ namespace SwiftCart.Application.Mapping
             // ============================================
             // PRODUCTS MAPPINGS
             // ============================================
-            CreateMap<GetProduct, Product>().ReverseMap();
+            CreateMap<Product, GetProduct>()
+                .ForMember(dest => dest.CategoryId, opt => opt.MapFrom(src => src.Category != null ? src.Category.Id : string.Empty))
+                .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Category != null ? src.Category.Name : string.Empty))
+                .ForMember(dest => dest.SellerName, opt => opt.MapFrom(src => src.Vendor != null
+                    ? (!string.IsNullOrEmpty(src.Vendor.StoreName)
+                        ? src.Vendor.StoreName
+                        : (src.Vendor.User != null ? src.Vendor.User.UserName ?? string.Empty : string.Empty))
+                    : string.Empty))
+                .ForMember(dest => dest.ThumbnailUrl, opt => opt.MapFrom(src => src.Thumbnail != null ? src.Thumbnail.ResourceURL : string.Empty))
+                .ForMember(dest => dest.Sold, opt => opt.MapFrom(src => src.Sold))
+                .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => src.CreatedAt))
+                .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => src.UpdatedAt))
+                .ForMember(dest => dest.AverageRating, opt => opt.MapFrom(src => src.Reviews != null && src.Reviews.Any()
+                    ? src.Reviews.Average(r => (double)r.Rating)
+                    : 0d))
+                .ForMember(dest => dest.ProductItems, opt => opt.MapFrom(src => src.ProductItems != null ? src.ProductItems.ToList() : new List<ProductItem>()));
+
+            CreateMap<GetProduct, Product>()
+                .ForMember(dest => dest.ProductItems, opt => opt.Ignore())
+                .ForMember(dest => dest.Reviews, opt => opt.Ignore())
+                .ForMember(dest => dest.Thumbnail, opt => opt.Ignore())
+                .ForMember(dest => dest.Category, opt => opt.Ignore())
+                .ForMember(dest => dest.Vendor, opt => opt.Ignore());
             CreateMap<UpdateProduct, Product>().ReverseMap();
             CreateMap<CreateProduct, Product>()
              .ForMember(dest => dest.Category, opt => opt.Ignore())
@@ -42,7 +65,20 @@ namespace SwiftCart.Application.Mapping
                 .ForMember(dest => dest.Product, opt => opt.Ignore())
                 .ForMember(dest => dest.Specifications, opt => opt.Ignore());
 
-            CreateMap<GetProductItemDto, ProductItem>().ReverseMap();
+            CreateMap<ProductItem, GetProductItemDto>()
+                .ForMember(dest => dest.ProductId, opt => opt.MapFrom(src => src.Product != null ? src.Product.Id : string.Empty))
+                .ForMember(dest => dest.Images, opt => opt.MapFrom(src => src.Images != null
+                    ? src.Images.Where(i => i.IsImage).Select(i => i.ResourceURL).ToList()
+                    : new List<string>()))
+                .ForMember(dest => dest.VideoUrl, opt => opt.MapFrom(src => src.Images != null && src.Images.Any(i => !i.IsImage)
+                    ? src.Images.First(i => !i.IsImage).ResourceURL
+                    : null))
+                .ForMember(dest => dest.Specifications, opt => opt.MapFrom(src => src.Specifications));
+
+            CreateMap<GetProductItemDto, ProductItem>()
+                .ForMember(dest => dest.Product, opt => opt.Ignore())
+                .ForMember(dest => dest.Images, opt => opt.Ignore())
+                .ForMember(dest => dest.Specifications, opt => opt.Ignore());
 
             CreateMap<UpdateProductItemDto, ProductItem>()
                 .ForMember(dest => dest.Product, opt => opt.Ignore())
@@ -52,7 +88,14 @@ namespace SwiftCart.Application.Mapping
             // SPECIFICATIONS MAPPINGS
             // ============================================
             CreateMap<CreateSpecificationsDto, Specifications>().ReverseMap();
-            CreateMap<GetSpecificationsDto, Specifications>().ReverseMap();
+            CreateMap<Specifications, GetSpecificationsDto>()
+                .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))
+                .ForMember(dest => dest.SpecKey, opt => opt.MapFrom(src => src.SpecKey))
+                .ForMember(dest => dest.SpecValue, opt => opt.MapFrom(src => src.SpecValue));
+
+            CreateMap<GetSpecificationsDto, Specifications>()
+                .ForMember(dest => dest.ProductItem, opt => opt.Ignore());
+
             CreateMap<UpdateSpecificationsDto, Specifications>();
 
             // ============================================

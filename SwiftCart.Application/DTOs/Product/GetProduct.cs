@@ -14,5 +14,9 @@ namespace SwiftCart.Application.DTOs.Product
         public string SellerName { get; set; } = string.Empty;
         public bool IsInStock => Stock > 0;
         public double AverageRating { get; set; }
+        public int Sold { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
+        public List<GetProductItemDto> ProductItems { get; set; } = new();
     }
 }

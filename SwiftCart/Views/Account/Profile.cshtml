@@ -16,7 +16,7 @@
         <!-- Breadcrumb -->
         <nav class="breadcrumb-nav" style="padding: 20px 0;">
             <ol class="breadcrumb">
-                <li><a href="/">Home</a></li>
+                <li><a asp-controller="Home" asp-action="Index">Home</a></li>
                 <li>/</li>
                 <li style="font-weight: 500;">My Profile</li>
             </ol>
@@ -64,7 +64,7 @@
                             </a>
                         }
                         <div class="account-nav-divider"></div>
-                        <form method="post" asp-action="Logout">
+                        <form method="post" asp-controller="Account" asp-action="Logout">
                             <button type="submit" class="account-nav-item logout">
                                 <i class="fas fa-sign-out-alt"></i>
                                 <span>Logout</span>
