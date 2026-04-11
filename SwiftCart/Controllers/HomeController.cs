@@ -1,6 +1,8 @@
 using AutoMapper;
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using SwiftCart.Application.Services.Interfaces;
+using SwiftCart.Application.Features.Category.GetCategories;
+using SwiftCart.Application.Features.Product.Product;
 using SwiftCart.Models;
 using SwiftCart.Models.Category;
 using SwiftCart.Models.Product;
@@ -11,14 +13,12 @@ namespace SwiftCart.Controllers;
 public class HomeController : Controller
 {
     private readonly ILogger<HomeController> _logger;
-    private readonly ICategoryService _categoryService;
-    private readonly IProductService _productService;
+    private readonly IMediator _mediator;
     private readonly IMapper _mapper;
-    public HomeController(ILogger<HomeController> logger, ICategoryService categoryService, IProductService productService, IMapper mapper)
+    public HomeController(ILogger<HomeController> logger, IMediator mediator, IMapper mapper)
     {
         _logger = logger;
-        _categoryService = categoryService;
-        _productService = productService;
+        _mediator = mediator;
         _mapper = mapper;
     }
 
@@ -32,11 +32,11 @@ public class HomeController : Controller
     [HttpGet]
     public async Task<IActionResult> Index()
     {
-        var categories = await _categoryService.GetCategoriesAsync();
+        var categories = await _mediator.Send(new GetCategoriesQuery());
         if (categories.Data == null)
             return NotFound("Not Found Categories");
 
-        var products = await _productService.GetProductsAsync();
+        var products = await _mediator.Send(new ProductQuery());
         if (products.Data == null)
             return NotFound("Not Found Products");
 
@@ -44,7 +44,7 @@ public class HomeController : Controller
         var productList = _mapper.Map<IList<GetProducts>>(products.Data.ToList());
 
         var productCounts = productList
-            .Where(p => p.CategoryId != null)
+            .Where(p => !string.IsNullOrWhiteSpace(p.CategoryId))
             .GroupBy(p => p.CategoryId)
             .ToDictionary(g => g.Key!, g => g.Count());
 

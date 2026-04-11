@@ -1,0 +1,454 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using SwiftCart.Core.Entities.Categories;
+using SwiftCart.Core.Entities.Common;
+using SwiftCart.Core.Entities.Identity;
+using SwiftCart.Core.Entities.Orders;
+using SwiftCart.Core.Entities.Products;
+using SwiftCart.Core.Entities.Products.Comments;
+using SwiftCart.Core.Entities.Carts;
+using SwiftCart.Core.Entities.WishList;
+using SwiftCart.Core.Entities.SubscribeOffers;
+using SwiftCart.Core.Statics;
+using SwiftCart.Infrastructure.Persistence;
+
+namespace SwiftCart.Infrastructure.Persistence.SeedData
+{
+    public static class FullSeedData
+    {
+        public static async Task SeedFullDataAsync(
+            AppDBContext context,
+            UserManager<ApplicationUser> userManager)
+        {
+            if (await context.Products.AnyAsync()) return;
+
+            const string pwd = "Test@1234";
+
+            // ── SEED ROLES ─────────────────────────────────────────────
+            var roles = new[] { "Vender", "User" };
+            foreach (var roleName in roles)
+            {
+                if (!await context.Roles.AnyAsync(r => r.Name == roleName))
+                {
+                    context.Roles.Add(new IdentityRole(roleName)
+                    {
+                        Id = Guid.NewGuid().ToString(),
+                        NormalizedName = roleName.ToUpperInvariant()
+                    });
+                }
+            }
+            await context.SaveChangesAsync();
+
+            // ── CATEGORIES ─────────────────────────────────────────────────
+            var cats = new List<Category>
+            {
+                new("Electronics", "هواتف ولاب توب وأجهزة إلكترونية", "📱", "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=800"),
+                new("Fashion", "ملابس وأحذية واكسسوارات", "👕", "https://images.unsplash.com/photo-1445205170230-053b83016050?w=800"),
+                new("Home & Kitchen", "أثاث وأجهزة منزلية", "🏠", "https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=800"),
+                new("Sports", "معدات رياضية وفيتنس", "⚽", "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=800"),
+                new("Books", "كتب وروايات ومراجع", "📚", "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=800"),
+                new("Beauty", "عناية بالبشرة والعطور", "💄", "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=800"),
+                new("Toys & Games", "ألعاب أطفال وعائلية", "🧸", "https://images.unsplash.com/photo-1558060370-d644479cb6f7?w=800"),
+                new("Automotive", "إكسسوارات وأدوات السيارات", "🚗", "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=800"),
+                new("Gaming", "أجهزة وإكسسوارات الألعاب", "🎮", "https://images.unsplash.com/photo-1612287230202-1ff1d85d1bdf?w=800"),
+                new("Smart Home", "أجهزة المنزل الذكي", "🏡", "https://images.unsplash.com/photo-1558618047-3c8c76ca5d8e?w=800"),
+            };
+            await context.categories.AddRangeAsync(cats);
+
+            // ── RESOURCES ──────────────────────────────────────────────────
+            var ress = new List<Resources>
+            {
+                new("https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800", true),
+                new("https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800", true),
+                new("https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=800", true),
+                new("https://images.unsplash.com/photo-1593642632559-0c6d3fc62b89?w=800", true),
+                new("https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800", true),
+                new("https://images.unsplash.com/photo-1484704849700-f032a568e944?w=800", true),
+                new("https://images.unsplash.com/photo-1593642634367-d91a135587b5?w=800", true),
+                new("https://images.unsplash.com/photo-1488590528505-98d2b5aba04b?w=800", true),
+                new("https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=800", true),
+                new("https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800", true),
+                new("https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=800", true),
+                new("https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=800", true),
+                new("https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=800", true),
+                new("https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=800", true),
+                new("https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=800", true),
+                new("https://images.unsplash.com/photo-1585515320310-259814833e62?w=800", true),
+                new("https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=800", true),
+                new("https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?w=800", true),
+                new("https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=800", true),
+                new("https://images.unsplash.com/photo-1575052814086-f385e2e2ad1b?w=800", true),
+                new("https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=800", true),
+                new("https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=800", true),
+                new("https://images.unsplash.com/photo-1512820790803-83ca734da794?w=800", true),
+                new("https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=800", true),
+                new("https://images.unsplash.com/photo-1631730486572-226d1f595058?w=800", true),
+                new("https://images.unsplash.com/photo-1558060370-d644479cb6f7?w=800", true),
+                new("https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?w=800", true),
+                new("https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=800", true),
+                new("https://images.unsplash.com/photo-1504222490345-c075b7a1d3e3?w=800", true),
+                new("https://images.unsplash.com/photo-1612287230202-1ff1d85d1bdf?w=800", true),
+                new("https://images.unsplash.com/photo-1558618047-3c8c76ca5d8e?w=800", true),
+                new("https://images.unsplash.com/photo-1574144611937-0df059b5ef3e?w=800", true),
+                new("https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800", true),
+                new("https://images.unsplash.com/photo-1585386959984-a4155224a1ad?w=800", true),
+                new("https://images.unsplash.com/photo-1543512214-318c7553f230?w=800", true),
+                new("https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=800", true),
+                new("https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800", true),
+                new("https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=800", true),
+                new("https://images.unsplash.com/photo-1560769629-975ec94e6a86?w=800", true),
+                new("https://images.unsplash.com/photo-1491553895911-0055eca6402d?w=800", true),
+                new("https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=800", true),
+                new("https://images.unsplash.com/photo-1583394838336-acd977736f90?w=800", true),
+                new("https://images.unsplash.com/photo-1601784551446-20c9e07cdbdb?w=800", true),
+                new("https://images.unsplash.com/photo-1585565804872-a8be6e64b2bc?w=800", true),
+                new("https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=800", true),
+                new("https://images.unsplash.com/photo-1607082349566-187342175e2f?w=800", true),
+                new("https://images.unsplash.com/photo-1620712943543-bcc4688e7485?w=800", true),
+                new("https://images.unsplash.com/photo-1593078166039-c9878df5c520?w=800", true),
+                new("https://images.unsplash.com/photo-1525904097878-94fb15835963?w=800", true),
+                new("https://images.unsplash.com/photo-1614680376573-df3480f0c6ff?w=800", true),
+            };
+            await context.Resources.AddRangeAsync(ress);
+            await context.SaveChangesAsync();
+
+            // ── USERS ──────────────────────────────────────────────────────
+            async Task<ApplicationUser> MakeUser(string email, string name, string phone, string role, string? storeName = null, string? storeDesc = null, string? city = null, bool isApproved = false)
+            {
+                var u = new ApplicationUser(email, name)
+                {
+                    PhoneNumber = phone,
+                    EmailConfirmed = true,
+                    PhoneNumberConfirmed = true,
+                    SecurityStamp = Guid.NewGuid().ToString()
+                };
+
+                // استخدام UserManager في إنشاء الـ User (بيعمل Hash وتحقيقات)
+                var result = await userManager.CreateAsync(u, pwd);
+                if (!result.Succeeded)
+                {
+                    throw new Exception($"Failed to create user {email}: {string.Join(", ", result.Errors.Select(e => e.Description))}");
+                }
+
+                await userManager.AddToRoleAsync(u, role);
+
+                if (role == "Vender" && storeName != null)
+                {
+                    var vp = new VendorProfile(u, storeName)
+                    {
+                        IsApproved = isApproved,
+                        Description = storeDesc,
+                        PhoneNumber = phone,
+                        Location = city
+                    };
+                    u.VendorProfile = vp;
+                    context.VendorProfiles.Add(vp);
+                }
+
+                // إضافة الـ Cart و Wishlist اللي اتعملوا جوا Constructor الـ User
+                context.Carts.Add(u.Cart);
+                context.WishLists.Add(u.Wishlist);
+
+                return u;
+            }
+
+            // Vendors
+            var v1  = await MakeUser("ahmed.tech@swift.com",    "Ahmed Electronics",  "01001234501", "Vender", "Ahmed Electronics Store", "أفضل متجر إلكترونيات في مصر",           "القاهرة", true);
+            var v2  = await MakeUser("sara.fashion@swift.com",  "Sara Fashion",       "01001234502", "Vender", "Sara Fashion Boutique",   "أحدث صيحات الموضة العالمية",             "الإسكندرية", true);
+            var v3  = await MakeUser("omar.home@swift.com",     "Omar Home",          "01001234503", "Vender", "Omar Home & Kitchen",     "كل ما تحتاجه لمنزل مثالي",              "الجيزة", true);
+            var v4  = await MakeUser("karim.sports@swift.com",  "Karim Sports",       "01001234504", "Vender", "Karim Sports Gear",       "معدات رياضية احترافية",                 "المنصورة", true);
+            var v5  = await MakeUser("nour.books@swift.com",    "Nour Books",         "01001234505", "Vender", "Nour Books & Beauty",     "كتب مختارة وعناية بالبشرة",             "طنطا", true);
+            var v6  = await MakeUser("mostafa.auto@swift.com",  "Mostafa Auto",       "01001234506", "Vender", "Mostafa Auto & Toys",     "إكسسوارات سيارات وألعاب أطفال",         "أسيوط", true);
+            var v7  = await MakeUser("layla.gaming@swift.com",  "Layla Gaming",       "01001234507", "Vender", "Layla Gaming World",      "عالم الألعاب الإلكترونية",              "الأقصر", true);
+            var v8  = await MakeUser("hassan.smart@swift.com",  "Hassan Smart Home",  "01001234508", "Vender", "Hassan Smart Home",       "حوّل منزلك إلى منزل ذكي",              "الفيوم", true);
+            var v9  = await MakeUser("mona.beauty@swift.com",   "Mona Beauty",        "01001234509", "Vender", "Mona Beauty Store",       "جمالك يستحق الأفضل",                   "سوهاج", true);
+            var v10 = await MakeUser("ali.phones@swift.com",    "Ali Phone Store",    "01001234510", "Vender", "Ali Phone Store",         "أحدث الهواتف بضمان حقيقي",             "الإسماعيلية", true);
+            var v11 = await MakeUser("dina.kids@swift.com",     "Dina Kids World",    "01001234511", "Vender", "Dina Kids World",         "ألعاب آمنة وتعليمية للأطفال",          "بور سعيد", true);
+            var v12 = await MakeUser("tarek.kitchen@swift.com", "Tarek Kitchen Pro",  "01001234512", "Vender", "Tarek Kitchen Pro",       "أجهزة مطبخ احترافية",                  "دمياط", true);
+
+            // Buyers
+            var b1 = await MakeUser("mohamed@swift.com", "Mohamed Ali",    "01009876501", "User");
+            var b2 = await MakeUser("fatma@swift.com",   "Fatma Hassan",   "01009876502", "User");
+            var b3 = await MakeUser("youssef@swift.com", "Youssef Khaled", "01009876503", "User");
+            var b4 = await MakeUser("layla2@swift.com",  "Layla Ibrahim",  "01009876504", "User");
+            var b5 = await MakeUser("khaled@swift.com",  "Khaled Samir",   "01009876505", "User");
+
+            await context.SaveChangesAsync();
+
+            // ── PRODUCTS ───────────────────────────────────────────────────
+            var products = new List<Product>
+            {
+                // ── v1 Ahmed Electronics ───────────────────────────────
+                new("iPhone 16 Pro Max","أحدث هاتف Apple بشريحة A18 Pro وكاميرا 48MP وهيكل تيتانيوم فاخر وشاشة 6.7 بوصة Super Retina XDR.",67999m,45,v1.VendorProfile!,cats[0]){ Brand="Apple",   Sold=22,Thumbnail=ress[0],CreatedAt=DateTime.UtcNow.AddDays(-60) },
+                new("MacBook Pro 16\" M3 Max","لابتوب Apple M3 Max بذاكرة 48GB وتخزين 1TB SSD وشاشة Liquid Retina XDR رائعة.",112000m,15,v1.VendorProfile!,cats[0]){ Brand="Apple",   Sold=8, Thumbnail=ress[1],CreatedAt=DateTime.UtcNow.AddDays(-55) },
+                new("Samsung Galaxy S24 Ultra","هاتف فلاجشيب Samsung بكاميرا 200MP وقلم S-Pen المدمج وشاشة Dynamic AMOLED 2X.",52000m,30,v1.VendorProfile!,cats[0]){ Brand="Samsung", Sold=15,Thumbnail=ress[2],CreatedAt=DateTime.UtcNow.AddDays(-50) },
+                new("Dell XPS 15 OLED","لابتوب Dell بمعالج Intel Core i9 وشاشة 4K OLED وبطاقة رسومات RTX 4060.",38000m,20,v1.VendorProfile!,cats[0]){ Brand="Dell",    Sold=6, Thumbnail=ress[3],CreatedAt=DateTime.UtcNow.AddDays(-45) },
+                new("Sony WH-1000XM5","سماعات لاسلكية Sony بأفضل إلغاء ضوضاء وبطارية 30 ساعة وجودة صوت Hi-Res استثنائية.",8500m,80,v1.VendorProfile!,cats[0]){ Brand="Sony",    Sold=42,Thumbnail=ress[4],CreatedAt=DateTime.UtcNow.AddDays(-40) },
+                new("Apple AirPods Pro 2","سماعات AirPods بإلغاء ضوضاء نشط وصوت Spatial Audio وشريحة H2 الجديدة.",6500m,90,v1.VendorProfile!,cats[0]){ Brand="Apple",   Sold=58,Thumbnail=ress[5],CreatedAt=DateTime.UtcNow.AddDays(-35) },
+                new("iPad Air M2 11\"","تابلت Apple بشريحة M2 وشاشة Liquid Retina 11 بوصة ودعم Apple Pencil Pro.",22000m,40,v1.VendorProfile!,cats[0]){ Brand="Apple",   Sold=19,Thumbnail=ress[6],CreatedAt=DateTime.UtcNow.AddDays(-30) },
+                new("Dell 27\" 4K Gaming Monitor","شاشة ألعاب 4K IPS بمعدل 165Hz وزمن استجابة 1ms وتقنية G-Sync Premium.",12500m,35,v1.VendorProfile!,cats[0]){ Brand="Dell",    Sold=11,Thumbnail=ress[7],CreatedAt=DateTime.UtcNow.AddDays(-25) },
+                new("Logitech MX Keys S","لوحة مفاتيح لاسلكية احترافية بإضاءة خلفية ذكية وعمر بطارية 10 أيام.",2800m,65,v1.VendorProfile!,cats[0]){ Brand="Logitech",Sold=33,Thumbnail=ress[8],CreatedAt=DateTime.UtcNow.AddDays(-20) },
+                new("Anker 736 GaN Charger 100W","شاحن GaN من Anker بقدرة 100W و3 منافذ لشحن هاتفين ولاب توب معاً.",1200m,150,v1.VendorProfile!,cats[0]){ Brand="Anker",    Sold=88,Thumbnail=ress[9],CreatedAt=DateTime.UtcNow.AddDays(-15) },
+                new("Samsung T7 Shield 2TB SSD","هارد ديسك خارجي Samsung بسرعة 1050 MB/s وحماية IP65 ضد الماء والغبار.",1800m,70,v1.VendorProfile!,cats[0]){ Brand="Samsung", Sold=42,Thumbnail=ress[10],CreatedAt=DateTime.UtcNow.AddDays(-12) },
+                new("DJI Mini 4 Pro Drone","طائرة بدون طيار DJI بكاميرا 4K/60fps وتصوير عمودي وتجنب العقبات.",15000m,12,v1.VendorProfile!,cats[0]){ Brand="DJI",     Sold=5, Thumbnail=ress[11],CreatedAt=DateTime.UtcNow.AddDays(-8)  },
+
+                // ── v10 Ali Phone Store ─────────────────────────────────
+                new("Apple Watch Series 9 GPS","ساعة Apple بشاشة Always-On وميزة Double Tap وتتبع صحي دقيق.",14500m,55,v10.VendorProfile!,cats[0]){ Brand="Apple",   Sold=27,Thumbnail=ress[12],CreatedAt=DateTime.UtcNow.AddDays(-58) },
+                new("Xiaomi 14 Ultra","هاتف Xiaomi بكاميرا Leica وشاشة AMOLED 6.73 بوصة وشحن 90W فائق.",28000m,25,v10.VendorProfile!,cats[0]){ Brand="Xiaomi",  Sold=9, Thumbnail=ress[13],CreatedAt=DateTime.UtcNow.AddDays(-52) },
+                new("Sony PlayStation 5 Slim","جهاز PS5 Slim بتخزين SSD 1TB وذاكرة 16GB وألعاب بجودة 4K.",23000m,18,v10.VendorProfile!,cats[0]){ Brand="Sony",    Sold=14,Thumbnail=ress[14],CreatedAt=DateTime.UtcNow.AddDays(-48) },
+                new("ASUS ROG Phone 8 Pro","هاتف ألعاب بمعالج Snapdragon 8 Gen 3 وشاشة AMOLED 165Hz.",35000m,15,v10.VendorProfile!,cats[0]){ Brand="ASUS",    Sold=7, Thumbnail=ress[15],CreatedAt=DateTime.UtcNow.AddDays(-43) },
+                new("Apple MagSafe Charger 15W","شاحن MagSafe الأصلي 15W للـ iPhone 15/16 بمغناطيس قوي.",800m,200,v10.VendorProfile!,cats[0]){ Brand="Apple",   Sold=120,Thumbnail=ress[16],CreatedAt=DateTime.UtcNow.AddDays(-10) },
+                new("Sony Alpha A7 IV Mirrorless","كاميرا Sony A7 IV بدون مرآة بدقة 33 ميجابكسل.",45000m,8, v10.VendorProfile!,cats[0]){ Brand="Sony",    Sold=3, Thumbnail=ress[17],CreatedAt=DateTime.UtcNow.AddDays(-5)  },
+
+                // ── v2 Sara Fashion ─────────────────────────────────────
+                new("Nike Air Max 270","حذاء رياضي Nike بوسادة هواء Max Air لأقصى راحة وتصميم أيقوني.",3200m,120,v2.VendorProfile!,cats[1]){ Brand="Nike",    Sold=65,Thumbnail=ress[18],CreatedAt=DateTime.UtcNow.AddDays(-55) },
+                new("Adidas Ultraboost 24","حذاء جري Adidas بتقنية BOOST لطاقة مستدامة في كل خطوة.",2800m,95, v2.VendorProfile!,cats[1]){ Brand="Adidas",  Sold=48,Thumbnail=ress[19],CreatedAt=DateTime.UtcNow.AddDays(-50) },
+                new("Premium Egyptian Cotton T-Shirt","تيشيرت من القطن المصري 100% بخامة فاخرة للارتداء اليومي.",299m,400,v2.VendorProfile!,cats[1]){ Brand="SwiftWear",Sold=145,Thumbnail=ress[20],CreatedAt=DateTime.UtcNow.AddDays(-45) },
+                new("Slim Fit Stretch Jeans","جينز سليم فيت بقماش Stretch مريح وتصميم عصري يناسب كل المناسبات.",750m,200,v2.VendorProfile!,cats[1]){ Brand="SwiftWear",Sold=88,Thumbnail=ress[21],CreatedAt=DateTime.UtcNow.AddDays(-40) },
+                new("Levi's 501 Original Jeans","الجينز الأصلي الأيقوني من Levi's بقصة مستقيمة كلاسيكية.",1200m,150,v2.VendorProfile!,cats[1]){ Brand="Levi's",  Sold=72,Thumbnail=ress[22],CreatedAt=DateTime.UtcNow.AddDays(-35) },
+                new("Winter Puffer Jacket","جاكيت شتوي بحشو ريش طبيعي يحميك من البرد مع تصميم أنيق.",1850m,80, v2.VendorProfile!,cats[1]){ Brand="NorthWarm",Sold=34,Thumbnail=ress[23],CreatedAt=DateTime.UtcNow.AddDays(-30) },
+                new("Converse Chuck Taylor All Star","حذاء كونفرس الكلاسيكي الأيقوني للاستخدام اليومي.",950m,180,v2.VendorProfile!,cats[1]){ Brand="Converse", Sold=91,Thumbnail=ress[24],CreatedAt=DateTime.UtcNow.AddDays(-25) },
+                new("Hoka Clifton 9 Running Shoes","حذاء جري Hoka بوسادة CMEVA الفائقة لحماية المفاصل.",2600m,65, v2.VendorProfile!,cats[1]){ Brand="Hoka",     Sold=31,Thumbnail=ress[25],CreatedAt=DateTime.UtcNow.AddDays(-20) },
+                new("Rimowa Original Cabin Luggage","حقيبة سفر ألومنيوم خفيفة مع عجلات 360 درجة وقفل TSA.",12000m,12,v2.VendorProfile!,cats[1]){ Brand="Rimowa",   Sold=4, Thumbnail=ress[26],CreatedAt=DateTime.UtcNow.AddDays(-6)  },
+
+                // ── v3 Omar Home & Kitchen ─────────────────────────────
+                new("Nespresso Vertuo Plus","ماكينة قهوة Nespresso بتقنية Centrifusion وضغط 19 بار.",4500m,55,v3.VendorProfile!,cats[2]){ Brand="Nespresso", Sold=29,Thumbnail=ress[27],CreatedAt=DateTime.UtcNow.AddDays(-53) },
+                new("Vitamix 5200 Blender","خلاط احترافي بمحرك 2.2 حصان يطحن أي شيء مع ضمان 7 سنوات.",6800m,30,v3.VendorProfile!,cats[2]){ Brand="Vitamix",   Sold=12,Thumbnail=ress[28],CreatedAt=DateTime.UtcNow.AddDays(-48) },
+                new("Philips Hue Starter Kit","مجموعة إضاءة ذكية 3 لمبات مع Bridge بألوان 16 مليون لون.",1800m,120,v3.VendorProfile!,cats[2]){ Brand="Philips",   Sold=54,Thumbnail=ress[29],CreatedAt=DateTime.UtcNow.AddDays(-43) },
+                new("Dyson V15 Detect Cordless","مكنسة لاسلكية Dyson بليزر يكشف الغبار وشفط يدوم 60 دقيقة.",12000m,25,v3.VendorProfile!,cats[2]){ Brand="Dyson",     Sold=8, Thumbnail=ress[30],CreatedAt=DateTime.UtcNow.AddDays(-38) },
+                new("KitchenAid Stand Mixer 5Qt","خلاط طاولة احترافي بسرعات 10 متدرجة ووعاء ستانلس 5 لتر.",8500m,20,v3.VendorProfile!,cats[2]){ Brand="KitchenAid",Sold=6,Thumbnail=ress[31],CreatedAt=DateTime.UtcNow.AddDays(-33) },
+                new("Stanley Quencher 40oz","كوب Stanley 40oz معزول يحافظ على البرودة يومين كاملين.",750m,300,v3.VendorProfile!,cats[2]){ Brand="Stanley",   Sold=185,Thumbnail=ress[32],CreatedAt=DateTime.UtcNow.AddDays(-28) },
+                new("IKEA MALM Bed Frame King","سرير IKEA MALM بإطار خشبي متين وتصميم سكاندنافي أنيق.",3200m,40,v3.VendorProfile!,cats[2]){ Brand="IKEA",      Sold=15,Thumbnail=ress[33],CreatedAt=DateTime.UtcNow.AddDays(-23) },
+
+                // ── v12 Tarek Kitchen Pro ───────────────────────────────
+                new("Instant Pot Duo 7-in-1","قدر ضغط كهربائي 7 في 1 بسعة 6 لتر وبرامج طهي تلقائية.",1500m,90,v12.VendorProfile!,cats[2]){ Brand="Instant Pot",Sold=41,Thumbnail=ress[34],CreatedAt=DateTime.UtcNow.AddDays(-20) },
+                new("Cuisinart 14-Cup Food Processor","معالج طعام Cuisinart بسعة 14 كوب و12 إعداد.",3500m,30,v12.VendorProfile!,cats[2]){ Brand="Cuisinart",  Sold=9, Thumbnail=ress[35],CreatedAt=DateTime.UtcNow.AddDays(-38) },
+                new("Le Creuset Dutch Oven 5.5Qt","قدر Le Creuset بالحديد المصبوب والمينا الفرنسي.",8500m,20,v12.VendorProfile!,cats[2]){ Brand="Le Creuset", Sold=6, Thumbnail=ress[36],CreatedAt=DateTime.UtcNow.AddDays(-33) },
+                new("Breville Barista Express","ماكينة إسبريسو بمطحنة مدمجة وضغط 9 بار وتحكم كامل.",12000m,18,v12.VendorProfile!,cats[2]){ Brand="Breville",   Sold=8, Thumbnail=ress[37],CreatedAt=DateTime.UtcNow.AddDays(-28) },
+                new("Wüsthof Classic Chef Knife","سكين طاهٍ احترافي 8 بوصة بفولاذ ألماني X50CrMoV15.",2200m,45,v12.VendorProfile!,cats[2]){ Brand="Wüsthof",   Sold=14,Thumbnail=ress[38],CreatedAt=DateTime.UtcNow.AddDays(-18) },
+                new("Air Fryer 6L Digital","قلاية هوائية رقمية 6 لتر بتسعة برامج طبخ مسبقة الضبط.",1200m,110,v12.VendorProfile!,cats[2]){ Brand="Xiaomi",    Sold=67,Thumbnail=ress[39],CreatedAt=DateTime.UtcNow.AddDays(-14) },
+                new("SMEG Retro Kettle 1.7L","غلاية مياه SMEG بتصميم كلاسيكي أيقوني.",1800m,50,v12.VendorProfile!,cats[2]){ Brand="SMEG",      Sold=22,Thumbnail=ress[40],CreatedAt=DateTime.UtcNow.AddDays(-4)  },
+
+                // ── v4 Karim Sports ────────────────────────────────────
+                new("Bowflex SelectTech 552 Dumbbells","أثقال قابلة للضبط من 2 إلى 24 كيلو لكل جانب.",3200m,45,v4.VendorProfile!,cats[3]){ Brand="Bowflex",   Sold=17,Thumbnail=ress[41],CreatedAt=DateTime.UtcNow.AddDays(-50) },
+                new("Manduka PRO Yoga Mat","حصيرة يوغا مضادة للانزلاق بسماكة 6mm مع ضمان مدى الحياة.",850m,180,v4.VendorProfile!,cats[3]){ Brand="Manduka",   Sold=95,Thumbnail=ress[42],CreatedAt=DateTime.UtcNow.AddDays(-45) },
+                new("Asics Gel-Kayano 30","حذاء جري بتقنية GEL لامتصاص الصدمات ودعم القدم الكامل.",2400m,70,v4.VendorProfile!,cats[3]){ Brand="Asics",     Sold=38,Thumbnail=ress[43],CreatedAt=DateTime.UtcNow.AddDays(-40) },
+                new("Garmin Forerunner 265","ساعة جري بشاشة AMOLED وتتبع GPS وتحليل أداء متقدم.",9500m,30,v4.VendorProfile!,cats[3]){ Brand="Garmin",    Sold=12,Thumbnail=ress[44],CreatedAt=DateTime.UtcNow.AddDays(-35) },
+                new("TRX Home2 Training System","نظام تمرين TRX بوزن الجسم مع أكثر من 300 تمرين.",1800m,60,v4.VendorProfile!,cats[3]){ Brand="TRX",       Sold=24,Thumbnail=ress[45],CreatedAt=DateTime.UtcNow.AddDays(-30) },
+                new("Decathlon Basketball Size 7","كرة سلة رسمية مقاس 7 بجودة تنافس معايير FIBA.",450m,200,v4.VendorProfile!,cats[3]){ Brand="Decathlon",  Sold=110,Thumbnail=ress[46],CreatedAt=DateTime.UtcNow.AddDays(-25) },
+                new("Nike Pro Compression Tights","تايتس ضغط Nike Pro بقماش Dri-FIT ودعم عضلي فعّال.",650m,180,v4.VendorProfile!,cats[3]){ Brand="Nike",      Sold=74,Thumbnail=ress[47],CreatedAt=DateTime.UtcNow.AddDays(-20) },
+                new("YETI Tundra 45 Cooler","حقيبة تبريد YETI تحافظ على البرودة 5 أيام كاملة.",6500m,20,v4.VendorProfile!,cats[3]){ Brand="YETI",      Sold=7, Thumbnail=ress[48],CreatedAt=DateTime.UtcNow.AddDays(-11) },
+
+                // ── v5 Nour Books & Beauty ─────────────────────────────
+                new("Atomic Habits - James Clear","الكتاب الأكثر مبيعاً عن بناء عادات إيجابية مترجم للعربية.",180m,600,v5.VendorProfile!,cats[4]){ Brand="Dar Kanz",    Sold=285,Thumbnail=ress[49],CreatedAt=DateTime.UtcNow.AddDays(-65) },
+                new("Think and Grow Rich","كتاب تحفيزي خالد يشرح فلسفة النجاح والثروة عبر 13 مبدأ.",150m,500,v5.VendorProfile!,cats[4]){ Brand="Jarir",       Sold=198,Thumbnail=ress[0],CreatedAt=DateTime.UtcNow.AddDays(-60) },
+                new("Thinking Fast & Slow","رحلة في أعماق العقل البشري مع عالم نوبل دانيال كانيمان.",220m,400,v5.VendorProfile!,cats[4]){ Brand="Dar Shorouk",  Sold=142,Thumbnail=ress[1],CreatedAt=DateTime.UtcNow.AddDays(-55) },
+                new("Kindle Paperwhite 11th Gen","قارئ كتب Kindle بشاشة 6.8 بوصة وبطارية 10 أسابيع.",2500m,80,v5.VendorProfile!,cats[4]){ Brand="Amazon",      Sold=36,Thumbnail=ress[2],CreatedAt=DateTime.UtcNow.AddDays(-30) },
+                new("The Ordinary Skincare Set","مجموعة العناية من The Ordinary: Vitamin C وHyaluronic Acid.",850m,150,v5.VendorProfile!,cats[5]){ Brand="The Ordinary",Sold=76,Thumbnail=ress[3],CreatedAt=DateTime.UtcNow.AddDays(-40) },
+                new("Chanel N°5 EDP 100ml","العطر الأسطوري Chanel رقم 5 بتركيبة كلاسيكية خالدة.",4200m,35,v5.VendorProfile!,cats[5]){ Brand="Chanel",      Sold=21,Thumbnail=ress[4],CreatedAt=DateTime.UtcNow.AddDays(-35) },
+
+                // ── v9 Mona Beauty ─────────────────────────────────────
+                new("Charlotte Tilbury Magic Cream","كريم الوجه السحري من Charlotte Tilbury 50ml.",1800m,80,v9.VendorProfile!,cats[5]){ Brand="Charlotte Tilbury",Sold=44,Thumbnail=ress[5],CreatedAt=DateTime.UtcNow.AddDays(-45) },
+                new("NARS Orgasm Blush Palette","لوحة خدود NARS بالألوان الكلاسيكية الأيقونية.",950m,100,v9.VendorProfile!,cats[5]){ Brand="NARS",              Sold=58,Thumbnail=ress[6],CreatedAt=DateTime.UtcNow.AddDays(-40) },
+                new("La Mer Moisturizing Cream","كريم La Mer بتركيبة Miracle Broth للترطيب.",3500m,40,v9.VendorProfile!,cats[5]){ Brand="La Mer",             Sold=18,Thumbnail=ress[7],CreatedAt=DateTime.UtcNow.AddDays(-35) },
+                new("Dior Sauvage EDP 100ml","عطر Dior Sauvage بمزيج Bergamot وخشب الصندل.",2800m,60,v9.VendorProfile!,cats[5]){ Brand="Dior",              Sold=35,Thumbnail=ress[8],CreatedAt=DateTime.UtcNow.AddDays(-30) },
+                new("Oral-B iO Series 9","فرشاة أسنان كهربائية بتقنية AI وشاشة ملونة و7 أوضاع.",2200m,60,v9.VendorProfile!,cats[5]){ Brand="Oral-B",            Sold=29,Thumbnail=ress[9],CreatedAt=DateTime.UtcNow.AddDays(-17) },
+
+                // ── v6 Mostafa Auto & Toys ─────────────────────────────
+                new("LEGO Technic Ferrari 488 GTE","مجموعة LEGO 1677 قطعة لبناء Ferrari 488 GTE.",1800m,40,v6.VendorProfile!,cats[6]){ Brand="LEGO",         Sold=19,Thumbnail=ress[10],CreatedAt=DateTime.UtcNow.AddDays(-42) },
+                new("Ravensburger World Map 1000pc","بازل 1000 قطعة بجودة عالية وتصميم خريطة العالم.",350m,160,v6.VendorProfile!,cats[6]){ Brand="Ravensburger",Sold=62,Thumbnail=ress[11],CreatedAt=DateTime.UtcNow.AddDays(-37) },
+                new("Meguiar's Car Care Kit","مجموعة عناية كاملة بالسيارة من Meguiar's.",650m,210,v6.VendorProfile!,cats[7]){ Brand="Meguiar's",   Sold=88,Thumbnail=ress[12],CreatedAt=DateTime.UtcNow.AddDays(-32) },
+                new("Vantrue N4 3-Channel Dash Cam","كاميرا سيارة ثلاثية القنوات 4K مع رؤية ليلية.",1800m,55,v6.VendorProfile!,cats[7]){ Brand="Vantrue",     Sold=26,Thumbnail=ress[13],CreatedAt=DateTime.UtcNow.AddDays(-27) },
+                new("DEWALT 20V Cordless Drill","حفارة لاسلكية DEWALT 20V مع بطاريتين احتياطيتين.",1200m,75,v6.VendorProfile!,cats[7]){ Brand="DEWALT",     Sold=31,Thumbnail=ress[14],CreatedAt=DateTime.UtcNow.AddDays(-22) },
+
+                // ── v11 Dina Kids World ─────────────────────────────────
+                new("LEGO City Police Station","مجموعة LEGO City محطة الشرطة 668 قطعة للأطفال.",950m,80,v11.VendorProfile!,cats[6]){ Brand="LEGO",         Sold=37,Thumbnail=ress[15],CreatedAt=DateTime.UtcNow.AddDays(-40) },
+                new("Hot Wheels Ultimate Garage","موقف سيارات Hot Wheels 5 طوابق مع مسارات.",1200m,55,v11.VendorProfile!,cats[6]){ Brand="Hot Wheels",  Sold=24,Thumbnail=ress[16],CreatedAt=DateTime.UtcNow.AddDays(-35) },
+                new("Barbie Dreamhouse 2024","بيت Barbie الحلم بـ3 طوابق و10 غرف وأثاث كامل.",2800m,30,v11.VendorProfile!,cats[6]){ Brand="Barbie",       Sold=18,Thumbnail=ress[17],CreatedAt=DateTime.UtcNow.AddDays(-30) },
+                new("Melissa & Doug Wooden Puzzles","مجموعة بازل خشبية تعليمية للأطفال 2-5 سنوات.",280m,200,v11.VendorProfile!,cats[6]){ Brand="Melissa & Doug",Sold=82,Thumbnail=ress[18],CreatedAt=DateTime.UtcNow.AddDays(-25) },
+                new("LEGO Harry Potter Hogwarts","مجموعة LEGO Harry Potter قلعة هوجوارتس 6020 قطعة.",4500m,15,v11.VendorProfile!,cats[6]){ Brand="LEGO",         Sold=8, Thumbnail=ress[19],CreatedAt=DateTime.UtcNow.AddDays(-2)  },
+
+                // ── v7 Layla Gaming ────────────────────────────────────
+                new("Xbox Series X 1TB","جهاز Xbox Series X بقوة 12 تيرافلوب وفريم ريت 120fps بجودة 4K.",22000m,20,v7.VendorProfile!,cats[8]){ Brand="Microsoft",  Sold=11,Thumbnail=ress[20],CreatedAt=DateTime.UtcNow.AddDays(-55) },
+                new("Logitech G Pro X Superlight 2","ماوس ألعاب محترف بوزن 60g وسنسور HERO 2 بدقة 32000 DPI.",2200m,60,v7.VendorProfile!,cats[8]){ Brand="Logitech",   Sold=34,Thumbnail=ress[21],CreatedAt=DateTime.UtcNow.AddDays(-50) },
+                new("Corsair K100 RGB Gaming Keyboard","لوحة مفاتيح ألعاب بمفاتيح Cherry MX Speed وإضاءة RGB.",3500m,45,v7.VendorProfile!,cats[8]){ Brand="Corsair",    Sold=22,Thumbnail=ress[22],CreatedAt=DateTime.UtcNow.AddDays(-45) },
+                new("HyperX Cloud Alpha Wireless","سماعات ألعاب لاسلكية بعمر بطارية 300 ساعة.",2800m,50,v7.VendorProfile!,cats[8]){ Brand="HyperX",     Sold=28,Thumbnail=ress[23],CreatedAt=DateTime.UtcNow.AddDays(-40) },
+                new("NVIDIA RTX 4070 Super GPU","بطاقة رسومات NVIDIA بذاكرة 12GB GDDR6X للألعاب 4K.",22000m,10,v7.VendorProfile!,cats[8]){ Brand="NVIDIA",     Sold=5, Thumbnail=ress[24],CreatedAt=DateTime.UtcNow.AddDays(-35) },
+                new("DXRacer Gaming Chair RGB","كرسي ألعاب مريح بدعم قطني وإضاءة RGB.",1800m,35,v7.VendorProfile!,cats[8]){ Brand="DXRacer",    Sold=16,Thumbnail=ress[25],CreatedAt=DateTime.UtcNow.AddDays(-30) },
+
+                // ── v8 Hassan Smart Home ───────────────────────────────
+                new("Amazon Echo Dot 5th Gen","مكبر صوت ذكي Alexa للتحكم في المنزل الذكي.",1200m,100,v8.VendorProfile!,cats[9]){ Brand="Amazon",     Sold=72,Thumbnail=ress[26],CreatedAt=DateTime.UtcNow.AddDays(-48) },
+                new("Google Nest Thermostat","منظم حرارة ذكي يتعلم جدولك ويوفر الطاقة تلقائياً.",2500m,45,v8.VendorProfile!,cats[9]){ Brand="Google",     Sold=19,Thumbnail=ress[27],CreatedAt=DateTime.UtcNow.AddDays(-43) },
+                new("Ring Video Doorbell Pro 2","جرس باب ذكي بكاميرا 3D Motion Detection.",3200m,35,v8.VendorProfile!,cats[9]){ Brand="Ring",       Sold=14,Thumbnail=ress[28],CreatedAt=DateTime.UtcNow.AddDays(-38) },
+                new("TP-Link Deco XE75 WiFi 6E","راوتر Mesh WiFi 6E بسرعة 7.8 Gbps وتغطية 5000 قدم.",3800m,28,v8.VendorProfile!,cats[9]){ Brand="TP-Link",    Sold=11,Thumbnail=ress[29],CreatedAt=DateTime.UtcNow.AddDays(-33) },
+                new("Aqara Smart Lock U200","قفل باب ذكي ببصمة الإصبع والكود والبطاقة الذكية.",2200m,40,v8.VendorProfile!,cats[9]){ Brand="Aqara",      Sold=8, Thumbnail=ress[30],CreatedAt=DateTime.UtcNow.AddDays(-28) },
+                new("iRobot Roomba j7+ Robot Vacuum","مكنسة روبوت iRobot تتجنب العقبات وتفريغ نفسها تلقائياً.",9500m,20,v8.VendorProfile!,cats[9]){ Brand="iRobot",    Sold=9, Thumbnail=ress[31],CreatedAt=DateTime.UtcNow.AddDays(-23) },
+            };
+            await context.Products.AddRangeAsync(products);
+            await context.SaveChangesAsync();
+
+            // ── PRODUCT ITEMS & SPECIFICATIONS ──────────────────────────────
+            var piList = new List<ProductItem>
+            {
+                new ProductItem(products[0],"Black Titanium","256GB"), new ProductItem(products[0],"White Titanium","512GB"), new ProductItem(products[0],"Desert Titanium","1TB"),
+                new ProductItem(products[1],"Space Black","1TB SSD"),  new ProductItem(products[1],"Silver","2TB SSD"),
+                new ProductItem(products[2],"Titanium Black","256GB"), new ProductItem(products[2],"Titanium Violet","512GB"),
+                new ProductItem(products[4],"Black","One Size"),       new ProductItem(products[4],"Silver","One Size"),
+                new ProductItem(products[5],"White","One Size"),
+                new ProductItem(products[6],"Blue","64GB"),            new ProductItem(products[6],"Starlight","256GB"),
+                new ProductItem(products[12],"Midnight","41mm"),        new ProductItem(products[12],"Starlight","45mm"), new ProductItem(products[12],"Red","41mm"),
+                new ProductItem(products[18],"White/Black","40"),       new ProductItem(products[18],"Black/Red","42"),   new ProductItem(products[18],"Triple White","44"),
+                new ProductItem(products[19],"Core Black","41"),        new ProductItem(products[19],"Cloud White","43"),
+                new ProductItem(products[20],"White","S"),              new ProductItem(products[20],"White","M"),        new ProductItem(products[20],"White","L"),
+                new ProductItem(products[20],"Black","M"),              new ProductItem(products[20],"Navy","M"),
+                new ProductItem(products[21],"Blue Denim","30"),        new ProductItem(products[21],"Blue Denim","32"),  new ProductItem(products[21],"Dark Denim","34"),
+                new ProductItem(products[22],"501 Blue","32"),          new ProductItem(products[22],"501 Black","32"),
+                new ProductItem(products[23],"Black","M"),              new ProductItem(products[23],"Navy","L"),         new ProductItem(products[23],"Gray","XL"),
+                new ProductItem(products[24],"White","40"),             new ProductItem(products[24],"Black","42"),
+                new ProductItem(products[32],"Charcoal","40oz"),        new ProductItem(products[32],"Cream","40oz"),     new ProductItem(products[32],"Rose Quartz","40oz"),
+                new ProductItem(products[42],"Purple","Standard"),      new ProductItem(products[42],"Teal","Standard"),  new ProductItem(products[42],"Black","Standard"),
+                new ProductItem(products[43],"Blue/White","40"),        new ProductItem(products[43],"Black/Gray","42"),  new ProductItem(products[43],"White/Red","44"),
+                new ProductItem(products[47],"Black","S"),              new ProductItem(products[47],"Black","M"),        new ProductItem(products[47],"Black","L"),
+            };
+
+            var specs = new List<Specifications>
+            {
+                new Specifications(piList[0], "Screen", "6.7-inch Super Retina XDR"),
+                new Specifications(piList[0], "Processor", "A18 Pro Chip"),
+                new Specifications(piList[0], "RAM", "8GB"),
+                new Specifications(piList[3], "Processor", "Apple M3 Max"),
+                new Specifications(piList[3], "RAM", "48GB Unified Memory"),
+                new Specifications(piList[3], "Storage", "1TB SSD"),
+            };
+            await context.ProductsItems.AddRangeAsync(piList);
+            await context.Specifications.AddRangeAsync(specs);
+
+            // ── CART ITEMS ─────────────────────────────────────────────────
+            b1.Cart.AddItem(products[0], 1);
+            b1.Cart.AddItem(products[5], 2);
+            b2.Cart.AddItem(products[20], 3);
+            b2.Cart.AddItem(products[21], 1);
+            b3.Cart.AddItem(products[42], 1);
+            b3.Cart.AddItem(products[49], 2);
+            b4.Cart.AddItem(products[60], 1);
+            b5.Cart.AddItem(products[32], 2);
+
+            // ── WISHLIST ITEMS ─────────────────────────────────────────────
+            b1.Wishlist.Products.Add(products[1]);
+            b1.Wishlist.Products.Add(products[2]);
+            b2.Wishlist.Products.Add(products[18]);
+            b2.Wishlist.Products.Add(products[53]);
+            b3.Wishlist.Products.Add(products[27]);
+            b3.Wishlist.Products.Add(products[71]);
+            b4.Wishlist.Products.Add(products[81]);
+            b4.Wishlist.Products.Add(products[11]);
+
+            await context.SaveChangesAsync();
+
+            // ── ORDERS ─────────────────────────────────────────────────────
+            Order CreateOrder(ApplicationUser user, string address, DateTime date, OrderStatus status, bool isPaid, params (int prodIdx, int qty)[] items)
+            {
+                var orderItems = items.Select(i => new OrderItem("temp-id", products[i.prodIdx], i.qty)).ToList();
+                var order = new Order(user.Id, user, orderItems)
+                {
+                    ShippingAddress = address,
+                    CreatedAt = date
+                };
+
+                foreach (var item in order.orderItems)
+                {
+                    item.OrderId = order.Id;
+                }
+
+                if (status != OrderStatus.NotActived) order.UpdateStatus(status);
+                if (isPaid) order.MarkAsPaid();
+
+                return order;
+            }
+
+            var orders = new List<Order>
+            {
+                CreateOrder(b1, "123 شارع الهرم، الجيزة",     DateTime.UtcNow.AddDays(-25), OrderStatus.Delivered,  true,  (4,1), (20,2)),
+                CreateOrder(b1, "123 شارع الهرم، الجيزة",     DateTime.UtcNow.AddDays(-8),  OrderStatus.Processing, true,  (0,1), (76,1)),
+                CreateOrder(b2, "45 شارع النيل، القاهرة",     DateTime.UtcNow.AddDays(-15), OrderStatus.Shipped,   true,  (21,2), (18,1)),
+                CreateOrder(b2, "45 شارع النيل، القاهرة",     DateTime.UtcNow.AddDays(-2),  OrderStatus.Pending,   false, (3,1)),
+                CreateOrder(b3, "78 شارع الجامعة، المنصورة",  DateTime.UtcNow.AddDays(-10), OrderStatus.Delivered,  true,  (49,3), (42,1)),
+                CreateOrder(b3, "78 شارع الجامعة، المنصورة",  DateTime.UtcNow.AddDays(-1),  OrderStatus.Cancelled, false, (60,1)),
+                CreateOrder(b4, "12 شارع الثورة، الإسكندرية",DateTime.UtcNow.AddDays(-20), OrderStatus.Delivered,  true,  (27,1), (53,2)),
+                CreateOrder(b4, "12 شارع الثورة، الإسكندرية",DateTime.UtcNow.AddDays(-4),  OrderStatus.Processing, true,  (5,1), (12,1)),
+                CreateOrder(b5, "33 شارع الفردوس، طنطا",     DateTime.UtcNow.AddDays(-18), OrderStatus.Delivered,  true,  (50,2), (32,3)),
+                CreateOrder(b5, "33 شارع الفردوس، طنطا",     DateTime.UtcNow.AddDays(-6),  OrderStatus.Shipped,   true,  (1,1), (8,1)),
+            };
+            await context.Orders.AddRangeAsync(orders);
+            await context.SaveChangesAsync();
+
+            // ── REVIEWS ────────────────────────────────────────────────────
+            var revs = new List<Review>
+            {
+                new Review(products[0], b1, 5, "أفضل هاتف استخدمته! الكاميرا مذهلة وشريحة A18 Pro تجعله أسرع هاتف في السوق.")      { CreatedAt=DateTime.UtcNow.AddDays(-22) },
+                new Review(products[0], b2, 4, "هاتف رائع جداً لكن السعر مرتفع. الكاميرا والتصميم يستحقان التقييم العالي.")         { CreatedAt=DateTime.UtcNow.AddDays(-19) },
+                new Review(products[0], b3, 5, "اشتريته منذ شهر ولا أندم. أداء استثنائي وبطارية تدوم اليوم كاملاً.")                { CreatedAt=DateTime.UtcNow.AddDays(-15) },
+                new Review(products[4], b1, 5, "سماعات رائعة جداً! إلغاء الضوضاء ممتاز وجودة الصوت تفوق التوقعات.")                { CreatedAt=DateTime.UtcNow.AddDays(-30) },
+                new Review(products[4], b4, 5, "أفضل سماعات اشتريتها. البطارية تدوم 30 ساعة والصوت نقي جداً.")                     { CreatedAt=DateTime.UtcNow.AddDays(-25) },
+                new Review(products[5], b2, 5, "AirPods Pro 2 ذات جودة استثنائية. الصوت المحيطي يجعلك في قاعة موسيقى.")            { CreatedAt=DateTime.UtcNow.AddDays(-18) },
+                new Review(products[18], b1, 4, "حذاء مريح جداً للاستخدام اليومي. التصميم عصري والجودة ممتازة.")                     { CreatedAt=DateTime.UtcNow.AddDays(-35) },
+                new Review(products[18], b5, 5, "أفضل حذاء Nike اشتريته في حياتي. الراحة لا تُوصف.")                                 { CreatedAt=DateTime.UtcNow.AddDays(-28) },
+                new Review(products[20], b2, 5, "تيشيرت بجودة خيالية وسعر مناسب. القطن المصري فرق كبير في النعومة.")                { CreatedAt=DateTime.UtcNow.AddDays(-22) },
+                new Review(products[20], b3, 4, "خامة ممتازة وخياطة محكمة. اشتريت 5 قطع وكلها بنفس الجودة.")                         { CreatedAt=DateTime.UtcNow.AddDays(-18) },
+                new Review(products[42], b1, 5, "حصيرة يوغا ذات جودة عالية جداً. مضادة للانزلاق وسهلة التنظيف.")                    { CreatedAt=DateTime.UtcNow.AddDays(-28) },
+                new Review(products[49], b3, 5, "كتاب غيّر حياتي فعلاً! معلومات مبنية على أبحاث علمية ومقدمة ببساطة.")              { CreatedAt=DateTime.UtcNow.AddDays(-45) },
+                new Review(products[49], b4, 5, "من أفضل الكتب التي قرأتها. أنصح به لكل شخص يريد تغيير عاداته.")                    { CreatedAt=DateTime.UtcNow.AddDays(-40) },
+                new Review(products[49], b5, 4, "كتاب ممتاز جداً. قرأته مرتين وفي كل مرة أكتشف شيئاً مفيداً.")                      { CreatedAt=DateTime.UtcNow.AddDays(-35) },
+                new Review(products[27], b2, 4, "ماكينة قهوة ممتازة وسهلة الاستخدام. القهوة تطلع بجودة عالية.")                     { CreatedAt=DateTime.UtcNow.AddDays(-20) },
+                new Review(products[53], b4, 5, "مجموعة رائعة! بشرتي تحسنت بشكل ملحوظ بعد أسبوعين فقط.")                            { CreatedAt=DateTime.UtcNow.AddDays(-15) },
+                new Review(products[60], b3, 5, "LEGO رائع جداً! التجميع ممتع وتفاصيل Ferrari دقيقة جداً.")                           { CreatedAt=DateTime.UtcNow.AddDays(-10) },
+                new Review(products[76], b5, 5, "Alexa ذكية جداً وتتحكم في كل أجهزة المنزل الذكي بسهولة.")                           { CreatedAt=DateTime.UtcNow.AddDays(-8)  },
+                new Review(products[32], b1, 5, "الكوب الأفضل على الإطلاق. يحافظ على البرودة طوال اليوم حتى في الحر الشديد.")        { CreatedAt=DateTime.UtcNow.AddDays(-6)  },
+                new Review(products[32], b2, 5, "اشتريت 3 كوبات للعائلة. الجودة رائعة والألوان جميلة. أفضل كوب جربته.")              { CreatedAt=DateTime.UtcNow.AddDays(-4)  },
+                new Review(products[12], b4, 4, "ساعة Apple رائعة مع تتبع صحي دقيق جداً. أنصح بها لكل مهتم بصحته.")                 { CreatedAt=DateTime.UtcNow.AddDays(-14) },
+                new Review(products[71], b3, 5, "Xbox Series X بقوة هائلة وألعاب بجودة 4K مذهلة. الأفضل في فئته.")                  { CreatedAt=DateTime.UtcNow.AddDays(-48) },
+                new Review(products[78], b5, 4, "Google Nest ذكي جداً ووفّر في فاتورة الكهرباء بشكل ملحوظ.")                          { CreatedAt=DateTime.UtcNow.AddDays(-38) },
+            };
+            await context.Reviews.AddRangeAsync(revs);
+
+            var replies = new List<ReviewReply>
+            {
+                new ReviewReply(revs[0], b2, "صحيح! الكاميرا خاصةً في الليل مذهلة جداً.")         { CreatedAt=DateTime.UtcNow.AddDays(-21) },
+                new ReviewReply(revs[3], b4, "موافق 100%! أفضل سماعات في السوق دون منازع.")        { CreatedAt=DateTime.UtcNow.AddDays(-29) },
+                new ReviewReply(revs[11],b5, "أنا أيضاً قرأته ومطابق لما قلته تماماً. رائع.")      { CreatedAt=DateTime.UtcNow.AddDays(-44) },
+                new ReviewReply(revs[7], b3, "صح كلامك! اشتريت نفس الحذاء وأنا سعيد جداً.")       { CreatedAt=DateTime.UtcNow.AddDays(-27) },
+                new ReviewReply(revs[18],b3, "نفس التجربة! الكوب معي من ساعة الصبح لآخر الليل.")  { CreatedAt=DateTime.UtcNow.AddDays(-5)  },
+            };
+            
+            revs[0].AddReply(replies[0]);
+            revs[3].AddReply(replies[1]);
+            revs[11].AddReply(replies[2]);
+            revs[7].AddReply(replies[3]);
+            revs[18].AddReply(replies[4]);
+
+            await context.ReviewReplies.AddRangeAsync(replies);
+
+            // ── OFFERS & SUBSCRIBES ────────────────────────────────────────
+            await context.Offers.AddRangeAsync(new List<Offer>
+            {
+                new Offer(products[0], 15m, DateTime.UtcNow.AddMonths(1), 50),
+                new Offer(products[4], 10m, DateTime.UtcNow.AddDays(15), null),
+                new Offer(products[20], 20m, DateTime.UtcNow.AddMonths(2), 100),
+                new Offer(products[49], 30m, DateTime.UtcNow.AddDays(10), 200),
+                new Offer(products[71], 5m, DateTime.UtcNow.AddMonths(3), null),
+                new Offer(products[32], 10m, DateTime.UtcNow.AddDays(20), 150),
+            });
+
+            await context.Subscribes.AddRangeAsync(new List<Subscribe>
+            {
+                new Subscribe(b1.Email, b1, cats[0]),
+                new Subscribe(b2.Email, b2, cats[1]),
+                new Subscribe(b3.Email, b3, cats[4]),
+                new Subscribe(b4.Email, b4, cats[8]),
+                new Subscribe(b5.Email, b5, cats[2]),
+            });
+
+            await context.SaveChangesAsync();
+        }
+    }
+}

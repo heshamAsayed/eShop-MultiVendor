@@ -1,7 +1,12 @@
 using AutoMapper;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SwiftCart.Application.Services.Interfaces.Vendors;
+using SwiftCart.Application.DTOs.Product;
+using SwiftCart.Application.Features.Category.GetCategories;
+using SwiftCart.Application.Features.Product.AddProduct;
+using SwiftCart.Application.Features.Vendor.GetVendorProfileByUser;
+using SwiftCart.Models.Category;
 using System.Security.Claims;
 
 namespace SwiftCart.Controllers
@@ -9,16 +14,16 @@ namespace SwiftCart.Controllers
     [Authorize]
     public class VendorProductController : Controller
     {
-        private readonly IVendorProfileService _vendorService;
+        private readonly IMediator _mediator;
         private readonly IMapper _mapper;
         private readonly ILogger<VendorProductController> _logger;
 
         public VendorProductController(
-            IVendorProfileService vendorService,
+            IMediator mediator,
             IMapper mapper,
             ILogger<VendorProductController> logger)
         {
-            _vendorService = vendorService;
+            _mediator = mediator;
             _mapper = mapper;
             _logger = logger;
         }
@@ -31,13 +36,21 @@ namespace SwiftCart.Controllers
                 return Unauthorized();
 
             // Check if user is a vendor
-            var vendorResult = await _vendorService.GetVendorProfileByUserIdAsync(userId);
+            var vendorResult = await _mediator.Send(new GetVendorProfileByUserQuery(userId));
             if (!vendorResult.IsSuccess)
             {
                 TempData["Error"] = "Only vendors can add products. Please become a vendor first.";
                 return RedirectToAction("Profile", "Account");
             }
 
+            var categories = await _mediator.Send(new GetCategoriesQuery());
+            if (categories.Data == null)
+            {
+                TempData["Error"] = "Categories are not available right now.";
+                return View();
+            }
+
+            ViewBag.Categories = _mapper.Map<IList<GetCategories>>(categories.Data.ToList());
             return View();
         }
 
@@ -49,7 +62,7 @@ namespace SwiftCart.Controllers
                 return Unauthorized();
 
             // Check if user is a vendor
-            var vendorResult = await _vendorService.GetVendorProfileByUserIdAsync(userId);
+            var vendorResult = await _mediator.Send(new GetVendorProfileByUserQuery(userId));
             if (!vendorResult.IsSuccess)
             {
                 TempData["Error"] = "Only vendors can add products.";
@@ -58,9 +71,24 @@ namespace SwiftCart.Controllers
 
             try
             {
-                var productName = form["name"].ToString();
-                var price = decimal.Parse(form["price"].ToString());
-                var stock = int.Parse(form["stock"].ToString());
+                var product = new CreateProduct
+                {
+                    Name = form["name"].ToString(),
+                    Description = form["description"].ToString(),
+                    ThumbnailUrl = form["thumbnailUrl"].ToString(),
+                    Brand = form["brand"].ToString(),
+                    CategoryId = form["categoryId"].ToString(),
+                    SellerId = userId,
+                    Price = decimal.Parse(form["price"].ToString()),
+                    Stock = int.Parse(form["stock"].ToString())
+                };
+
+                var result = await _mediator.Send(new AddProductCommand(product));
+                if (!result.IsSuccess)
+                {
+                    TempData["Error"] = result.Message ?? "An error occurred while adding the product";
+                    return RedirectToAction("AddProduct");
+                }
 
                 TempData["Success"] = "Product added successfully!";
                 return RedirectToAction("Index", "Product");

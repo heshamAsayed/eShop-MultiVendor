@@ -93,21 +93,30 @@ app.MapRazorPages()
 
 try
 {
+    // using (var scope = app.Services.CreateScope())
+    // {
+    //     var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+    //     var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+
+    //     try
+    //     {
+    //         await AppDBContextSeed.SeedAdminUserAsync(userManager, config);
+    //         Console.WriteLine("? Admin user seeded successfully");
+    //     }
+    //     catch (Exception seedEx)
+    //     {
+    //         Console.WriteLine($"? Warning: Could not seed admin user: {seedEx.Message}");
+    //         // Don't stop the app if seeding fails
+    //     }
+    // }
+
+
     using (var scope = app.Services.CreateScope())
     {
+        var context = scope.ServiceProvider.GetRequiredService<AppDBContext>();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
-
-        try
-        {
-            await AppDBContextSeed.SeedAdminUserAsync(userManager, config);
-            Console.WriteLine("? Admin user seeded successfully");
-        }
-        catch (Exception seedEx)
-        {
-            Console.WriteLine($"? Warning: Could not seed admin user: {seedEx.Message}");
-            // Don't stop the app if seeding fails
-        }
+        
+        await FullSeedData.SeedFullDataAsync(context, userManager);
     }
 }
 catch (Exception ex)

@@ -1,7 +1,8 @@
-using AutoMapper;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SwiftCart.Application.Services.Interfaces.Orders;
+using SwiftCart.Application.Features.Order.CreateOrder;
+using SwiftCart.Application.Features.Order.GetOrderById;
 using SwiftCart.Application.DTOs.Orders;
 using System.Security.Claims;
 
@@ -10,18 +11,12 @@ namespace SwiftCart.Controllers
     [Authorize]
     public class CheckoutController : Controller
     {
-        private readonly IOrderService _orderService;
-        private readonly IMapper _mapper;
-        private readonly ILogger<CheckoutController> _logger;
+        private readonly IMediator _mediator;
 
         public CheckoutController(
-            IOrderService orderService,
-            IMapper mapper,
-            ILogger<CheckoutController> logger)
+            IMediator mediator)
         {
-            _orderService = orderService;
-            _mapper = mapper;
-            _logger = logger;
+            _mediator = mediator;
         }
 
         [HttpGet]
@@ -45,7 +40,7 @@ namespace SwiftCart.Controllers
 
             orderDto.UserId = userId;
 
-            var result = await _orderService.CreateOrderAsync(userId, orderDto);
+            var result = await _mediator.Send(new CreateOrderCommand(userId, orderDto));
 
             if (!result.IsSuccess)
             {
@@ -60,7 +55,7 @@ namespace SwiftCart.Controllers
         [HttpGet]
         public async Task<IActionResult> OrderConfirmation(string orderId)
         {
-            var result = await _orderService.GetOrderByIdAsync(orderId);
+            var result = await _mediator.Send(new GetOrderByIdQuery(orderId));
 
             if (!result.IsSuccess)
                 return NotFound();

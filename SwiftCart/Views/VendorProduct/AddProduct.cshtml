@@ -1,5 +1,7 @@
 @{
     ViewData["Title"] = "Add Product - SwiftCart";
+    var categories = ViewBag.Categories as IEnumerable<SwiftCart.Models.Category.GetCategories>
+        ?? Enumerable.Empty<SwiftCart.Models.Category.GetCategories>();
 }
 
 <!-- Custom CSS -->
@@ -55,11 +57,10 @@
                                 <label class="form-label" for="categoryId">Category *</label>
                                 <select class="form-control" id="categoryId" name="categoryId" required>
                                     <option value="">Select Category</option>
-                                    <option value="1">Electronics</option>
-                                    <option value="2">Fashion</option>
-                                    <option value="3">Home & Garden</option>
-                                    <option value="4">Sports</option>
-                                    <option value="5">Books</option>
+                                    @foreach (var category in categories)
+                                    {
+                                        <option value="@category.Id">@category.Name</option>
+                                    }
                                 </select>
                             </div>
                         </div>

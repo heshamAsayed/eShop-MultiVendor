@@ -1,8 +1,10 @@
 using AutoMapper;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SwiftCart.Application.DTOs.Product;
-using SwiftCart.Application.Services.Interfaces.Reviews;
+using SwiftCart.Application.Features.Review.AddReviewReply;
+using SwiftCart.Application.Features.Review.CreateReview;
 using SwiftCart.Models.Reviews;
 using System.Security.Claims;
 
@@ -10,12 +12,12 @@ namespace SwiftCart.Controllers
 {
     public class ReviewController : Controller
     {
-        private readonly IReviewService _reviewService;
+        private readonly IMediator _mediator;
         private readonly IMapper _mapper;
 
-        public ReviewController(IReviewService reviewService, IMapper mapper)
+        public ReviewController(IMediator mediator, IMapper mapper)
         {
-            _reviewService = reviewService;
+            _mediator = mediator;
             _mapper = mapper;
         }
 
@@ -30,7 +32,7 @@ namespace SwiftCart.Controllers
 
             model.UserId = userId;
             var dto = _mapper.Map<CreateReviewDto>(model);
-            var result = await _reviewService.CreateReviewAsync(userId, dto);
+            var result = await _mediator.Send(new CreateReviewCommand(userId, dto));
 
             if (!result.IsSuccess)
                 TempData["Error"] = result.Message ?? "Could not add your review.";
@@ -54,7 +56,7 @@ namespace SwiftCart.Controllers
             dto.ReviewId = model.ReviewId;
             dto.UserId = userId;
 
-            var result = await _reviewService.AddReplyToReviewAsync(model.ReviewId, userId, dto);
+            var result = await _mediator.Send(new AddReviewReplyCommand(model.ReviewId, userId, dto));
 
             if (!result.IsSuccess)
                 TempData["Error"] = result.Message ?? "Could not post your reply.";

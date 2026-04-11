@@ -1,19 +1,23 @@
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using SwiftCart.Application.Features.Contact.ContactPage;
+using SwiftCart.Application.Features.Contact.SendContactMessage;
 
 namespace SwiftCart.Controllers
 {
     public class ContactController : Controller
     {
-        private readonly ILogger<ContactController> _logger;
+        private readonly IMediator _mediator;
 
-        public ContactController(ILogger<ContactController> logger)
+        public ContactController(IMediator mediator)
         {
-            _logger = logger;
+            _mediator = mediator;
         }
 
         [HttpGet]
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
+            await _mediator.Send(new ContactPageQuery());
             return View();
         }
 
@@ -28,14 +32,17 @@ namespace SwiftCart.Controllers
 
             try
             {
-                // TODO: Implement email sending service
-                _logger.LogInformation($"Contact message received from {email}: {subject}");
+                var result = await _mediator.Send(new SendContactMessageCommand(firstName, lastName, email, subject, message));
+                if (!result.IsSuccess)
+                {
+                    TempData["Error"] = result.Message ?? "An error occurred while sending your message. Please try again.";
+                    return RedirectToAction("Index");
+                }
 
-                TempData["Success"] = "Thank you for your message! We'll get back to you within 24 hours.";
+                TempData["Success"] = result.Message;
             }
             catch (Exception ex)
             {
-                _logger.LogError($"Error sending contact message: {ex.Message}");
                 TempData["Error"] = "An error occurred while sending your message. Please try again.";
             }
 
