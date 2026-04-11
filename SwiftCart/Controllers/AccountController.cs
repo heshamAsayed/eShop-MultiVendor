@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -7,10 +7,12 @@ using SwiftCart.Application.DTOs.Identity;
 using SwiftCart.Application.DTOs.Identity.Vendor;
 using SwiftCart.Application.Features.Account.Account;
 using SwiftCart.Application.Features.Account.Register;
+using SwiftCart.Application.Features.Order.GetUserOrders;
 using SwiftCart.Application.Services.Interfaces.Auth;
 using SwiftCart.Application.Services.Interfaces.Vendors;
 using SwiftCart.Core.Entities.Identity;
 using SwiftCart.Models.Identity;
+using SwiftCart.Models.Orders;
 using System.Security.Claims;
 
 namespace SwiftCart.Controllers
@@ -121,6 +123,12 @@ namespace SwiftCart.Controllers
             var vendorResult = await _vendorService.GetVendorProfileByUserIdAsync(userId);
             ViewBag.IsVendor = vendorResult.IsSuccess;
             ViewBag.VendorProfile = vendorResult.Data;
+
+            var ordersResult = await _mediator.Send(new GetUserOrdersQuery(userId));
+            if (ordersResult.IsSuccess && ordersResult.Data != null)
+                ViewBag.UserOrders = _mapper.Map<List<GetOrderModel>>(ordersResult.Data.ToList());
+            else
+                ViewBag.UserOrders = new List<GetOrderModel>();
 
             return View(user);
         }

@@ -1,7 +1,11 @@
-﻿using AutoMapper;
+using AutoMapper;
+using Microsoft.EntityFrameworkCore;
 using SwiftCart.Application.DTOs.Product;
 using SwiftCart.Application.DTOs.Response;
+using SwiftCart.Application.DTOs.Vendor;
 using SwiftCart.Application.Services.Interfaces;
+using SwiftCart.Core.Entities.Common;
+using SwiftCart.Core.Entities.Identity;
 using SwiftCart.Core.Entities.Products;
 using SwiftCart.Core.Interfaces;
 
@@ -9,10 +13,34 @@ namespace SwiftCart.Application.Services.Implementation
 {
     public class ProductService(IUnitOfWork _unitOfWork, IMapper _mapper) : IProductService
     {
-        //Create Product
+        private async Task<VendorProfile?> ResolveVendorByUserIdAsync(string vendorUserId)
+        {
+            var vendors = await _unitOfWork.VendorProfiles.GetAllWithIncludesAsync(v => v.User);
+            return vendors?.FirstOrDefault(v => v.User.Id == vendorUserId);
+        }
+
         public async Task<ServiceResponse<GetProduct>> CreateProduct(CreateProduct product)
         {
+            if (string.IsNullOrWhiteSpace(product.SellerId))
+                return ServiceResponse<GetProduct>.Failure("Seller is required");
+
+            var vendor = await _unitOfWork.VendorProfiles.GetByIDAsync(product.SellerId)
+                ?? await ResolveVendorByUserIdAsync(product.SellerId);
+            if (vendor == null)
+                return ServiceResponse<GetProduct>.Failure("Vendor not found");
+
+            var category = await _unitOfWork.Categories.GetByIDAsync(product.CategoryId);
+            if (category == null)
+                return ServiceResponse<GetProduct>.Failure("Category not found");
+
+            if (string.IsNullOrWhiteSpace(product.ThumbnailUrl))
+                return ServiceResponse<GetProduct>.Failure("Thumbnail is required");
+
             var entityMap = _mapper.Map<Product>(product);
+            entityMap.Vendor = vendor;
+            entityMap.Category = category;
+            entityMap.Thumbnail = new Resources(product.ThumbnailUrl, true);
+
             await _unitOfWork.Products.AddAsync(entityMap);
             var result = await _unitOfWork.CommitChangeAsync();
             if (result > 0)
@@ -21,11 +49,10 @@ namespace SwiftCart.Application.Services.Implementation
             return ServiceResponse<GetProduct>.Failure("Product Can't Created");
         }
 
-        //Delete Product 
         public async Task<ServiceResponse<GetProduct>> DeleteProduct(string id)
         {
             var product = await _unitOfWork.Products.GetByIDAsync(id);
-            if (await _unitOfWork.Products.GetByIDAsync(id) == null)
+            if (product == null)
                 return ServiceResponse<GetProduct>.Failure("The Product Not Found");
 
             await _unitOfWork.Products.DeleteByIdAsync(id);
@@ -34,16 +61,16 @@ namespace SwiftCart.Application.Services.Implementation
                ServiceResponse<GetProduct>.Failure("Product Can't Deleted");
         }
 
-        //Retriver one
         public async Task<ServiceResponse<GetProduct>?> GetProductById(string id)
         {
-            var product = await _unitOfWork.Products.GetByIDAsync(id);
+            var batch = await _unitOfWork.Products.GetAllWithQueryAsync(q => q.Where(p => p.Id == id));
+            var product = batch?.FirstOrDefault();
             if (product == null)
                 return null;
             var entityMap = _mapper.Map<GetProduct>(product);
             return ServiceResponse<GetProduct>.Success(entityMap);
         }
-        //Retriver All
+
         public async Task<ServiceResponse<IEnumerable<GetProduct>>> GetProductsAsync()
         {
             var Products = await _unitOfWork.Products.GetAllAsync();
@@ -52,7 +79,6 @@ namespace SwiftCart.Application.Services.Implementation
                 "Reterival All Products Succesfully");
         }
 
-        //Update Product 
         public async Task<ServiceResponse<GetProduct>> UpdateProduct(UpdateProduct product)
         {
             var existingProduct = await _unitOfWork.Products.GetByIDAsync(product.Id);
@@ -60,7 +86,21 @@ namespace SwiftCart.Application.Services.Implementation
             if (existingProduct == null)
                 return ServiceResponse<GetProduct>.Failure("The Product Not Found");
 
-            _mapper.Map(product, existingProduct);
+            var category = await _unitOfWork.Categories.GetByIDAsync(product.CategoryId);
+            if (category == null)
+                return ServiceResponse<GetProduct>.Failure("Category not found");
+
+            existingProduct.Name = product.Name;
+            existingProduct.Description = product.Description;
+            existingProduct.Price = product.Price;
+            existingProduct.Stock = product.Stock;
+            existingProduct.Brand = product.Brand;
+            existingProduct.Category = category;
+            existingProduct.UpdatedAt = DateTime.UtcNow;
+
+            if (!string.IsNullOrWhiteSpace(product.ThumbnailUrl))
+                existingProduct.Thumbnail = new Resources(product.ThumbnailUrl, true);
+
             _unitOfWork.Products.UpdateAsync(existingProduct);
             await _unitOfWork.CommitChangeAsync();
 
@@ -88,6 +128,44 @@ namespace SwiftCart.Application.Services.Implementation
                 "Products retrieved successfully");
         }
 
+        public async Task<ServiceResponse<IEnumerable<VendorProductRowDto>>> GetVendorProductsAsync(string vendorUserId)
+        {
+            var vendor = await ResolveVendorByUserIdAsync(vendorUserId);
+            if (vendor == null)
+                return ServiceResponse<IEnumerable<VendorProductRowDto>>.Failure("Vendor profile not found");
 
+            var products = await _unitOfWork.Products.GetAllWithQueryAsync(q =>
+                q.Where(p => p.Vendor.Id == vendor.Id).OrderBy(p => p.Name));
+
+            var list = products ?? Enumerable.Empty<Product>();
+            return ServiceResponse<IEnumerable<VendorProductRowDto>>.Success(
+                _mapper.Map<IEnumerable<VendorProductRowDto>>(list),
+                "Products retrieved successfully");
+        }
+
+        public async Task<ServiceResponse<bool>> SoftDeleteProductAsync(string productId, string vendorUserId)
+        {
+            var vendor = await ResolveVendorByUserIdAsync(vendorUserId);
+            if (vendor == null)
+                return ServiceResponse<bool>.Failure("Vendor profile not found");
+
+            var batch = await _unitOfWork.Products.GetAllWithQueryAsync(q =>
+                q.Include(p => p.Vendor).Where(p => p.Id == productId));
+            var product = batch?.FirstOrDefault();
+            if (product == null)
+                return ServiceResponse<bool>.Failure("Product not found");
+
+            if (product.Vendor?.Id != vendor.Id)
+                return ServiceResponse<bool>.Failure("You do not own this product");
+
+            product.IsDeleted = true;
+            product.UpdatedAt = DateTime.UtcNow;
+            _unitOfWork.Products.UpdateAsync(product);
+            var result = await _unitOfWork.CommitChangeAsync();
+
+            return result > 0
+                ? ServiceResponse<bool>.Success(true, "Product removed from catalog")
+                : ServiceResponse<bool>.Failure("Could not update product");
+        }
     }
 }

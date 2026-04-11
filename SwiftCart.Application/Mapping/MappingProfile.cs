@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using SwiftCart.Application.DTOs.Carts;
 using SwiftCart.Application.DTOs.Category;
 using SwiftCart.Application.DTOs.Identity;
@@ -9,6 +9,7 @@ using SwiftCart.Application.DTOs.Offers;
 using SwiftCart.Application.DTOs.Orders;
 using SwiftCart.Application.DTOs.Product;
 using SwiftCart.Application.DTOs.Subscribes;
+using SwiftCart.Application.DTOs.Vendor;
 using SwiftCart.Application.DTOs.WishLists;
 using SwiftCart.Core.Entities.Carts;
 using SwiftCart.Core.Entities.Categories;
@@ -87,7 +88,21 @@ namespace SwiftCart.Application.Mapping
                 .ForMember(dest => dest.VendorProfile,
                     opt => opt.MapFrom(src => src.VendorProfile));
 
-            CreateMap<VendorProfileDto, VendorProfile>().ReverseMap();
+            CreateMap<VendorProfile, VendorProfileDto>()
+                .ConstructUsing(src => new VendorProfileDto(
+                    src.Id,
+                    src.StoreName,
+                    src.IsApproved,
+                    src.JoinedAt,
+                    src.Description,
+                    src.PhoneNumber,
+                    src.Location));
+
+            // ✅ NEW: BecomeVendorDto → VendorProfile mapping
+            CreateMap<BecomeVendorDto, VendorProfile>()
+                .ForMember(dest => dest.User, opt => opt.Ignore())
+                .ForMember(dest => dest.IsApproved, opt => opt.Ignore())
+                .ForMember(dest => dest.JoinedAt, opt => opt.Ignore());
 
             CreateMap<RegisterDto, ApplicationUser>()
                 .ConstructUsing(src => new ApplicationUser(src.Email, src.FullName))
@@ -146,7 +161,14 @@ namespace SwiftCart.Application.Mapping
                 .ForMember(dest => dest.User, opt => opt.Ignore());
             //.ForMember(dest => dest.OrderNumber, opt => opt.Ignore());
 
-            CreateMap<GetOrderDto, Order>().ReverseMap();
+            CreateMap<Order, GetOrderDto>()
+                .ForMember(dest => dest.Items, opt => opt.MapFrom(src => src.orderItems))
+                .ForMember(dest => dest.Status, opt => opt.MapFrom(src => src.Status.ToString()))
+                .ForMember(dest => dest.TotalAmount, opt => opt.MapFrom(src => src.TotalAmount));
+
+            CreateMap<GetOrderDto, Order>()
+                .ForMember(dest => dest.orderItems, opt => opt.Ignore())
+                .ForMember(dest => dest.User, opt => opt.Ignore());
 
             CreateMap<UpdateOrderDto, Order>();
 
@@ -157,9 +179,31 @@ namespace SwiftCart.Application.Mapping
                 .ForMember(dest => dest.Product, opt => opt.Ignore())
                 .ForMember(dest => dest.Order, opt => opt.Ignore());
 
-            CreateMap<GetOrderItemDto, OrderItem>().ReverseMap()
+            CreateMap<OrderItem, GetOrderItemDto>()
                 .ForMember(dest => dest.ProductName,
-                    opt => opt.MapFrom(src => src.Product.Name));
+                    opt => opt.MapFrom(src => src.Product != null ? src.Product.Name : string.Empty))
+                .ForMember(dest => dest.PriceAtPurchase, opt => opt.MapFrom(src => src.PriceItem))
+                .ForMember(dest => dest.TotalPrice, opt => opt.MapFrom(src => src.TotalPrice));
+
+            CreateMap<GetOrderItemDto, OrderItem>()
+                .ForMember(dest => dest.Product, opt => opt.Ignore())
+                .ForMember(dest => dest.Order, opt => opt.Ignore())
+                .ForMember(dest => dest.PriceItem, opt => opt.MapFrom(src => src.PriceAtPurchase));
+
+            // ============================================
+            // VENDOR DASHBOARD (Entity → DTO)
+            // ============================================
+            CreateMap<Product, VendorProductRowDto>()
+                .ForMember(dest => dest.ReturnsCount, opt => opt.MapFrom(src => src.Retireved));
+
+            CreateMap<Order, VendorOrderSummaryDto>()
+                .ForMember(dest => dest.OrderDate, opt => opt.MapFrom(src => src.CreatedAt))
+                .ForMember(dest => dest.Status, opt => opt.MapFrom(src => src.Status.ToString()))
+                .ForMember(dest => dest.VendorLines, opt => opt.Ignore());
+
+            CreateMap<OrderItem, VendorOrderLineDto>()
+                .ForMember(dest => dest.ProductName,
+                    opt => opt.MapFrom(src => src.Product != null ? src.Product.Name : string.Empty));
 
             // ============================================
             // OFFER MAPPINGS

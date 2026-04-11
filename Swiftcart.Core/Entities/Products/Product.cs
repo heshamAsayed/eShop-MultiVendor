@@ -15,6 +15,7 @@ namespace SwiftCart.Core.Entities.Products
         public int Stock { get; set; }
         public int Sold { get; set; }
         public int Retireved { get; set; } = 0;
+        public bool IsDeleted { get; set; }
 
         // Navigation Properties 
         public virtual VendorProfile Vendor { get; set; }

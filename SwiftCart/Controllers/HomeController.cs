@@ -44,8 +44,9 @@ public class HomeController : Controller
         var productList = _mapper.Map<IList<GetProducts>>(products.Data.ToList());
 
         var productCounts = productList
+            .Where(p => p.CategoryId != null)
             .GroupBy(p => p.CategoryId)
-            .ToDictionary(g => g.Key, g => g.Count());
+            .ToDictionary(g => g.Key!, g => g.Count());
 
         foreach (var category in categoryList)
         {

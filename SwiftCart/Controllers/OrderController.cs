@@ -53,6 +53,12 @@ namespace SwiftCart.Controllers
         }
 
         // ==============================
+        // GET: /Order/GetOrderDetails/{orderId}
+        // ==============================
+        [HttpGet]
+        public Task<IActionResult> GetOrderDetails(string orderId) => Details(orderId);
+
+        // ==============================
         // GET: /Order/Details/{orderId}
         // ==============================
         public async Task<IActionResult> Details(string orderId)

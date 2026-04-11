@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using SwiftCart.Application.DTOs.Carts;
 using SwiftCart.Application.DTOs.Identity;
 using SwiftCart.Application.DTOs.Product;
@@ -54,34 +54,41 @@ namespace SwiftCart.Application.Services.Implementation.CartServices
         }
         public async Task<ServiceResponse<GetCartItemDto>> DecreaseQunatity(int number, GetCartItemDto cartItemDto)
         {
-            var cartItem = await _unitOfWork.CartItems.GetByIDAsync(cartItemDto.CartId);
+            var cartItem = await _unitOfWork.CartItems.GetByIDAsync(cartItemDto.Id);
             if (cartItem == null)
                 return ServiceResponse<GetCartItemDto>.Failure("The product not found in carts");
-            if (number < 0)
-                throw new ArgumentOutOfRangeException("the number shout be postive");
-            cartItem.DecreaseQuantity(number);
+            
+            cartItem.Quantity -= number;
+
+            if (cartItem.Quantity <= 0)
+            {
+                _unitOfWork.CartItems.DeleteAsync(cartItem);
+            }
+            
             var result = await _unitOfWork.CommitChangeAsync();
             return result > 0 ?
-               new ServiceResponse<GetCartItemDto>
-               { Message = "Cart Item Saved ", Data = _mapper.Map<GetCartItemDto>(cartItem) } :
-               new ServiceResponse<GetCartItemDto>
-               { IsSuccess = false, Message = " Item Can't saved ", Data = null };
+               new ServiceResponse<GetCartItemDto> { Message = "Cart Item Saved", Data = _mapper.Map<GetCartItemDto>(cartItem) } :
+               new ServiceResponse<GetCartItemDto> { IsSuccess = false, Message = "Item can't be saved", Data = null };
         }
 
 
         public async Task<ServiceResponse<bool>> DeleteItem(GetProduct product, GetCartDto cartDto)
         {
-            var cart = _mapper.Map<Cart>(await _unitOfWork.Carts.GetByIDAsync(cartDto.Id));
-            if (cart == null)
-                throw new ProdcutNotFoundException("the product not found");
-            cart.DeleteItem(_mapper.Map<Product>(product));
+            var items = await _unitOfWork.CartItems.GetAllWithIncludesAsync(ci => ci.Product, ci => ci.Cart);
+            var cartItem = items?.FirstOrDefault(ci => ci.Cart.Id == cartDto.Id && ci.Product.Id == product.Id);
+            if (cartItem == null)
+                return ServiceResponse<bool>.Failure("Item not found");
+
+            var trackedItem = await _unitOfWork.CartItems.GetByIDAsync(cartItem.Id);
+            if (trackedItem == null)
+                return ServiceResponse<bool>.Failure("Item not found globally");
+
+            _unitOfWork.CartItems.DeleteAsync(trackedItem);
             var result = await _unitOfWork.CommitChangeAsync();
 
-            var cartItem = (await _unitOfWork.Carts.GetAllWithIncludesAsync(c => c.CartItems))
-                .FirstOrDefault(c => c.Id == cartDto.Id);
-            return result > 0 ?
-               ServiceResponse<bool>.Success(true, "item deleted") :
-               ServiceResponse<bool>.Failure(" Item Can't deleted ");
+            return result > 0 
+                ? ServiceResponse<bool>.Success(true, "Item deleted") 
+                : ServiceResponse<bool>.Failure("Item can't be deleted");
         }
 
         public async Task<ServiceResponse<IEnumerable<GetCartItemDto>>> GetCartItems(string userId)
@@ -102,18 +109,20 @@ namespace SwiftCart.Application.Services.Implementation.CartServices
 
         public async Task<ServiceResponse<GetCartItemDto>> IncreaseQunatity(int number, GetCartItemDto cartItemDto)
         {
-            var cartItem = await _unitOfWork.CartItems.GetByIDAsync(cartItemDto.CartId);
+            var cartItem = await _unitOfWork.CartItems.GetByIDAsync(cartItemDto.Id);
             if (cartItem == null)
                 return ServiceResponse<GetCartItemDto>.Failure("The product not found in carts");
+            
             if (number < 0)
-                throw new ArgumentOutOfRangeException("the number shout be postive");
+                throw new ArgumentOutOfRangeException("the number should be positive");
+            
             cartItem.IncreaseQuantity(number);
+            _unitOfWork.CartItems.UpdateAsync(cartItem);
+
             var result = await _unitOfWork.CommitChangeAsync();
             return result > 0 ?
-               new ServiceResponse<GetCartItemDto>
-               { Message = "Cart Item Saved ", Data = _mapper.Map<GetCartItemDto>(cartItem) } :
-               new ServiceResponse<GetCartItemDto>
-               { IsSuccess = false, Message = " Item Can't saved ", Data = null };
+               new ServiceResponse<GetCartItemDto> { Message = "Cart Item Saved", Data = _mapper.Map<GetCartItemDto>(cartItem) } :
+               new ServiceResponse<GetCartItemDto> { IsSuccess = false, Message = "Item can't be saved", Data = null };
         }
 
         public async Task<ServiceResponse<int>> GetCartItemsCountAsync(string userId)

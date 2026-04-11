@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using AutoMapper;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
@@ -205,18 +205,34 @@ namespace SwiftCart.Controllers
                 if (CartItemDto == null)
                     return Json(new { success = false, message = "Invalid Data" });
 
+                var userCartResponse = await _cartService.GetCartItems(userId);
+                if (!userCartResponse.IsSuccess || userCartResponse.Data == null)
+                    return Json(new { success = false, message = "Cart not found" });
+
+                var citem = userCartResponse.Data.FirstOrDefault(item => item.ProductId == CartItemDto.CartItemId);
+                if (citem == null)
+                    return Json(new { success = false, message = "Item not found in cart" });
+
+                int diff = CartItemDto.Quantity - citem.Quantity;
+                if (diff == 0)
+                    return Json(new { success = true, newCount = citem.Quantity });
+
                 var mappedDto = new GetCartItemDto 
                 { 
-                    ProductId = CartItemDto.CartItemId, 
-                    Quantity = CartItemDto.Quantity 
+                    Id = citem.Id,
+                    CartId = citem.CartId,
+                    ProductId = citem.ProductId,
+                    Quantity = citem.Quantity,
+                    ProductName = citem.ProductName,
+                    ProductImage = citem.ProductImage,
+                    ProductPrice = citem.ProductPrice,
+                    TotalPrice = citem.TotalPrice
                 };
-            var citem = (await _cartService.GetCartItems(CartItemDto.CartItemId)).Data.FirstOrDefault(item => item.ProductId == CartItemDto.CartItemId);
 
-
-                if (CartItemDto.Quantity < 1)
-                    await _cartService.DecreaseQunatity(CartItemDto.Quantity, mappedDto);
+                if (diff < 0)
+                    await _cartService.DecreaseQunatity(Math.Abs(diff), mappedDto);
                 else
-                    await _cartService.IncreaseQunatity(CartItemDto.Quantity, mappedDto);
+                    await _cartService.IncreaseQunatity(diff, mappedDto);
 
                 return Json(new { success = true, newCount = CartItemDto.Quantity });
             }

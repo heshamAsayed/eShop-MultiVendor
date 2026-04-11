@@ -1,8 +1,9 @@
-﻿using AutoMapper;
+using AutoMapper;
 using SwiftCart.Application.DTOs.Carts;
 using SwiftCart.Application.DTOs.Category;
 using SwiftCart.Application.DTOs.Identity;
 using SwiftCart.Application.DTOs.Identity.Auth;
+using SwiftCart.Application.DTOs.Identity.Vendor;
 using SwiftCart.Application.DTOs.Offers;
 using SwiftCart.Application.DTOs.Orders;
 using SwiftCart.Application.DTOs.Product;
@@ -81,6 +82,16 @@ namespace SwiftCart.Mapping
                 //.ForMember(dest => dest.CartId, opt => opt.MapFrom(src => src.Cart != null ? src.Cart.Id : null))
                 //.ForMember(dest => dest.WishlistId, opt => opt.MapFrom(src => src.Wishlist != null ? src.Wishlist.Id : null))
                 .ReverseMap();
+
+            CreateMap<VendorProfile, VendorProfileDto>()
+                .ConstructUsing(src => new VendorProfileDto(
+                    src.Id,
+                    src.StoreName,
+                    src.IsApproved,
+                    src.JoinedAt,
+                    src.Description,
+                    src.PhoneNumber,
+                    src.Location));
 
             // ============================================
             // ORDER MAPPINGS

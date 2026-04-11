@@ -1,4 +1,4 @@
-﻿namespace SwiftCart.Application.DTOs.Product
+namespace SwiftCart.Application.DTOs.Product
 {
     public class GetProduct
     {
@@ -9,6 +9,7 @@
         public decimal Price { get; set; }
         public int Stock { get; set; }
         public string? Brand { get; set; }
+        public string CategoryId { get; set; } = string.Empty;
         public string CategoryName { get; set; } = string.Empty;
         public string SellerName { get; set; } = string.Empty;
         public bool IsInStock => Stock > 0;

@@ -59,8 +59,8 @@ namespace SwiftCart.Application.Services.Implementation.CartServices
                 result.Actions.Add($"User verified: {user.Email}");
 
                 // ========== Step 2: احصل على جميع Carts للمستخدم ==========
-                var allCarts = await _unitOfWork.Carts.GetAllAsTrackedAsync();
-                var userCarts = allCarts?.Where(c => c.UserId == userId).ToList() ?? new List<Cart>();
+                var allCarts = await _unitOfWork.Carts.GetAllWithIncludesAsync(c => c.User);
+                var userCarts = allCarts?.Where(c => c.User != null && c.User.Id == userId).ToList() ?? new List<Cart>();
                 Console.WriteLine($"[INFO] Found {userCarts.Count} cart(s) for user");
 
                 // ========== Step 3: معالجة الحالات المختلفة ==========
@@ -70,7 +70,7 @@ namespace SwiftCart.Application.Services.Implementation.CartServices
                 {
                     // ❌ لا توجد أي Cart → أنشئ واحدة جديدة
                     Console.WriteLine($"[⚠️] No cart found - Creating new cart");
-                    primaryCart = new Cart { UserId = userId };
+                    primaryCart = new Cart(user);
                     await _unitOfWork.Carts.AddAsync(primaryCart);
                     await _unitOfWork.CommitChangeAsync();
                     Console.WriteLine($"[✓] New cart created: {primaryCart.Id}");
@@ -90,7 +90,7 @@ namespace SwiftCart.Application.Services.Implementation.CartServices
                     primaryCart = userCarts[0];  // الـ Cart الأول هو الـ primary
 
                     // انقل كل CartItems من الـ Carts الأخرى إلى الـ primary cart
-                    var allItems = await _unitOfWork.CartItems.GetAllAsTrackedAsync();
+                    var allItems = await _unitOfWork.CartItems.GetAllWithIncludesAsync(i => i.Cart, i => i.Product);
                     var duplicateCartIds = userCarts.Skip(1).Select(c => c.Id).ToList();
 
                     foreach (var duplicateCartId in duplicateCartIds)
@@ -142,7 +142,7 @@ namespace SwiftCart.Application.Services.Implementation.CartServices
 
                 // ========== Step 4: تنظيف CartItems اليتيمة ==========
                 Console.WriteLine($"\n[INFO] Checking for orphan CartItems...");
-                var cartItems = await _unitOfWork.CartItems.GetAllAsTrackedAsync();
+                var cartItems = await _unitOfWork.CartItems.GetAllWithIncludesAsync(i => i.Cart, i => i.Product);
                 var orphanItems = new List<CartItem>();
 
                 foreach (var item in cartItems ?? new List<CartItem>())
@@ -176,12 +176,12 @@ namespace SwiftCart.Application.Services.Implementation.CartServices
 
                 // ========== Step 5: التحقق النهائي والملخص ==========
                 Console.WriteLine($"\n[INFO] Final verification...");
-                var finalCarts = (await _unitOfWork.Carts.GetAllAsTrackedAsync())
-                    ?.Where(c => c.UserId == userId)
+                var finalCarts = (await _unitOfWork.Carts.GetAllWithIncludesAsync(c => c.User))
+                    ?.Where(c => c.User != null && c.User.Id == userId)
                     .ToList() ?? new List<Cart>();
 
-                var finalItems = (await _unitOfWork.CartItems.GetAllWithIncludesAsync(i => i.Cart, i => i.Product))
-                    ?.Where(i => i.Cart?.UserId == userId)
+                var finalItems = (await _unitOfWork.CartItems.GetAllWithIncludesAsync(i => i.Cart, i => i.Cart.User, i => i.Product))
+                    ?.Where(i => i.Cart != null && i.Cart.User != null && i.Cart.User.Id == userId)
                     .ToList() ?? new List<CartItem>();
 
                 Console.WriteLine($"[✓] Final state:");
@@ -237,17 +237,17 @@ namespace SwiftCart.Application.Services.Implementation.CartServices
                 report.AppendLine($"[USER] {user.Email}");
 
                 // الـ Carts
-                var allCarts = await _unitOfWork.Carts.GetAllAsTrackedAsync();
-                var userCarts = allCarts?.Where(c => c.UserId == userId).ToList() ?? new List<Cart>();
+                var allCarts = await _unitOfWork.Carts.GetAllWithIncludesAsync(c => c.User);
+                var userCarts = allCarts?.Where(c => c.User != null && c.User.Id == userId).ToList() ?? new List<Cart>();
                 report.AppendLine($"[CARTS] Count: {userCarts.Count}");
                 foreach (var cart in userCarts)
                 {
-                    report.AppendLine($"  - ID: {cart.Id}, UserId: {cart.UserId}");
+                    report.AppendLine($"  - ID: {cart.Id}, UserId: {cart.User?.Id}");
                 }
 
                 // الـ CartItems
-                var allItems = await _unitOfWork.CartItems.GetAllWithIncludesAsync(i => i.Cart, i => i.Product);
-                var userItems = allItems?.Where(i => i.Cart?.UserId == userId).ToList() ?? new List<CartItem>();
+                var allItems = await _unitOfWork.CartItems.GetAllWithIncludesAsync(i => i.Cart, i => i.Cart.User, i => i.Product);
+                var userItems = allItems?.Where(i => i.Cart != null && i.Cart.User != null && i.Cart.User.Id == userId).ToList() ?? new List<CartItem>();
                 report.AppendLine($"[CART ITEMS] Count: {userItems.Count}");
                 if (userItems.Any())
                 {

@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using SwiftCart.Application.DTOs.WishLists;
 using SwiftCart.Application.Features.Wishlist.AddToWishlist;
+using SwiftCart.Application.Features.Wishlist.AddToWishlistWithStockCheck;
 using SwiftCart.Application.Features.Wishlist.CheckProduct;
 using SwiftCart.Application.Features.Wishlist.GetWishlist;
 using SwiftCart.Application.Features.Wishlist.RemoveFromWishlist;
@@ -172,6 +173,39 @@ namespace SwiftCart.Controllers
             {
                 Console.WriteLine($"[ERROR] GetWishlistCount: {ex.Message}");
                 return Json(new { count = 0 });
+            }
+        }
+
+        // ============================================================
+        // POST: /Wishlist/AddToWishlistWhenOutOfStock
+        // ✅ NEW FEATURE: يقبل الإضافة فقط لو Product.Stock == 0
+        // لو الـ Stock > 0 يرجع رسالة "المنتج متاح، أضفه للكارت"
+        // ============================================================
+        [HttpPost]
+        public async Task<IActionResult> AddToWishlistWhenOutOfStock([FromBody] AddWishlistProductModel request)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(request?.ProductId))
+                    return Json(new { isSuccess = false, message = "Product ID is required" });
+
+                var userId = GetCurrentUserId();
+                if (string.IsNullOrEmpty(userId))
+                    return Json(new { isSuccess = false, message = "Please login first." });
+
+                var result = await _mediator.Send(
+                    new AddToWishlistWithStockCheckCommand(userId, request.ProductId));
+
+                return Json(new
+                {
+                    isSuccess = result.IsSuccess,
+                    message = result.Message
+                });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[ERROR] AddToWishlistWhenOutOfStock: {ex.Message}");
+                return Json(new { isSuccess = false, message = $"Server error: {ex.Message}" });
             }
         }
     }

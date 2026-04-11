@@ -39,7 +39,7 @@
                 <table class="table table-hover">
                     <thead class="table-light">
                         <tr>
-                            <th>Order ID</th>
+                            <th>Order #</th>
                             <th>Date</th>
                             <th>Items</th>
                             <th>Status</th>
@@ -51,7 +51,7 @@
                         @foreach (var order in Model)
                         {
                             <tr>
-                                <td><strong>@order.Id</strong></td>
+                                <td><strong>@(string.IsNullOrWhiteSpace(order.OrderNumber) ? order.Id : order.OrderNumber)</strong></td>
                                 <td>@order.CreatedAt.ToString("dd MMM yyyy")</td>
                                 <td>@order.Items.Count item@(order.Items.Count != 1 ? "s" : "")</td>
                                 <td>
@@ -61,7 +61,7 @@
                                 </td>
                                 <td><strong>@order.TotalAmount.ToString("C")</strong></td>
                                 <td>
-                                    <a asp-controller="Order" asp-action="Details" asp-route-orderId="@order.Id" class="btn btn-sm btn-outline-primary">
+                                    <a asp-controller="Order" asp-action="GetOrderDetails" asp-route-orderId="@order.Id" class="btn btn-sm btn-outline-primary">
                                         <i class="fas fa-eye"></i> View
                                     </a>
                                 </td>

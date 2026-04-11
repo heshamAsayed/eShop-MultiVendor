@@ -1,6 +1,8 @@
 using AutoMapper;
+using Microsoft.EntityFrameworkCore;
 using SwiftCart.Application.DTOs.Orders;
 using SwiftCart.Application.DTOs.Response;
+using SwiftCart.Application.DTOs.Vendor;
 using SwiftCart.Application.Services.Interfaces.Orders;
 using SwiftCart.Core.Entities.Orders;
 using SwiftCart.Core.Interfaces;
@@ -18,6 +20,15 @@ namespace SwiftCart.Application.Services.Implementation.Orders
                 if (user == null)
                     return ServiceResponse<GetOrderDto>.Failure("User not found");
 
+                // ✅ NEW: تحقق من الـ Stock قبل إنشاء الأوردر
+                // لو أي منتج هيبقى Stock < 0 يرجع error قبل ما يعمل أي حاجة
+                if (orderDto.Items != null && orderDto.Items.Any())
+                {
+                    var stockCheckError = await ValidateStockBeforeOrderAsync(orderDto.Items);
+                    if (stockCheckError != null)
+                        return ServiceResponse<GetOrderDto>.Failure(stockCheckError);
+                }
+
                 var order = new Order(userId, user, new List<OrderItem>());
                 order.ShippingAddress = orderDto.ShippingAddress;
 
@@ -25,7 +36,15 @@ namespace SwiftCart.Application.Services.Implementation.Orders
                 var result = await _unitOfWork.CommitChangeAsync();
 
                 if (result > 0)
+                {
+                    // ✅ NEW: قلل الـ Stock بعد ما الأوردر اتعمل بنجاح
+                    if (orderDto.Items != null && orderDto.Items.Any())
+                    {
+                        await UpdateProductStockAfterOrderAsync(order.Id, orderDto.Items);
+                    }
+
                     return ServiceResponse<GetOrderDto>.Success(_mapper.Map<GetOrderDto>(order), "Order created successfully");
+                }
 
                 return ServiceResponse<GetOrderDto>.Failure("Failed to create order");
             }
@@ -39,7 +58,10 @@ namespace SwiftCart.Application.Services.Implementation.Orders
         {
             try
             {
-                var order = await _unitOfWork.Orders.GetByIDAsync(id);
+                var orders = await _unitOfWork.Orders.GetAllWithQueryAsync(q =>
+                    q.Include(o => o.orderItems).ThenInclude(oi => oi.Product)
+                        .Where(o => o.Id == id));
+                var order = orders?.FirstOrDefault();
                 if (order == null)
                     return ServiceResponse<GetOrderDto>.Failure("Order not found");
 
@@ -55,7 +77,10 @@ namespace SwiftCart.Application.Services.Implementation.Orders
         {
             try
             {
-                var orders = await _unitOfWork.Orders.GetByPropertyAsync("UserId", userId);
+                var orders = await _unitOfWork.Orders.GetAllWithQueryAsync(q =>
+                    q.Include(o => o.orderItems)
+                        .Where(o => o.UserId == userId)
+                        .OrderByDescending(o => o.CreatedAt));
                 if (orders == null || !orders.Any())
                     return ServiceResponse<IEnumerable<GetOrderDto>>.Success(new List<GetOrderDto>(), "No orders found");
 
@@ -153,6 +178,89 @@ namespace SwiftCart.Application.Services.Implementation.Orders
             {
                 return ServiceResponse<bool>.Failure($"Error: {ex.Message}");
             }
+        }
+
+        public async Task<ServiceResponse<IEnumerable<VendorOrderSummaryDto>>> GetVendorOrdersAsync(string vendorUserId)
+        {
+            try
+            {
+                var vendors = await _unitOfWork.VendorProfiles.GetAllWithIncludesAsync(v => v.User);
+                var vendor = vendors?.FirstOrDefault(v => v.User.Id == vendorUserId);
+                if (vendor == null)
+                    return ServiceResponse<IEnumerable<VendorOrderSummaryDto>>.Failure("Vendor profile not found");
+
+                var orders = await _unitOfWork.Orders.GetAllWithQueryAsync(q =>
+                    q.Include(o => o.orderItems)
+                        .ThenInclude(oi => oi.Product)
+                        .ThenInclude(p => p.Vendor)
+                        .Where(o => o.orderItems.Any(oi => oi.Product.Vendor.Id == vendor.Id))
+                        .OrderByDescending(o => o.CreatedAt));
+
+                if (orders == null || !orders.Any())
+                    return ServiceResponse<IEnumerable<VendorOrderSummaryDto>>.Success(
+                        new List<VendorOrderSummaryDto>(), "No orders found");
+
+                var dtos = new List<VendorOrderSummaryDto>();
+                foreach (var order in orders)
+                {
+                    var dto = _mapper.Map<VendorOrderSummaryDto>(order);
+                    var lines = order.orderItems
+                        .Where(oi => oi.Product != null && oi.Product.Vendor.Id == vendor.Id)
+                        .ToList();
+                    dto.VendorLines = _mapper.Map<List<VendorOrderLineDto>>(lines);
+                    dtos.Add(dto);
+                }
+
+                return ServiceResponse<IEnumerable<VendorOrderSummaryDto>>.Success(dtos, "Orders retrieved successfully");
+            }
+            catch (Exception ex)
+            {
+                return ServiceResponse<IEnumerable<VendorOrderSummaryDto>>.Failure($"Error: {ex.Message}");
+            }
+        }
+
+        // ============================================================
+        // ✅ NEW PRIVATE: التحقق من الـ Stock قبل إنشاء الأوردر
+        // يتحقق من كل المنتجات قبل ما يعمل أي تعديل
+        // Returns: null لو كل حاجة تمام، أو string بالـ error message
+        // ============================================================
+        private async Task<string?> ValidateStockBeforeOrderAsync(List<CreateOrderItemDto> items)
+        {
+            foreach (var item in items)
+            {
+                var product = await _unitOfWork.Products.GetByIDAsync(item.ProductId);
+                if (product == null)
+                    return $"Product with ID '{item.ProductId}' not found";
+
+                if (product.IsDeleted)
+                    return $"Product '{product.Name}' is no longer available";
+
+                if (product.Stock < item.Quantity)
+                    return $"Insufficient stock for '{product.Name}'. " +
+                           $"Available: {product.Stock}, Requested: {item.Quantity}";
+            }
+            return null; // ✅ كل المنتجات عندها stock كافي
+        }
+
+        // ============================================================
+        // ✅ NEW PRIVATE: تقليل الـ Stock وزيادة الـ Sold بعد الأوردر
+        // بيستخدم Product.ReduceStock() الموجودة في الـ Entity
+        // (ReduceStock تزيد Sold تلقائياً)
+        // ============================================================
+        private async Task UpdateProductStockAfterOrderAsync(string orderId, List<CreateOrderItemDto> items)
+        {
+            foreach (var item in items)
+            {
+                var product = await _unitOfWork.Products.GetByIDAsync(item.ProductId);
+                if (product == null) continue;
+
+                // ✅ Product.ReduceStock() بتقلل الـ Stock وبتزود الـ Sold
+                product.ReduceStock(item.Quantity);
+                _unitOfWork.Products.UpdateAsync(product);
+            }
+
+            // ✅ Save all product stock updates in one commit
+            await _unitOfWork.CommitChangeAsync();
         }
     }
 }

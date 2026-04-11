@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Microsoft.AspNetCore.Identity;
 using SwiftCart.Application.DTOs.Identity;
 using SwiftCart.Application.DTOs.Product;
@@ -121,6 +121,47 @@ namespace SwiftCart.Application.Services.Implementation.CartServices
         //    throw new NotImplementedException();
         //}
 
+
+        // ✅ NEW: Wishlist مشروط بـ Stock == 0
+        // لو الـ Stock > 0 يرجع error واضحة "المنتج متاح، أضفه للكارت"
+        public async Task<ServiceResponse<GetWishlistDto>> AddToWishlistWithStockCheckAsync(string productId, string userId)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(productId))
+                    return ServiceResponse<GetWishlistDto>.Failure("Product ID is required");
+
+                if (string.IsNullOrEmpty(userId))
+                    return ServiceResponse<GetWishlistDto>.Failure("User ID is required");
+
+                // ✅ جيب المنتج وتحقق من الـ Stock
+                var product = await _unitOfWork.Products.GetByIDAsync(productId);
+                if (product == null)
+                    return ServiceResponse<GetWishlistDto>.Failure("Product not found");
+
+                // ✅ Business Rule: لو الـ Stock > 0 ارفض الإضافة للـ Wishlist
+                if (product.Stock > 0)
+                    return ServiceResponse<GetWishlistDto>.Failure(
+                        $"المنتج '{product.Name}' متاح في المخزون. أضفه للكارت بدلاً من ذلك.");
+
+                // ✅ الـ Stock == 0: يُسمح بالإضافة للـ Wishlist
+                var productDto = new GetProduct { Id = productId };
+                var userDto = new GetUser { Id = userId };
+
+                var addResult = await AddProduct(productDto, userDto);
+                if (!addResult.IsSuccess)
+                    return ServiceResponse<GetWishlistDto>.Failure(addResult.Message);
+
+                var wishlist = await GetOrCreateWishlist(userId);
+                return ServiceResponse<GetWishlistDto>.Success(
+                    _mapper.Map<GetWishlistDto>(wishlist),
+                    $"تمت إضافة المنتج '{product.Name}' لقائمة الأمنيات. ستُنبَّه عند توفره.");
+            }
+            catch (Exception ex)
+            {
+                return ServiceResponse<GetWishlistDto>.Failure($"Error: {ex.Message}");
+            }
+        }
 
         private async Task<Wishlist> GetOrCreateWishlist(string userId)
         {

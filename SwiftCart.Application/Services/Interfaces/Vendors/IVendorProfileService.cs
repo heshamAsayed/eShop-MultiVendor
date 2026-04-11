@@ -14,5 +14,8 @@ namespace SwiftCart.Application.Services.Interfaces.Vendors
         Task<ServiceResponse<bool>> ApproveVendorAsync(string vendorId);
         Task<ServiceResponse<bool>> RejectVendorAsync(string vendorId);
         Task<ServiceResponse<bool>> DeleteVendorProfileAsync(string vendorId);
+
+        // ✅ NEW: BecomeVendor Flow
+        Task<ServiceResponse<VendorProfileDto>> BecomeVendorAsync(string userId, BecomeVendorDto dto);
     }
 }

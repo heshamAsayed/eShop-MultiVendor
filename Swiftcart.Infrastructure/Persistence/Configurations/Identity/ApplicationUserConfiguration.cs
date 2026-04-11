@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SwiftCart.Core.Entities.Carts;
 using SwiftCart.Core.Entities.Identity;
@@ -46,10 +46,9 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Identity
             //builder.Navigation(u => u.RefreshTokens)
             //    .UsePropertyAccessMode(PropertyAccessMode.Field);
 
-            builder.HasOne(u => u.VendorProfile)
-                .WithOne(vp => vp.User)
-                .HasForeignKey<VendorProfile>("UserId")
-                .OnDelete(DeleteBehavior.Restrict);
+            // VendorProfile ↔ User: configured only in VendorProfileConfiguration
+            // (HasForeignKey(v => v.Id) mapped to UserId column). Do not add a second
+            // HasForeignKey<VendorProfile>("UserId") here — it creates a shadow FK and UserId1.
         }
     }
 }

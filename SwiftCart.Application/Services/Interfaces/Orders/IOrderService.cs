@@ -1,5 +1,6 @@
 using SwiftCart.Application.DTOs.Orders;
 using SwiftCart.Application.DTOs.Response;
+using SwiftCart.Application.DTOs.Vendor;
 
 namespace SwiftCart.Application.Services.Interfaces.Orders
 {
@@ -12,5 +13,6 @@ namespace SwiftCart.Application.Services.Interfaces.Orders
         Task<ServiceResponse<GetOrderDto>> UpdateOrderStatusAsync(string orderId, string status);
         Task<ServiceResponse<bool>> MarkOrderAsPaidAsync(string orderId);
         Task<ServiceResponse<bool>> DeleteOrderAsync(string orderId);
+        Task<ServiceResponse<IEnumerable<VendorOrderSummaryDto>>> GetVendorOrdersAsync(string vendorUserId);
     }
 }

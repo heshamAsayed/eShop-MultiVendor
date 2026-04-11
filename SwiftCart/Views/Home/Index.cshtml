@@ -1,4 +1,4 @@
-﻿@model SwiftCart.Models.ModelResponse
+@model SwiftCart.Models.ModelResponse
 
 <!-- Custom CSS -->
 @section Styles {
@@ -172,7 +172,7 @@
                                 <span class="product-old-price">$@product.Price</span>
                             }
                         </div>
-                        <button class="btn btn-primary product-add-btn" onclick="addToCart(@product.Id)">
+                        <button class="btn btn-primary product-add-btn" onclick="event.preventDefault(); addToCart('@product.Id')">
                             <i class="fas fa-shopping-cart"></i>
                             Add to Cart
                         </button>
@@ -218,3 +218,74 @@
         </div>
     </div>
 </section>
+
+@section ScriptCart {
+    <div class="position-fixed top-0 start-50 translate-middle-x p-3" style="z-index: 9999; margin-top: 70px;" id="toast-container"></div>
+    <script>
+        async function addToCart(productId) {
+            try {
+                if (!productId) {
+                    showToast('Product ID is missing.', 'danger');
+                    return;
+                }
+
+                // Construct payload exactly matching the minimal required fields of GetProducts Model
+                const payload = {
+                    id: productId,
+                    name: "-" // required by DTO
+                };
+
+                const response = await fetch('/Cart/AddProduct', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                if (result?.isSuccess) {
+                    const cart = result.cart;
+                    const items = cart?.items || cart?.Items || [];
+                    const totalCount = items.reduce((sum, it) => sum + (it.quantity ?? it.Quantity ?? 0), 0);
+
+                    const cartCountEl = document.getElementById('cartCount');
+                    if (cartCountEl) {
+                        cartCountEl.textContent = totalCount.toString();
+                        cartCountEl.style.display = 'flex';
+                    }
+                }
+
+                showToast(result.message, result?.isSuccess ? 'success' : 'danger');
+
+            } catch (err) {
+                console.error('Error:', err);
+                showToast('Something went wrong.', 'danger');
+            }
+        }
+        
+        function showToast(message, type = 'success') {
+            const icons = { success: '✅', danger: '❌', warning: '⚠️', info: 'ℹ️' };
+            const toastId = `toast-${Date.now()}`;
+            const toastHtml = `
+                <div id="${toastId}" class="toast align-items-center text-white bg-${type} border-0 shadow" role="alert" aria-live="assertive" aria-atomic="true" data-bs-delay="3500">
+                    <div class="d-flex">
+                        <div class="toast-body fs-6 fw-semibold">
+                            <span class="me-2">${icons[type] ?? ''}</span> ${message}
+                        </div>
+                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                    </div>
+                </div>
+            `;
+            const container = document.getElementById('toast-container');
+            if(container) {
+                container.insertAdjacentHTML('beforeend', toastHtml);
+                const toastEl = document.getElementById(toastId);
+                const toast = new bootstrap.Toast(toastEl);
+                toast.show();
+                toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
+            } else {
+                alert(message);
+            }
+        }
+    </script>
+}

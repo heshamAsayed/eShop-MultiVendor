@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SwiftCart.Core.Entities.Products;
 
@@ -29,6 +29,12 @@ namespace SwiftCart.Infrastructure.Persistence.Configurations.Products
             builder.Property(p => p.Retireved)
                 .HasDefaultValue(0)
                 .IsRequired();
+
+            builder.Property(p => p.IsDeleted)
+                .HasDefaultValue(false)
+                .IsRequired();
+
+            builder.HasQueryFilter(p => !p.IsDeleted);
 
             builder.Property(p => p.Brand)
                 .HasMaxLength(100);

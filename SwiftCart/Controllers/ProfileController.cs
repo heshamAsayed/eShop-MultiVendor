@@ -1,14 +1,17 @@
 using AutoMapper;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SwiftCart.Application.DTOs.Identity.Vendor;
 using SwiftCart.Application.Features.Profile.GetOrdersStats;
 using SwiftCart.Application.Features.Profile.GetProfileSummary;
+using SwiftCart.Application.Features.Vendor.BecomeVendor;
 using SwiftCart.Models.Identity;
 using System.Security.Claims;
-using AutoMapper;
 
 namespace SwiftCart.Controllers
 {
+    [Authorize]
     public class ProfileController : Controller
     {
         private readonly IMapper _mapper;
@@ -44,10 +47,51 @@ namespace SwiftCart.Controllers
             var result = await _mediator.Send(new GetProfileSummaryQuery(userId));
 
             if (!result.IsSuccess)
+            {
+                ViewBag.IsVendor = false;
+                ViewBag.HasVendorProfile = false;
+                ViewBag.VendorIsApproved = false;
+                ViewBag.VendorIsRejected = false;
                 return View(new UpdateUserModel());
+            }
 
+            ViewBag.IsVendor = result.Data?.IsVendor ?? false;
+            ViewBag.HasVendorProfile = result.Data?.HasVendorProfile ?? false;
+            ViewBag.VendorIsApproved = result.Data?.VendorIsApproved ?? false;
+            ViewBag.VendorIsRejected = result.Data?.VendorIsRejected ?? false;
             var model = _mapper.Map<UpdateUserModel>(result.Data);
             return View(model ?? new UpdateUserModel());
+        }
+
+        // POST: /Profile/BecomeVendor (form + antiforgery — MVC)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> BecomeVendor(BecomeVendorModel model)
+        {
+            if (!model.AcceptTerms)
+                ModelState.AddModelError(nameof(model.AcceptTerms), "You must read and accept the vendor terms.");
+
+            if (!ModelState.IsValid)
+            {
+                TempData["Error"] = "Please correct the form and accept the terms to continue.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var userId = GetCurrentUserId();
+            if (string.IsNullOrEmpty(userId))
+                return RedirectToAction("Login", "Account");
+
+            var dto = _mapper.Map<BecomeVendorDto>(model);
+            var result = await _mediator.Send(new BecomeVendorCommand(userId, dto));
+
+            if (!result.IsSuccess)
+            {
+                TempData["Error"] = result.Message ?? "Could not create vendor profile.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            TempData["Success"] = "Welcome! Your vendor profile was created.";
+            return RedirectToAction("Index", "Vendor");
         }
 
         // ==============================
@@ -114,6 +158,8 @@ namespace SwiftCart.Controllers
             // Get both summary and stats
             var summaryResult = await _mediator.Send(new GetProfileSummaryQuery(userId));
             var statsResult = await _mediator.Send(new GetOrdersStatsQuery(userId));
+
+            ViewBag.IsVendor = summaryResult.IsSuccess && (summaryResult.Data?.IsVendor ?? false);
 
             var viewModel = new
             {

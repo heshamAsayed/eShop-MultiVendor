@@ -1,7 +1,8 @@
 @model SwiftCart.Models.Orders.GetOrderModel
 
 @{
-    ViewData["Title"] = $"Order {Model?.Id} - VenderHub";
+    var orderLabel = Model != null && !string.IsNullOrWhiteSpace(Model.OrderNumber) ? Model.OrderNumber : Model?.Id;
+    ViewData["Title"] = $"Order {orderLabel} - VenderHub";
 }
 
 <section class="page-header" style="background-color: var(--bg-secondary); padding: 2rem 0; margin-bottom: 0;">
@@ -12,7 +13,7 @@
                 <li style="color: var(--text-muted);">/</li>
                 <li><a asp-controller="Order" asp-action="Index" style="color: var(--text-secondary);">My Orders</a></li>
                 <li style="color: var(--text-muted);">/</li>
-                <li style="color: var(--text-primary); font-weight: 500;">Order @Model?.Id</li>
+                <li style="color: var(--text-primary); font-weight: 500;">Order @(string.IsNullOrWhiteSpace(Model?.OrderNumber) ? Model?.Id : Model.OrderNumber)</li>
             </ol>
         </nav>
         <h1 class="page-title" style="font-size: 2rem; font-weight: 700; margin: 0; color: var(--text-primary);">Order Details</h1>
@@ -29,7 +30,7 @@
                     <div style="background-color: white; border: 1px solid var(--border-color); border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border-color);">
                             <div>
-                                <h2 style="margin: 0 0 0.5rem 0;">Order #@Model.Id</h2>
+                                <h2 style="margin: 0 0 0.5rem 0;">Order #@(string.IsNullOrWhiteSpace(Model.OrderNumber) ? Model.Id : Model.OrderNumber)</h2>
                                 <p class="text-muted" style="margin: 0;">Placed on @Model.CreatedAt.ToString("dd MMMM yyyy")</p>
                             </div>
                             <div>
@@ -53,6 +54,10 @@
                                 <div style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.5rem;">Estimated Delivery</div>
                                 <div style="font-size: 1rem; font-weight: 600; color: var(--text-primary);">@Model.CreatedAt.AddDays(3).ToString("dd MMMM yyyy")</div>
                             </div>
+                            <div style="padding: 1rem; background-color: var(--bg-secondary); border-radius: 8px; grid-column: 1 / -1;">
+                                <div style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.5rem;">Shipping address</div>
+                                <div style="font-size: 1rem; font-weight: 500; color: var(--text-primary);">@Model.ShippingAddress</div>
+                            </div>
                         </div>
                     </div>
 
@@ -69,7 +74,7 @@
                                     <div style="flex: 1;">
                                         <div style="font-weight: 600;">@item.ProductName</div>
                                         <div style="color: var(--text-muted); font-size: 0.875rem;">
-                                            Quantity: @item.Quantity × @item.PriceAtPurchase.ToString("C")
+                                            Quantity: @item.Quantity Ã— @item.PriceAtPurchase.ToString("C")
                                         </div>
                                     </div>
                                     <div style="text-align: right;">

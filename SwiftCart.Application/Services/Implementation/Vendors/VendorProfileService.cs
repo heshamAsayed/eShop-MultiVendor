@@ -196,5 +196,40 @@ namespace SwiftCart.Application.Services.Implementation.Vendors
                 return ServiceResponse<bool>.Failure($"Error: {ex.Message}");
             }
         }
+
+        // ✅ NEW: BecomeVendor Flow
+        public async Task<ServiceResponse<VendorProfileDto>> BecomeVendorAsync(string userId, BecomeVendorDto dto)
+        {
+            try
+            {
+                var existingVendor = await _unitOfWork.VendorProfiles.GetByIDAsync(userId);
+                if (existingVendor != null)
+                    return ServiceResponse<VendorProfileDto>.Success(_mapper.Map<VendorProfileDto>(existingVendor), "أنت بالفعل بائع");
+
+                var user = await _unitOfWork.users.GetByIDAsync(userId);
+                if (user == null)
+                    return ServiceResponse<VendorProfileDto>.Failure("User not found");
+
+                // استخدم الـ Method الأصلية لإنشاء الـ VendorProfile
+                user.BecomeVendor(dto.StoreName);
+                
+                // إضافة البيانات الجديدة
+                user.VendorProfile.Description = dto.Description;
+                user.VendorProfile.PhoneNumber = dto.PhoneNumber;
+                user.VendorProfile.Location = dto.Location;
+
+                _unitOfWork.users.UpdateAsync(user);
+                var result = await _unitOfWork.CommitChangeAsync();
+
+                if (result > 0)
+                    return ServiceResponse<VendorProfileDto>.Success(_mapper.Map<VendorProfileDto>(user.VendorProfile), "تم ترقيتك لبائع بنجاح");
+
+                return ServiceResponse<VendorProfileDto>.Failure("Failed to become a vendor");
+            }
+            catch (Exception ex)
+            {
+                return ServiceResponse<VendorProfileDto>.Failure($"Error: {ex.Message}");
+            }
+        }
     }
 }

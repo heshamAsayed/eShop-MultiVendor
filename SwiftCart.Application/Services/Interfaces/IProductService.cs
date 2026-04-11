@@ -1,5 +1,6 @@
-﻿using SwiftCart.Application.DTOs.Product;
+using SwiftCart.Application.DTOs.Product;
 using SwiftCart.Application.DTOs.Response;
+using SwiftCart.Application.DTOs.Vendor;
 
 namespace SwiftCart.Application.Services.Interfaces
 {
@@ -11,6 +12,8 @@ namespace SwiftCart.Application.Services.Interfaces
         Task<ServiceResponse<GetProduct>> UpdateProduct(UpdateProduct product);
         Task<ServiceResponse<GetProduct>> DeleteProduct(string id);
         Task<ServiceResponse<IEnumerable<GetProduct>>> GetProductsByCategoryNameAsync(string categoryName);
+        Task<ServiceResponse<IEnumerable<VendorProductRowDto>>> GetVendorProductsAsync(string vendorUserId);
+        Task<ServiceResponse<bool>> SoftDeleteProductAsync(string productId, string vendorUserId);
     }
 
 

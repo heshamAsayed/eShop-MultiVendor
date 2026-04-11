@@ -1,6 +1,8 @@
 @model SwiftCart.Models.Identity.GetUserModel
+@using SwiftCart.Models.Orders
 @{
     ViewData["Title"] = "My Profile - SwiftCart";
+    var userOrders = ViewBag.UserOrders as List<GetOrderModel> ?? new List<GetOrderModel>();
 }
 
 <!-- Custom CSS -->
@@ -35,24 +37,28 @@
                         }
                     </div>
                     <nav class="account-nav">
-                        <a href="#" class="account-nav-item active" onclick="switchTab('profile'); return false;">
+                        <a href="#" class="account-nav-item active" onclick="switchTab('profile', event); return false;">
                             <i class="fas fa-user"></i>
                             <span>Profile Info</span>
                         </a>
+                        <a href="#" class="account-nav-item" onclick="switchTab('orders', event); return false;">
+                            <i class="fas fa-receipt"></i>
+                            <span>My Orders</span>
+                        </a>
                         @if (ViewBag.IsVendor)
                         {
-                            <a href="#" class="account-nav-item" onclick="switchTab('addproduct'); return false;">
+                            <a href="#" class="account-nav-item" onclick="switchTab('addproduct', event); return false;">
                                 <i class="fas fa-plus"></i>
                                 <span>Add Product</span>
                             </a>
-                            <a href="#" class="account-nav-item" onclick="switchTab('myproducts'); return false;">
+                            <a href="#" class="account-nav-item" onclick="switchTab('myproducts', event); return false;">
                                 <i class="fas fa-box"></i>
                                 <span>My Products</span>
                             </a>
                         }
                         else
                         {
-                            <a href="#" class="account-nav-item" onclick="switchTab('becomvendor'); return false;">
+                            <a href="#" class="account-nav-item" onclick="switchTab('becomvendor', event); return false;">
                                 <i class="fas fa-store"></i>
                                 <span>Become Vendor</span>
                             </a>
@@ -90,6 +96,51 @@
                             <label class="form-label">Phone</label>
                             <input type="tel" class="form-control" value="@Model?.PhoneNumber" disabled>
                         </div>
+                    </div>
+                </section>
+
+                <!-- My Orders Tab -->
+                <section class="account-section" id="tab-orders" style="display: none;">
+                    <div class="account-section-header">
+                        <h2 class="account-section-title">My Orders</h2>
+                    </div>
+                    <div class="account-section-body">
+                        @if (!userOrders.Any())
+                        {
+                            <p class="text-muted">You have no orders yet.</p>
+                            <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Start shopping</a>
+                        }
+                        else
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Order #</th>
+                                            <th>Date</th>
+                                            <th>Status</th>
+                                            <th>Total</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var order in userOrders)
+                                        {
+                                            <tr>
+                                                <td><strong>@(string.IsNullOrWhiteSpace(order.OrderNumber) ? order.Id : order.OrderNumber)</strong></td>
+                                                <td>@order.CreatedAt.ToString("dd MMM yyyy")</td>
+                                                <td><span class="badge bg-secondary">@order.Status</span></td>
+                                                <td><strong>@order.TotalAmount.ToString("C")</strong></td>
+                                                <td>
+                                                    <a asp-controller="Order" asp-action="GetOrderDetails" asp-route-orderId="@order.Id" class="btn btn-sm btn-outline-primary">View</a>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="text-muted small mt-2 mb-0"><a asp-controller="Order" asp-action="Index">Open full orders page</a></p>
+                        }
                     </div>
                 </section>
 
@@ -217,7 +268,11 @@
 
 @section Scripts {
     <script>
-        function switchTab(tabName) {
+        function switchTab(tabName, e) {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
             // Hide all sections
             document.querySelectorAll('.account-section').forEach(section => {
                 section.style.display = 'none';
@@ -232,7 +287,8 @@
             const tabElement = document.getElementById(`tab-${tabName}`);
             if (tabElement) {
                 tabElement.style.display = 'block';
-                event.target.closest('.account-nav-item')?.classList.add('active');
+                const navItem = e && e.currentTarget ? e.currentTarget.closest('.account-nav-item') : null;
+                if (navItem) navItem.classList.add('active');
             }
         }
     </script>

@@ -2,11 +2,14 @@ using AutoMapper;
 using SwiftCart.Application.DTOs.Carts;
 using SwiftCart.Application.DTOs.Identity;
 using SwiftCart.Application.DTOs.Identity.Users;
+using SwiftCart.Application.DTOs.Identity.Vendor;
 using SwiftCart.Application.DTOs.Orders;
+using SwiftCart.Application.DTOs.Vendor;
 using SwiftCart.Application.DTOs.WishLists;
 using SwiftCart.Models.Carts;
 using SwiftCart.Models.Identity;
 using SwiftCart.Models.Orders;
+using SwiftCart.Models.Vendor;
 using SwiftCart.Models.WishLists;
 
 namespace SwiftCart.Mapping
@@ -42,7 +45,26 @@ namespace SwiftCart.Mapping
             CreateMap<RegisterModel, RegisterDto>().ReverseMap();
             CreateMap<ChangePasswordModel, ChangePasswordDto>().ReverseMap();
             CreateMap<UpdateUserModel, UpdateUserDto>().ReverseMap();
+            CreateMap<ProfileSummaryDto, UpdateUserModel>();
             CreateMap<AuthResponseModel, AuthResponse>().ReverseMap();
+            CreateMap<BecomeVendorModel, BecomeVendorDto>().ReverseMap();
+            CreateMap<VendorProfileDto, VendorHomeModel>();
+
+            // Vendor dashboard (DTO ↔ Model)
+            CreateMap<VendorProductRowDto, VendorProductRowModel>().ReverseMap();
+            CreateMap<VendorProductRankDto, VendorProductRankModel>().ReverseMap();
+            CreateMap<VendorProductStatsDto, VendorProductStatsModel>().ReverseMap();
+            CreateMap<VendorOrderLineDto, VendorOrderLineModel>().ReverseMap();
+            CreateMap<VendorOrderSummaryDto, VendorOrderSummaryModel>().ReverseMap();
+            CreateMap<VendorActiveOrderProductDto, VendorActiveOrderProductModel>().ReverseMap();
+            CreateMap<VendorOrderStatsDto, VendorOrderStatsModel>().ReverseMap();
+            CreateMap<VendorDashboardDataDto, VendorDashboardModel>().ReverseMap();
+
+            // Product Mappings
+            CreateMap<SwiftCart.Application.DTOs.Product.GetProduct, SwiftCart.Models.Product.GetProducts>().ReverseMap();
+
+            // Category Mappings
+            CreateMap<SwiftCart.Application.DTOs.Category.GetCategory, SwiftCart.Models.Category.GetCategories>().ReverseMap();
         }
     }
 }
