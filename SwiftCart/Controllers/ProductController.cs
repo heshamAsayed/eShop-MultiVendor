@@ -37,23 +37,7 @@ namespace SwiftCart.Controllers
             _productSearchService = productSearchService;
         }
 
-        #region Public Actions (users)
-
-        // GET: /Product (legacy — replaced by search-based Index)
-        // [HttpGet]
-        // public async Task<IActionResult> Index()
-        // {
-        //     var result = await _mediator.Send(new ProductQuery());
-        //     if (!result.IsSuccess || result.Data == null)
-        //     {
-        //         TempData["Error"] = "No products found.";
-        //         return View(new List<GetProducts>());
-        //     }
-        //     var products = _mapper.Map<List<GetProducts>>(result.Data);
-        //     return View(products);
-        // }
-
-        // GET: /Product
+        // Get all products with search and filtering
         [HttpGet]
         public async Task<IActionResult> Index([FromQuery] ProductSearchQuery query)
         {
@@ -61,7 +45,7 @@ namespace SwiftCart.Controllers
             return View(result);
         }
 
-        // GET: /Product/Category/{categoryName}
+        // Get products by category name
         [HttpGet]
         public async Task<IActionResult> GetProductsByCategory(string categoryName)
         {
@@ -80,7 +64,7 @@ namespace SwiftCart.Controllers
             return RedirectToAction(nameof(Index), new { CategoryId = catId });
         }
 
-        // GET: /Product/Details/{id}
+        // Get product details by id
         [HttpGet]
         public async Task<IActionResult> Details(string id)
         {
@@ -93,25 +77,21 @@ namespace SwiftCart.Controllers
             var reviewsResult = await _reviewService.GetProductReviewsAsync(product.Id);
             if (reviewsResult.IsSuccess && reviewsResult.Data != null)
             {
-                product.reviews = _mapper.Map<List<GetReviewModel>>(reviewsResult.Data);
+                product.Reviews = _mapper.Map<List<GetReviewModel>>(reviewsResult.Data);
             }
             else
             {
                 _logger.LogWarning("Failed to retrieve reviews for product ID {ProductId}: {ErrorMessage}", product.Id, reviewsResult.Message);
-                product.reviews = new List<GetReviewModel>();
+                product.Reviews = new List<GetReviewModel>();
             }
             return View(product);
         }
 
-        #endregion
-
-        #region Admin Actions (CRUD)
-
-        // GET: Show Fomr Add
+        // Display form for adding new product
         [HttpGet]
         public IActionResult AddProduct() => View(new AddProduct());
 
-        // POST: Adding
+        // Create new product
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AddProduct(AddProduct model)
@@ -140,7 +120,7 @@ namespace SwiftCart.Controllers
             return View(model);
         }
 
-        // GET:  Show Form Update
+        // Display form for editing product
         [HttpGet]
         public async Task<IActionResult> EditProduct(string id)
         {
@@ -153,7 +133,7 @@ namespace SwiftCart.Controllers
             return View(model);
         }
 
-        // POST: Updateing
+        // Update product
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> EditProduct(EditProduct model)
@@ -182,7 +162,7 @@ namespace SwiftCart.Controllers
             return View(model);
         }
 
-        // POST: Delete
+        // Delete product
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteProduct(string id)
@@ -204,7 +184,5 @@ namespace SwiftCart.Controllers
 
             return RedirectToAction(nameof(Index));
         }
-
-        #endregion
     }
 }

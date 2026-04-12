@@ -27,9 +27,8 @@ namespace SwiftCart.Controllers
         private readonly IMapper _mapper = mapper;
         private readonly IMediator _mediator = mediator;
         private readonly SignInManager<ApplicationUser> _signInManager = signInManager;
-        // ==============================
-        // Helper: Get Current User ID
-        // ==============================
+
+        // Get current authenticated user id
         private string? GetCurrentUserId()
         {
             if (!User.Identity!.IsAuthenticated)
@@ -39,9 +38,7 @@ namespace SwiftCart.Controllers
             return string.IsNullOrEmpty(userId) ? null : userId;
         }
 
-        // ==============================
-        // GET: /Cart/Index
-        // ==============================
+        // Display user shopping cart
         public async Task<IActionResult> Index()
         {
             var userId = GetCurrentUserId();
@@ -56,10 +53,7 @@ namespace SwiftCart.Controllers
             return View(_mapper.Map<GetCartModel>(result.Data) ?? new GetCartModel());
         }
 
-        // ==============================
-        // GET: /Cart/GetCartPartial
-        // Returns partial view of cart items for AJAX refresh
-        // ==============================
+        // Get partial view of cart items
         [HttpGet]
         public async Task<IActionResult> GetCartPartial()
         {
@@ -75,9 +69,7 @@ namespace SwiftCart.Controllers
             return PartialView("_CartItemsPartial", model);
         }
 
-        // ==============================
-        // POST: /Cart/AddProduct
-        // ==============================
+        // Add product to cart
         [HttpPost]
         public async Task<IActionResult> AddProduct([FromBody] GetProducts product)
         {
@@ -89,7 +81,6 @@ namespace SwiftCart.Controllers
 
                 var result = await _mediator.Send(new AddToCartCommand(userId, product.Id));
 
-                // Return updated cart DTO so frontend can refresh UI/count
                 return Json(new
                 {
                     isSuccess = result.IsSuccess,
@@ -104,13 +95,10 @@ namespace SwiftCart.Controllers
             }
         }
 
-        // ==============================
-        // POST: /Cart/RemoveProduct
-        // ==============================
+        // Remove product from cart
         [HttpPost]
         public async Task<IActionResult> RemoveProduct([FromBody] RemoveCartItemModel request)
         {
-            // RemoveCartItemModel request = new RemoveCartItemModel { ProductId = productId };
             try
             {
                 if (string.IsNullOrEmpty(request?.ProductId))
@@ -136,9 +124,7 @@ namespace SwiftCart.Controllers
             }
         }
 
-        // ==============================
-        // POST: /Cart/ClearCart
-        // ==============================
+        // Clear entire shopping cart
         [HttpPost]
         public async Task<IActionResult> ClearCart()
         {
@@ -163,9 +149,7 @@ namespace SwiftCart.Controllers
             }
         }
 
-        // ==============================
-        // GET: /Cart/Count
-        // ==============================
+        // Get current cart count
         [HttpGet]
         public async Task<IActionResult> GetCartCount()
         {
@@ -189,10 +173,7 @@ namespace SwiftCart.Controllers
             }
         }
 
-
-        // ==============================
-        // POST: /Cart/UpdateProduct
-        // ==============================
+        // Update cart item quantity
         [HttpPost]
         public async Task<IActionResult> UpdateProduct([FromBody] UpdateCartItemModel CartItemDto)
         {
@@ -217,17 +198,7 @@ namespace SwiftCart.Controllers
                 if (diff == 0)
                     return Json(new { success = true, newCount = citem.Quantity });
 
-                var mappedDto = new GetCartItemDto 
-                { 
-                    Id = citem.Id,
-                    CartId = citem.CartId,
-                    ProductId = citem.ProductId,
-                    Quantity = citem.Quantity,
-                    ProductName = citem.ProductName,
-                    ProductImage = citem.ProductImage,
-                    ProductPrice = citem.ProductPrice,
-                    TotalPrice = citem.TotalPrice
-                };
+                var mappedDto = _mapper.Map<GetCartItemDto>(citem);
 
                 if (diff < 0)
                     await _cartService.DecreaseQunatity(Math.Abs(diff), mappedDto);
@@ -238,9 +209,9 @@ namespace SwiftCart.Controllers
             }
             catch (Exception ex)
             {
+                Console.WriteLine($"[ERROR] UpdateProduct: {ex.Message}");
                 return Json(new { success = false, message = ex.Message });
             }
         }
-       
-       }
+    }
 }

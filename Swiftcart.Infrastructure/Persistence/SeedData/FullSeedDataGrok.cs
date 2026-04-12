@@ -6,11 +6,8 @@ using SwiftCart.Core.Entities.Identity;
 using SwiftCart.Core.Entities.Orders;
 using SwiftCart.Core.Entities.Products;
 using SwiftCart.Core.Entities.Products.Comments;
-using SwiftCart.Core.Entities.Carts;
-using SwiftCart.Core.Entities.WishList;
 using SwiftCart.Core.Entities.SubscribeOffers;
 using SwiftCart.Core.Statics;
-using SwiftCart.Infrastructure.Persistence;
 
 namespace SwiftCart.Infrastructure.Persistence.SeedData
 {
@@ -20,7 +17,7 @@ namespace SwiftCart.Infrastructure.Persistence.SeedData
             AppDBContext context,
             UserManager<ApplicationUser> userManager)
         {
-            if (await context.Products.AnyAsync()) return;
+           // if (await context.Products.AnyAsync()) return;
 
             const string pwd = "Test@1234";
 
@@ -123,12 +120,9 @@ namespace SwiftCart.Infrastructure.Persistence.SeedData
                     SecurityStamp = Guid.NewGuid().ToString()
                 };
 
-                // استخدام UserManager في إنشاء الـ User (بيعمل Hash وتحقيقات)
                 var result = await userManager.CreateAsync(u, pwd);
                 if (!result.Succeeded)
-                {
                     throw new Exception($"Failed to create user {email}: {string.Join(", ", result.Errors.Select(e => e.Description))}");
-                }
 
                 await userManager.AddToRoleAsync(u, role);
 
@@ -142,36 +136,34 @@ namespace SwiftCart.Infrastructure.Persistence.SeedData
                         Location = city
                     };
                     u.VendorProfile = vp;
-                    context.VendorProfiles.Add(vp);
+                    context.Set<VendorProfile>().Add(vp); // ده بس اللي لازم يبقى لأنه مش بيتعمل جوا Constructor الـ User
                 }
 
-                // إضافة الـ Cart و Wishlist اللي اتعملوا جوا Constructor الـ User
-                context.Carts.Add(u.Cart);
-                context.WishLists.Add(u.Wishlist);
+                // تم شيل الـ Add للـ Cart والـ Wishlist عشان الـ EF Core بيضيفهم تلقائياً
 
                 return u;
             }
 
             // Vendors
-            var v1  = await MakeUser("ahmed.tech@swift.com",    "Ahmed Electronics",  "01001234501", "Vender", "Ahmed Electronics Store", "أفضل متجر إلكترونيات في مصر",           "القاهرة", true);
-            var v2  = await MakeUser("sara.fashion@swift.com",  "Sara Fashion",       "01001234502", "Vender", "Sara Fashion Boutique",   "أحدث صيحات الموضة العالمية",             "الإسكندرية", true);
-            var v3  = await MakeUser("omar.home@swift.com",     "Omar Home",          "01001234503", "Vender", "Omar Home & Kitchen",     "كل ما تحتاجه لمنزل مثالي",              "الجيزة", true);
-            var v4  = await MakeUser("karim.sports@swift.com",  "Karim Sports",       "01001234504", "Vender", "Karim Sports Gear",       "معدات رياضية احترافية",                 "المنصورة", true);
-            var v5  = await MakeUser("nour.books@swift.com",    "Nour Books",         "01001234505", "Vender", "Nour Books & Beauty",     "كتب مختارة وعناية بالبشرة",             "طنطا", true);
-            var v6  = await MakeUser("mostafa.auto@swift.com",  "Mostafa Auto",       "01001234506", "Vender", "Mostafa Auto & Toys",     "إكسسوارات سيارات وألعاب أطفال",         "أسيوط", true);
-            var v7  = await MakeUser("layla.gaming@swift.com",  "Layla Gaming",       "01001234507", "Vender", "Layla Gaming World",      "عالم الألعاب الإلكترونية",              "الأقصر", true);
-            var v8  = await MakeUser("hassan.smart@swift.com",  "Hassan Smart Home",  "01001234508", "Vender", "Hassan Smart Home",       "حوّل منزلك إلى منزل ذكي",              "الفيوم", true);
-            var v9  = await MakeUser("mona.beauty@swift.com",   "Mona Beauty",        "01001234509", "Vender", "Mona Beauty Store",       "جمالك يستحق الأفضل",                   "سوهاج", true);
-            var v10 = await MakeUser("ali.phones@swift.com",    "Ali Phone Store",    "01001234510", "Vender", "Ali Phone Store",         "أحدث الهواتف بضمان حقيقي",             "الإسماعيلية", true);
-            var v11 = await MakeUser("dina.kids@swift.com",     "Dina Kids World",    "01001234511", "Vender", "Dina Kids World",         "ألعاب آمنة وتعليمية للأطفال",          "بور سعيد", true);
-            var v12 = await MakeUser("tarek.kitchen@swift.com", "Tarek Kitchen Pro",  "01001234512", "Vender", "Tarek Kitchen Pro",       "أجهزة مطبخ احترافية",                  "دمياط", true);
+            var v1 = await MakeUser("ahmed.tech@swift.com", "Ahmed Electronics", "01001234501", "Vender", "Ahmed Electronics Store", "أفضل متجر إلكترونيات في مصر", "القاهرة", true);
+            var v2 = await MakeUser("sara.fashion@swift.com", "Sara Fashion", "01001234502", "Vender", "Sara Fashion Boutique", "أحدث صيحات الموضة العالمية", "الإسكندرية", true);
+            var v3 = await MakeUser("omar.home@swift.com", "Omar Home", "01001234503", "Vender", "Omar Home & Kitchen", "كل ما تحتاجه لمنزل مثالي", "الجيزة", true);
+            var v4 = await MakeUser("karim.sports@swift.com", "Karim Sports", "01001234504", "Vender", "Karim Sports Gear", "معدات رياضية احترافية", "المنصورة", true);
+            var v5 = await MakeUser("nour.books@swift.com", "Nour Books", "01001234505", "Vender", "Nour Books & Beauty", "كتب مختارة وعناية بالبشرة", "طنطا", true);
+            var v6 = await MakeUser("mostafa.auto@swift.com", "Mostafa Auto", "01001234506", "Vender", "Mostafa Auto & Toys", "إكسسوارات سيارات وألعاب أطفال", "أسيوط", true);
+            var v7 = await MakeUser("layla.gaming@swift.com", "Layla Gaming", "01001234507", "Vender", "Layla Gaming World", "عالم الألعاب الإلكترونية", "الأقصر", true);
+            var v8 = await MakeUser("hassan.smart@swift.com", "Hassan Smart Home", "01001234508", "Vender", "Hassan Smart Home", "حوّل منزلك إلى منزل ذكي", "الفيوم", true);
+            var v9 = await MakeUser("mona.beauty@swift.com", "Mona Beauty", "01001234509", "Vender", "Mona Beauty Store", "جمالك يستحق الأفضل", "سوهاج", true);
+            var v10 = await MakeUser("ali.phones@swift.com", "Ali Phone Store", "01001234510", "Vender", "Ali Phone Store", "أحدث الهواتف بضمان حقيقي", "الإسماعيلية", true);
+            var v11 = await MakeUser("dina.kids@swift.com", "Dina Kids World", "01001234511", "Vender", "Dina Kids World", "ألعاب آمنة وتعليمية للأطفال", "بور سعيد", true);
+            var v12 = await MakeUser("tarek.kitchen@swift.com", "Tarek Kitchen Pro", "01001234512", "Vender", "Tarek Kitchen Pro", "أجهزة مطبخ احترافية", "دمياط", true);
 
             // Buyers
-            var b1 = await MakeUser("mohamed@swift.com", "Mohamed Ali",    "01009876501", "User");
-            var b2 = await MakeUser("fatma@swift.com",   "Fatma Hassan",   "01009876502", "User");
+            var b1 = await MakeUser("mohamed@swift.com", "Mohamed Ali", "01009876501", "User");
+            var b2 = await MakeUser("fatma@swift.com", "Fatma Hassan", "01009876502", "User");
             var b3 = await MakeUser("youssef@swift.com", "Youssef Khaled", "01009876503", "User");
-            var b4 = await MakeUser("layla2@swift.com",  "Layla Ibrahim",  "01009876504", "User");
-            var b5 = await MakeUser("khaled@swift.com",  "Khaled Samir",   "01009876505", "User");
+            var b4 = await MakeUser("layla2@swift.com", "Layla Ibrahim", "01009876504", "User");
+            var b5 = await MakeUser("khaled@swift.com", "Khaled Samir", "01009876505", "User");
 
             await context.SaveChangesAsync();
 
@@ -382,7 +374,7 @@ namespace SwiftCart.Infrastructure.Persistence.SeedData
             await context.Orders.AddRangeAsync(orders);
             await context.SaveChangesAsync();
 
-                       // ── REVIEWS ────────────────────────────────────────────────────
+            // ── REVIEWS ────────────────────────────────────────────────────
             var revs = new List<Review>
             {
                 new Review(products[0], b1, 5, "أفضل هاتف استخدمته! الكاميرا مذهلة وشريحة A18 Pro تجعله أسرع هاتف في السوق.")      { CreatedAt=DateTime.UtcNow.AddDays(-22) },
@@ -415,7 +407,7 @@ namespace SwiftCart.Infrastructure.Persistence.SeedData
             {
                 if (products[productIndex].Reviews == null)
                     products[productIndex].Reviews = new List<Review>();
-                
+
                 foreach (var r in reviewsToAdd)
                     products[productIndex].Reviews.Add(r);
             }
@@ -445,7 +437,7 @@ namespace SwiftCart.Infrastructure.Persistence.SeedData
                 new ReviewReply(revs[7], b3, "صح كلامك! اشتريت نفس الحذاء وأنا سعيد جداً.")       { CreatedAt=DateTime.UtcNow.AddDays(-27) },
                 new ReviewReply(revs[18],b3, "نفس التجربة! الكوب معي من ساعة الصبح لآخر الليل.")  { CreatedAt=DateTime.UtcNow.AddDays(-5)  },
             };
-            
+
             revs[0].AddReply(replies[0]);
             revs[3].AddReply(replies[1]);
             revs[11].AddReply(replies[2]);

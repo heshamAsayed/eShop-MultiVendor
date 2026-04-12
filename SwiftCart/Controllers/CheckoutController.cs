@@ -1,9 +1,9 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SwiftCart.Application.DTOs.Orders;
 using SwiftCart.Application.Features.Order.CreateOrder;
 using SwiftCart.Application.Features.Order.GetOrderById;
-using SwiftCart.Application.DTOs.Orders;
 using System.Security.Claims;
 
 namespace SwiftCart.Controllers

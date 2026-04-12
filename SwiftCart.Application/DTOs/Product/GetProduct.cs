@@ -18,5 +18,6 @@ namespace SwiftCart.Application.DTOs.Product
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public List<GetProductItemDto> ProductItems { get; set; } = new();
+        public List<GetReviewDto> Reviews { get; set; } = new();
     }
 }

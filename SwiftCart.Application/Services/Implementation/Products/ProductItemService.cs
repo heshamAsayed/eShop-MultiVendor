@@ -37,7 +37,7 @@ namespace SwiftCart.Application.Services.Implementation.Products
         {
             try
             {
-                var items = await _unitOfWork.ProductItems.GetAllWithIncludesAsync(i => i.Product, i => i.Images, i => i.Specifications);
+                var items = await _unitOfWork.ProductItems.GetAllWithIncludesAsync(i => i.Product, i => i.Images);
                 var item = items?.FirstOrDefault(i => i.Id == id);
                 if (item == null)
                     return ServiceResponse<GetProductItemDto>.Failure("Product item not found");

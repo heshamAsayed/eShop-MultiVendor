@@ -73,8 +73,6 @@ namespace SwiftCart.Application.Services.Implementation
                         .ThenInclude(v => v.User)
                     .Include(p => p.ProductItems)
                         .ThenInclude(pi => pi.Images)
-                    .Include(p => p.ProductItems)
-                        .ThenInclude(pi => pi.Specifications)
                     .Include(p => p.Reviews)
                         .ThenInclude(r => r.User)
                     .Include(p => p.Reviews)
@@ -164,6 +162,7 @@ namespace SwiftCart.Application.Services.Implementation
 
             var products = await _unitOfWork.Products.GetAllWithQueryAsync(q =>
                 q.Include(p => p.Thumbnail)
+                    .Include(p => p.Category)
                     .Where(p => p.Vendor.Id == vendor.Id)
                     .OrderBy(p => p.Name));
 

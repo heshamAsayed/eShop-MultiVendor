@@ -9,5 +9,6 @@ namespace SwiftCart.Application.DTOs.WishLists
 
         [Required]
         public List<string> ProductIds { get; set; } = new();
+        public string ProductId { get; set; } = string.Empty;
     }
 }

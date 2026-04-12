@@ -21,5 +21,6 @@ namespace SwiftCart.Application.DTOs.Identity.Vendor
 
         [MaxLength(200, ErrorMessage = "Location cannot exceed 200 characters")]
         public string? Location { get; set; }
+        public bool AcceptTerms { get; set; }
     }
 }

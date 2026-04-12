@@ -31,7 +31,7 @@
     }
     var distinctColors = (Model.ProductItems ?? new List<SwiftCart.Models.Products.GetProductItemModel>()).Select(p => p.Color).Where(c => !string.IsNullOrWhiteSpace(c)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     var distinctSizes = (Model.ProductItems ?? new List<SwiftCart.Models.Products.GetProductItemModel>()).Select(p => p.Size).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-    var reviewCount = Model.reviews?.Count ?? 0;
+    var reviewCount = Model.Reviews?.Count ?? 0;
     var roundedRating = (int)Math.Round(Model.AverageRating);
 }
 
@@ -289,9 +289,9 @@
                     }
 
                     <h3 class="h6 mb-3">Customer reviews</h3>
-                    @if (Model.reviews != null && Model.reviews.Any())
+                    @if (Model.Reviews != null && Model.Reviews.Any())
                     {
-                        @foreach (var review in Model.reviews)
+                        @foreach (var review in Model.Reviews)
                         {
                             <div class="border-bottom pb-3 mb-3">
                                 <div class="d-flex justify-content-between flex-wrap gap-2">
@@ -394,7 +394,7 @@
         if (first) {
             activateThumb(first);
         } else {
-            var main = @(string.IsNullOrWhiteSpace(Model.ThumbnailUrl) ? "null" : JsonSerializer.Serialize(Model.ThumbnailUrl));
+            var main = @Html.Raw(string.IsNullOrWhiteSpace(Model.ThumbnailUrl) ? "null" : JsonSerializer.Serialize(Model.ThumbnailUrl));
             if (main) {
                 var ext = (main.split('?')[0].split('.').pop() || '').toLowerCase();
                 var vid = ['mp4', 'webm', 'ogg', 'mov'].indexOf(ext) >= 0;
@@ -522,6 +522,10 @@
         btn.classList.add('border-primary', 'border-2');
         setMainViewer(btn.getAttribute('data-url'), btn.getAttribute('data-is-image') === 'true');
     }
+
+    window.changeQuantity = changeQuantity;
+    window.addToCart = addToCart;
+    window.addToWishlist = addToWishlist;
 
     document.addEventListener('DOMContentLoaded', function () {
         var q = document.getElementById('quantity-input');

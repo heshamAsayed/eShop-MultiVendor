@@ -1,5 +1,10 @@
 @model IList<SwiftCart.Models.Category.GetCategories>
 
+@section styles {
+    <link rel="stylesheet" href="~/css/header.css">
+}
+
+
 <!-- Main Header -->
 <div class="header-main" style="z-index:10">
     <div class="container">
@@ -172,14 +177,46 @@
     </div>
 </div>
 
+<div class="category-drawer-overlay" id="categoryDrawerOverlay"></div>
+<aside class="category-drawer" id="categoryDrawer" aria-hidden="true">
+    <div class="category-drawer-header">
+        <div>
+            <div class="fw-semibold">All Categories</div>
+            <div class="small text-muted">Browse the full catalog</div>
+        </div>
+        <button type="button" class="category-drawer-close" id="categoryDrawerClose" aria-label="Close categories">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+    <div class="category-drawer-body">
+        <a asp-controller="Product" asp-action="Index" class="category-drawer-item category-drawer-item-all">
+            <i class="fas fa-th-large"></i>
+            <div>
+                <div class="category-drawer-name">All Products</div>
+                <div class="category-drawer-desc">View everything in the store</div>
+            </div>
+        </a>
+        @foreach (var category in Model)
+        {
+            <a asp-controller="Product" asp-action="Index" asp-route-categoryId="@category.Id" class="category-drawer-item">
+                <i class="fas fa-grid-2"></i>
+                <div>
+                    <div class="category-drawer-name">@category.Name</div>
+                    <div class="category-drawer-desc">@category.Description</div>
+                </div>
+            </a>
+        }
+    </div>
+</aside>
+
 <!-- Navigation Bar -->
 <nav class="header-nav">
     <div class="container">
         <div class="header-nav-content">
-            <a asp-controller="Product" asp-action="Index" class="nav-categories-btn">
+            <button type="button" class="nav-categories-btn" id="navCategoriesBtn">
                 <i class="fas fa-bars"></i>
                 <span>All Categories</span>
-            </a>
+            </button>
             <ul class="nav-menu">
                 <li class="nav-item">
                     <a asp-controller="Home" asp-action="Index" class="nav-link">Home</a>
@@ -217,13 +254,70 @@
     </div>
 </nav>
 
-@section ScriptsHeader {
-               window.addEventListener('scroll', function() {
-            const header = document.querySelector('.header');
-            if (window.scrollY > 150) {
-                header.classList.add('sticky');
-            } else {
-                header.classList.remove('sticky');
+<div class="mobile-menu-overlay"></div>
+<div class="mobile-menu">
+    <div class="mobile-menu-header">
+        <div class="header-logo">
+            <a asp-controller="Home" asp-action="Index">
+                <span class="header-logo-text">Vender<span>Hub</span></span>
+            </a>
+        </div>
+        <button class="mobile-menu-close" type="button">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+    <div class="mobile-menu-body">
+        <div class="mobile-menu-section">
+            <div class="mobile-menu-title">Menu</div>
+            <a asp-controller="Home" asp-action="Index" class="mobile-menu-item"><i class="fas fa-home"></i><span>Home</span></a>
+            <a asp-controller="Product" asp-action="Index" class="mobile-menu-item"><i class="fas fa-store"></i><span>Shop</span></a>
+            <a asp-controller="Product" asp-action="Index" class="mobile-menu-item"><i class="fas fa-box-open"></i><span>All Products</span></a>
+            <a asp-controller="About" asp-action="Index" class="mobile-menu-item"><i class="fas fa-circle-info"></i><span>About Us</span></a>
+            <a asp-controller="Contact" asp-action="Index" class="mobile-menu-item"><i class="fas fa-envelope"></i><span>Contact</span></a>
+        </div>
+
+        <div class="mobile-menu-section">
+            <div class="mobile-menu-title">Account</div>
+            @if (User.Identity != null && User.Identity.IsAuthenticated)
+            {
+                <a asp-controller="Profile" asp-action="Index" class="mobile-menu-item"><i class="fas fa-user"></i><span>My Account</span></a>
+                <a asp-controller="Order" asp-action="Index" class="mobile-menu-item"><i class="fas fa-box"></i><span>My Orders</span></a>
+                <a asp-controller="Wishlist" asp-action="Index" class="mobile-menu-item"><i class="fas fa-heart"></i><span>Wishlist</span></a>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="mobile-menu-item mobile-menu-item-button"><i class="fas fa-sign-out-alt"></i><span>Logout</span></button>
+                </form>
             }
-        });
+            else
+            {
+                <a asp-controller="Account" asp-action="Login" class="mobile-menu-item"><i class="fas fa-sign-in-alt"></i><span>Login</span></a>
+                <a asp-controller="Account" asp-action="Register" class="mobile-menu-item"><i class="fas fa-user-plus"></i><span>Register</span></a>
+            }
+        </div>
+
+        <div class="mobile-menu-section">
+            <div class="mobile-menu-title">Categories</div>
+            <a asp-controller="Product" asp-action="Index" class="mobile-menu-item"><i class="fas fa-th-large"></i><span>All Categories</span></a>
+            @foreach (var category in Model)
+            {
+                <a asp-controller="Product" asp-action="Index" asp-route-categoryId="@category.Id" class="mobile-menu-item">
+                    <i class="fas fa-grid-2"></i>
+                    <span>@category.Name</span>
+                </a>
+            }
+        </div>
+    </div>
+</div>
+
+@section ScriptsHeader {
+    <script>
+		window.addEventListener('scroll', function() {
+    const header = document.querySelector('.header');
+    if (!header) return;
+    if (window.scrollY > 150) {
+        header.classList.add('sticky');
+    } else {
+        header.classList.remove('sticky');
+    }
+});
+    </script>
 }

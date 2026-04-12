@@ -1,10 +1,11 @@
+using AutoMapper;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using SwiftCart.API.Models;
 using SwiftCart.Application.DTOs.Product;
-using SwiftCart.Application.DTOs.Response;
-using SwiftCart.Application.Features.Product.Details;
 using SwiftCart.Application.Features.Product.GetProductsByCategory;
-using SwiftCart.Application.Features.Product.Product;
+using SwiftCart.Application.Services.Interfaces;
+using SwiftCart.Application.Services.Interfaces.Reviews;
 
 namespace SwiftCart.API.Controllers
 {
@@ -14,140 +15,144 @@ namespace SwiftCart.API.Controllers
     {
         private readonly ILogger<ProductController> _logger;
         private readonly IMediator _mediator;
+        private readonly IMapper _mapper;
+        private readonly IReviewService _reviewService;
+        private readonly IProductSearchService _productSearchService;
 
         public ProductController(
             ILogger<ProductController> logger,
-            IMediator mediator)
+            IMediator mediator,
+            IReviewService reviewService,
+            IMapper mapper,
+            IProductSearchService productSearchService)
         {
             _logger = logger;
             _mediator = mediator;
+            _mapper = mapper;
+            _reviewService = reviewService;
+            _productSearchService = productSearchService;
         }
 
-        // ==============================
         // GET: api/product
-        // ==============================
         [HttpGet]
-        public async Task<IActionResult> GetAllProducts()
+        public async Task<IActionResult> Index([FromQuery] ProductSearchQuery query)
         {
-            try
-            {
-                var result = await _mediator.Send(new ProductQuery());
-
-                if (!result.IsSuccess || result.Data == null)
-                    return NotFound(new { message = "No products found." });
-
-                return Ok(result);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting all products");
-                return StatusCode(500, new ServiceResponse<object>
-                {
-                    IsSuccess = false,
-                    Message = $"Server error: {ex.Message}"
-                });
-            }
+            var result = await _productSearchService.SearchProductsAsync(query);
+            return Ok(ApiResponse<object>.SuccessResponse(result, "Products retrieved successfully"));
         }
 
-        // ==============================
-        // GET: api/product/{id}
-        // ==============================
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetProductById(string id)
-        {
-            try
-            {
-                if (string.IsNullOrWhiteSpace(id))
-                    return BadRequest(new { message = "Product ID is required." });
-
-                var result = await _mediator.Send(new DetailsQuery(id));
-
-                if (!result.IsSuccess || result.Data == null)
-                    return NotFound(new { message = $"Product with ID {id} not found." });
-
-                return Ok(result);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting product by ID");
-                return StatusCode(500, new ServiceResponse<object>
-                {
-                    IsSuccess = false,
-                    Message = $"Server error: {ex.Message}"
-                });
-            }
-        }
-
-        // ==============================
         // GET: api/product/category/{categoryName}
-        // ==============================
         [HttpGet("category/{categoryName}")]
         public async Task<IActionResult> GetProductsByCategory(string categoryName)
         {
-            try
-            {
-                if (string.IsNullOrWhiteSpace(categoryName))
-                    return BadRequest(new { message = "Category name is required." });
+            if (string.IsNullOrWhiteSpace(categoryName))
+                return BadRequest(ApiResponse<object>.Fail("Category name is required."));
 
-                var result = await _mediator.Send(new GetProductsByCategoryQuery(categoryName));
+            var result = await _mediator.Send(new GetProductsByCategoryQuery(categoryName));
 
-                if (!result.IsSuccess || result.Data == null)
-                    return NotFound(new { message = $"No products found in category: {categoryName}" });
+            if (!result.IsSuccess || result.Data == null || !result.Data.Any())
+                return NotFound(ApiResponse<object>.Fail($"No products found in category: {categoryName}"));
 
-                return Ok(result);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting products by category");
-                return StatusCode(500, new ServiceResponse<object>
-                {
-                    IsSuccess = false,
-                    Message = $"Server error: {ex.Message}"
-                });
-            }
+            return Ok(ApiResponse<object>.SuccessResponse(result.Data, "Category products retrieved successfully"));
         }
 
-        // ==============================
-        // GET: api/product/search
-        // ==============================
-        [HttpGet("search/")]
-        public async Task<IActionResult> SearchProducts([FromQuery] string keyword)
-        {
-            try
-            {
-                if (string.IsNullOrWhiteSpace(keyword))
-                    return BadRequest(new { message = "Search keyword is required." });
+        //// GET: api/product/{id}
+        //[HttpGet("{id}")]
+        //public async Task<IActionResult> Details(string id)
+        //{
+        //    var result = await _mediator.Send(new DetailsQuery(id));
 
-                var result = await _mediator.Send(new ProductQuery());
+        //    if (!result.IsSuccess || result.Data == null)
+        //        return NotFound(ApiResponse<object>.Fail($"Product with ID {id} not found."));
 
-                if (!result.IsSuccess || result.Data == null)
-                    return NotFound(new { message = "No products found." });
+        //    var productDto = _mapper.Map<GetProduct>(result.Data);
+        //    var reviewsResult = await _reviewService.GetProductReviewsAsync(productDto.Id);
 
-                // Simple search implementation
-                var filtered = result.Data
-                    .Where(p => p.Name.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
-                                p.Description.Contains(keyword, StringComparison.OrdinalIgnoreCase))
-                    .ToList();
+        //    if (reviewsResult.IsSuccess && reviewsResult.Data != null)
+        //        productDto.Reviews = _mapper.Map<List<GetReviewDto>>(reviewsResult.Data);
+        //    else
+        //        productDto.Reviews = new List<GetReviewDto>();
 
-                if (!filtered.Any())
-                    return NotFound(new { message = $"No products found matching '{keyword}'." });
+        //    return Ok(ApiResponse<GetProduct>.SuccessResponse(productDto, "Product details retrieved successfully"));
+        //}
 
-                return Ok(new ServiceResponse<List<GetProduct>>
-                {
-                    IsSuccess = true,
-                    Message = "Products found successfully",
-                    Data = filtered
-                });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error searching products");
-                return StatusCode(500, new ServiceResponse<object>
-                {
-                    IsSuccess = false,
-                    Message = $"Server error: {ex.Message}"
-                });
-            }
-        }
+        //// POST: api/product
+        //[HttpPost]
+        //public async Task<IActionResult> AddProduct([FromBody] CreateProduct model)
+        //{
+        //    if (!ModelState.IsValid)
+        //        return BadRequest(ApiResponse<object>.Fail("Invalid product data"));
+
+        //    try
+        //    {
+        //        var result = await _mediator.Send(new AddProductCommand(_mapper.Map<CreateProduct>(model)));
+
+        //        if (result.IsSuccess)
+        //            return Ok(ApiResponse<object>.SuccessResponse(result.Data, "Product added successfully!"));
+
+        //        return BadRequest(ApiResponse<object>.Fail(result.Message ?? "Failed to add product."));
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        _logger.LogError(ex, "Error while adding new product");
+        //        return StatusCode(500, ApiResponse<object>.Fail("An unexpected error occurred."));
+        //    }
+        //}
+
+        //// GET: api/product/edit/{id}
+        //[HttpGet("edit/{id}")]
+        //public async Task<IActionResult> GetEditProduct(string id)
+        //{
+        //    var result = await _mediator.Send(new GetEditProductQuery(id));
+
+        //    if (!result.IsSuccess || result.Data == null)
+        //        return NotFound(ApiResponse<object>.Fail("Product not found"));
+
+        //    var model = _mapper.Map<UpdateProduct>(result.Data);
+        //    return Ok(ApiResponse<UpdateProduct>.SuccessResponse(model, "Product data for edit retrieved"));
+        //}
+
+        //// PUT: api/product
+        //[HttpPut]
+        //public async Task<IActionResult> EditProduct([FromBody] UpdateProduct model)
+        //{
+        //    if (!ModelState.IsValid)
+        //        return BadRequest(ApiResponse<object>.Fail("Invalid data"));
+
+        //    try
+        //    {
+        //        var result = await _mediator.Send(new PostEditProductCommand(_mapper.Map<UpdateProduct>(model)));
+
+        //        if (result.IsSuccess)
+        //            return Ok(ApiResponse<object>.SuccessResponse(null, "Product updated successfully!"));
+
+        //        return BadRequest(ApiResponse<object>.Fail(result.Message ?? "Failed to update product."));
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        _logger.LogError(ex, "Error while updating product");
+        //        return StatusCode(500, ApiResponse<object>.Fail("An unexpected error occurred."));
+        //    }
+        //}
+
+        //// DELETE: api/product/{id}
+        //[HttpDelete("{id}")]
+        //public async Task<IActionResult> DeleteProduct(string id)
+        //{
+        //    try
+        //    {
+        //        var result = await _mediator.Send(new DeleteProductCommand(id));
+
+        //        if (result.IsSuccess)
+        //            return Ok(ApiResponse<object>.SuccessResponse(null, "Product deleted successfully!"));
+
+        //        return BadRequest(ApiResponse<object>.Fail(result.Message ?? "Failed to delete product."));
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        _logger.LogError(ex, "Error while deleting product");
+        //        return StatusCode(500, ApiResponse<object>.Fail("An error occurred while deleting the product."));
+        //    }
+        //}
     }
 }

@@ -40,6 +40,6 @@ namespace SwiftCart.Models.Product
         public DateTime CreateAt { get; set; }
 
         public DateTime? UpdatedAt { get; set; }
-        public IList<GetReviewModel> reviews { get; set; } = new List<GetReviewModel>();
+        public IList<GetReviewModel> Reviews { get; set; } = new List<GetReviewModel>();
     }
 }

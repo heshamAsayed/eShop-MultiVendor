@@ -2,9 +2,10 @@ using AutoMapper;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SwiftCart.Application.DTOs.Response;
+using SwiftCart.API.Models;
 using SwiftCart.Application.DTOs.WishLists;
 using SwiftCart.Application.Features.Wishlist.AddToWishlist;
+using SwiftCart.Application.Features.Wishlist.AddToWishlistWithStockCheck;
 using SwiftCart.Application.Features.Wishlist.CheckProduct;
 using SwiftCart.Application.Features.Wishlist.GetWishlist;
 using SwiftCart.Application.Features.Wishlist.RemoveFromWishlist;
@@ -12,201 +13,106 @@ using System.Security.Claims;
 
 namespace SwiftCart.API.Controllers
 {
-    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class WishlistController : ControllerBase
     {
         private readonly IMapper _mapper;
         private readonly IMediator _mediator;
-        private readonly ILogger<WishlistController> _logger;
 
-        public WishlistController(
-            IMapper mapper,
-            IMediator mediator,
-            ILogger<WishlistController> logger)
+        public WishlistController(IMapper mapper, IMediator mediator)
         {
             _mapper = mapper;
             _mediator = mediator;
-            _logger = logger;
         }
 
-        // ==============================
-        // Helper: Get Current User ID
-        // ==============================
-        private string? GetCurrentUserId()
-        {
-            if (!User.Identity!.IsAuthenticated)
-                return null;
+        private string? GetCurrentUserId() => User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            return string.IsNullOrEmpty(userId) ? null : userId;
-        }
-
-        // ==============================
         // GET: api/wishlist
-        // ==============================
         [HttpGet]
-        [Authorize]
         public async Task<IActionResult> GetWishlist()
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                if (string.IsNullOrEmpty(userId))
-                    return Unauthorized(new { message = "Please login first" });
+            var userId = GetCurrentUserId();
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
-                var result = await _mediator.Send(new GetWishlistQuery(userId));
+            var result = await _mediator.Send(new GetWishlistQuery(userId));
 
-                if (!result.IsSuccess)
-                    return BadRequest(result);
+            if (!result.IsSuccess)
+                return Ok(ApiResponse<List<GetWishlistProductDto>>.SuccessResponse(new List<GetWishlistProductDto>(), "Wishlist is empty"));
 
-                return Ok(new ServiceResponse<IEnumerable<GetWishlistProductDto>>
-                {
-                    IsSuccess = true,
-                    Message = "Wishlist retrieved successfully",
-                    Data = result.Data
-                });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting wishlist");
-                return StatusCode(500, new ServiceResponse<object>
-                {
-                    IsSuccess = false,
-                    Message = $"Server error: {ex.Message}"
-                });
-            }
+            var dtos = _mapper.Map<IEnumerable<GetWishlistProductDto>>(result.Data);
+            return Ok(ApiResponse<IEnumerable<GetWishlistProductDto>>.SuccessResponse(dtos, "Wishlist retrieved successfully"));
         }
 
-        // ==============================
         // POST: api/wishlist/add
-        // ==============================
         [HttpPost("add")]
-        [Authorize]
-        public async Task<IActionResult> AddProduct([FromBody] AddWishlistProductRequest request)
+        public async Task<IActionResult> AddProduct([FromBody] CreateWishlistDto request)
         {
-            try
-            {
-                if (string.IsNullOrEmpty(request?.ProductId))
-                    return BadRequest(new { message = "Product ID is required" });
+            var userId = GetCurrentUserId();
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
-                var userId = GetCurrentUserId();
-                if (string.IsNullOrEmpty(userId))
-                    return Unauthorized(new { message = "Please login first" });
+            var result = await _mediator.Send(new AddToWishlistCommand(userId, request.ProductId));
 
-                var result = await _mediator.Send(new AddToWishlistCommand(userId, request.ProductId));
+            if (!result.IsSuccess)
+                return BadRequest(ApiResponse<object>.Fail(result.Message ?? "Could not add to wishlist"));
 
-                if (!result.IsSuccess)
-                    return BadRequest(result);
-
-                return Ok(new
-                {
-                    isSuccess = true,
-                    message = "Product added to wishlist successfully!",
-                    data = result.Data
-                });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error adding product to wishlist");
-                return StatusCode(500, new { isSuccess = false, message = $"Server error: {ex.Message}" });
-            }
+            return Ok(ApiResponse<object>.SuccessResponse(null, "Added to wishlist successfully"));
         }
 
-        // ==============================
-        // DELETE: api/wishlist/remove/{productId}
-        // ==============================
-        [HttpDelete("remove/{productId}")]
-        [Authorize]
-        public async Task<IActionResult> RemoveProduct(string productId)
+        // DELETE: api/wishlist/remove
+        [HttpDelete("remove")]
+        public async Task<IActionResult> RemoveProduct([FromBody] RemoveWishlistProductDto request)
         {
-            try
-            {
-                if (string.IsNullOrEmpty(productId))
-                    return BadRequest(new { message = "Product ID is required" });
+            var userId = GetCurrentUserId();
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
-                var userId = GetCurrentUserId();
-                if (string.IsNullOrEmpty(userId))
-                    return Unauthorized(new { message = "Please login first" });
+            var result = await _mediator.Send(new RemoveFromWishlistCommand(userId, request.ProductId));
 
-                var result = await _mediator.Send(new RemoveFromWishlistCommand(userId, productId));
+            if (!result.IsSuccess)
+                return BadRequest(ApiResponse<object>.Fail(result.Message ?? "Could not remove from wishlist"));
 
-                if (!result.IsSuccess)
-                    return BadRequest(result);
-
-                return Ok(new
-                {
-                    isSuccess = true,
-                    message = "Product removed from wishlist successfully!"
-                });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error removing product from wishlist");
-                return StatusCode(500, new { isSuccess = false, message = $"Server error: {ex.Message}" });
-            }
+            return Ok(ApiResponse<object>.SuccessResponse(null, "Removed from wishlist successfully"));
         }
 
-        // ==============================
         // GET: api/wishlist/check/{productId}
-        // ==============================
         [HttpGet("check/{productId}")]
-        [Authorize]
-        public async Task<IActionResult> CheckProductInWishlist(string productId)
+        public async Task<IActionResult> CheckProduct(string productId)
         {
-            try
-            {
-                if (string.IsNullOrEmpty(productId))
-                    return BadRequest(new { message = "Product ID is required" });
+            var userId = GetCurrentUserId();
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
-                var userId = GetCurrentUserId();
-                if (string.IsNullOrEmpty(userId))
-                    return Unauthorized(new { message = "Please login first" });
+            var result = await _mediator.Send(new CheckProductInWishlistQuery(userId, productId));
 
-                var result = await _mediator.Send(new CheckProductInWishlistQuery(userId, productId));
-
-                if (!result.IsSuccess)
-                    return BadRequest(result);
-
-                return Ok(new
-                {
-                    isInWishlist = result.Data
-                });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error checking product in wishlist");
-                return StatusCode(500, new { message = $"Server error: {ex.Message}" });
-            }
+            return Ok(ApiResponse<object>.SuccessResponse(new { inWishlist = result.Data }, "Check completed"));
         }
 
-        // ==============================
         // GET: api/wishlist/count
-        // ==============================
         [HttpGet("count")]
-        [Authorize]
         public async Task<IActionResult> GetWishlistCount()
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                if (string.IsNullOrEmpty(userId))
-                    return Unauthorized(new { message = "Please login first" });
+            var userId = GetCurrentUserId();
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
-                var result = await _mediator.Send(new GetWishlistQuery(userId));
+            var result = await _mediator.Send(new GetWishlistQuery(userId));
+            var count = result.Data?.Count() ?? 0;
 
-                if (!result.IsSuccess)
-                    return BadRequest(result);
+            return Ok(ApiResponse<object>.SuccessResponse(new { count }, "Count retrieved"));
+        }
 
-                var count = result.Data?.Count() ?? 0;
-                return Ok(new { count });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting wishlist count");
-                return StatusCode(500, new { message = $"Server error: {ex.Message}" });
-            }
+        // POST: api/wishlist/add-out-of-stock
+        [HttpPost("add-out-of-stock")]
+        public async Task<IActionResult> AddToWishlistWhenOutOfStock([FromBody] AddWishlistProductRequest request)
+        {
+            var userId = GetCurrentUserId();
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+            var result = await _mediator.Send(new AddToWishlistWithStockCheckCommand(userId, request.ProductId));
+
+            if (!result.IsSuccess)
+                return BadRequest(ApiResponse<object>.Fail(result.Message));
+
+            return Ok(ApiResponse<object>.SuccessResponse(null, result.Message));
         }
     }
 }

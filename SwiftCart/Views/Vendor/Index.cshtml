@@ -1,61 +1,52 @@
 @model SwiftCart.Models.Vendor.VendorDashboardModel
 @using System.Text.Json
 @{
-    ViewData["Title"] = "Vendor — SwiftCart";
+    ViewData["Title"] = "Vendor Dashboard";
     var jsonOpts = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-    var statusCounts = Model.Orders.GroupBy(o => o.Status).ToDictionary(g => g.Key, g => g.Count());
-    var ordersStatusJson = JsonSerializer.Serialize(statusCounts, jsonOpts);
-
-    var salesOrdersPayload = Model.Orders
-        .Where(o => !string.Equals(o.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
-        .Select(o => new
-        {
-            d = o.OrderDate.ToUniversalTime().ToString("o"),
-            lines = o.VendorLines.Select(l => new { pid = l.ProductId, q = l.Quantity })
-        });
-    var salesOrdersJson = JsonSerializer.Serialize(salesOrdersPayload, jsonOpts);
-
-    var chartMetaPayload = new
+    var products = Model.Products ?? new List<SwiftCart.Models.Vendor.VendorProductRowModel>();
+    var orders = Model.Orders ?? new List<SwiftCart.Models.Vendor.VendorOrderSummaryModel>();
+    var statusCounts = orders.GroupBy(o => o.Status).ToDictionary(g => g.Key, g => g.Count());
+    var categoriesCount = products.Select(p => p.CategoryName).Where(c => !string.IsNullOrWhiteSpace(c)).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+    var totalInventoryUnits = products.Sum(p => p.Stock);
+    var totalInventoryValue = products.Sum(p => p.Price * p.Stock);
+    var lowStockCount = products.Count(p => p.Stock <= 5);
+    var sellingProductsCount = products.Count(p => p.Sold > 0);
+    var returnedProductsCount = products.Count(p => p.ReturnsCount > 0);
+    var avgSellThrough = products.Any() ? products.Average(p => (p.Stock + p.Sold) > 0 ? (double)p.Sold * 100d / (p.Stock + p.Sold) : 0d) : 0d;
+    var avgReturnRate = products.Any() ? products.Average(p => p.Sold > 0 ? (double)p.ReturnsCount * 100d / p.Sold : 0d) : 0d;
+    var performancePayload = products.Select(p => new
     {
-        mostSoldProductId = Model.ProductStats.MostSold?.ProductId,
-        leastSoldProductId = Model.ProductStats.LeastSold?.ProductId,
-        products = Model.Products.Select(p => new
-        {
-            id = p.Id,
-            name = p.Name,
-            stock = p.Stock,
-            sold = p.Sold,
-            returns = p.ReturnsCount
-        })
-    };
-    var chartMetaJson = JsonSerializer.Serialize(chartMetaPayload, jsonOpts);
+        id = p.Id,
+        name = p.Name,
+        category = p.CategoryName,
+        stock = p.Stock,
+        sold = p.Sold,
+        returns = p.ReturnsCount,
+        price = p.Price,
+        sellThrough = (p.Stock + p.Sold) > 0 ? Math.Round((double)p.Sold * 100d / (p.Stock + p.Sold), 2) : 0d,
+        returnRate = p.Sold > 0 ? Math.Round((double)p.ReturnsCount * 100d / p.Sold, 2) : 0d
+    });
+    var performanceJson = JsonSerializer.Serialize(performancePayload, jsonOpts);
+    var ordersStatusJson = JsonSerializer.Serialize(statusCounts, jsonOpts);
 }
 
-<section class="page-header" style="background-color: var(--bg-secondary); padding: 2rem 0; margin-bottom: 0;">
+<section class="page-header" style="background: linear-gradient(135deg, #f8fafc 0%, #eef6ff 100%); padding: 2rem 0;">
     <div class="container">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb" style="margin: 0 0 1rem 0; padding: 0; list-style: none; display: flex; gap: 0.5rem; font-size: 0.875rem;">
-                <li><a asp-controller="Home" asp-action="Index">Home</a></li>
-                <li style="color: var(--text-muted);">/</li>
-                <li><a asp-controller="Profile" asp-action="Index">My Profile</a></li>
-                <li style="color: var(--text-muted);">/</li>
-                <li style="font-weight: 500;">Vendor</li>
-            </ol>
-        </nav>
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
             <div>
-                <h1 class="page-title" style="font-size: 2rem; font-weight: 700; margin: 0;">@Model.StoreName</h1>
-                <p class="text-muted mb-0">Joined: @Model.JoinedAt.ToString("dd MMM yyyy")</p>
+                <h1 class="page-title" style="font-size: 2rem; font-weight: 800; margin: 0;">@Model.StoreName</h1>
+                <p class="text-muted mb-0">Track stock, sales, returns, and active order flow since @Model.JoinedAt.ToString("dd MMM yyyy").</p>
             </div>
             <div class="d-flex flex-wrap gap-2 align-items-center">
                 <a asp-controller="Vendor" asp-action="Products" class="btn btn-outline-secondary btn-sm">All products</a>
+                <a asp-controller="Product" asp-action="AddProduct" class="btn btn-success btn-sm"><i class="fas fa-plus me-1"></i>Add product</a>
                 <button type="button" id="vendorViewToggle" class="btn btn-outline-primary">Switch to Chart View</button>
             </div>
         </div>
     </div>
 </section>
 
-<section style="padding: 2rem 0;">
+<section style="padding: 2rem 0 3rem 0;">
     <div class="container">
         @if (TempData["Success"] != null)
         {
@@ -72,204 +63,210 @@
             </div>
         }
 
-        @* ========== SUB-PANEL A — Products ========== *@
-        <div class="mb-5">
-            <h2 class="h4 mb-3"><i class="fas fa-box-open me-2"></i>Products</h2>
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-4 col-xl-2"><div class="border rounded-3 p-3 h-100 bg-light"><div class="text-muted small">Catalog Products</div><div class="fs-4 fw-semibold">@products.Count</div><div class="small text-muted">@categoriesCount categories</div></div></div>
+            <div class="col-6 col-md-4 col-xl-2"><div class="border rounded-3 p-3 h-100 bg-light"><div class="text-muted small">Inventory Units</div><div class="fs-4 fw-semibold">@totalInventoryUnits</div><div class="small text-muted">Across all products</div></div></div>
+            <div class="col-6 col-md-4 col-xl-2"><div class="border rounded-3 p-3 h-100 bg-light"><div class="text-muted small">Units Sold</div><div class="fs-4 fw-semibold">@Model.ProductStats.TotalSoldUnits</div><div class="small text-muted">@sellingProductsCount products sold</div></div></div>
+            <div class="col-6 col-md-4 col-xl-2"><div class="border rounded-3 p-3 h-100 bg-light"><div class="text-muted small">Units Returned</div><div class="fs-4 fw-semibold">@Model.ProductStats.TotalReturnsUnits</div><div class="small text-muted">@returnedProductsCount products affected</div></div></div>
+            <div class="col-6 col-md-4 col-xl-2"><div class="border rounded-3 p-3 h-100 bg-light"><div class="text-muted small">Avg Sell-through</div><div class="fs-4 fw-semibold">@avgSellThrough.ToString("N1")%</div><div class="small text-muted">Sold vs total handled stock</div></div></div>
+            <div class="col-6 col-md-4 col-xl-2"><div class="border rounded-3 p-3 h-100 bg-light"><div class="text-muted small">Avg Return Rate</div><div class="fs-4 fw-semibold">@avgReturnRate.ToString("N1")%</div><div class="small text-muted">Returned vs sold</div></div></div>
+        </div>
 
-            <div class="row g-3 mb-4">
-                <div class="col-6 col-md-4 col-xl-2">
-                    <div class="border rounded p-3 h-100 bg-light">
-                        <div class="text-muted small">Total Sold</div>
-                        <div class="fs-5 fw-semibold">@Model.ProductStats.TotalSoldUnits</div>
+        <div class="row g-3 mb-4">
+            <div class="col-lg-8">
+                <div class="border rounded-3 p-3 h-100 bg-white">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div>
+                            <h2 class="h5 mb-1">Product Snapshot</h2>
+                            <p class="text-muted small mb-0">See strongest, weakest, and at-risk items quickly.</p>
+                        </div>
+                        <span class="badge text-bg-light border">Inventory value: @totalInventoryValue.ToString("N2")</span>
                     </div>
-                </div>
-                <div class="col-6 col-md-4 col-xl-2">
-                    <div class="border rounded p-3 h-100 bg-light">
-                        <div class="text-muted small">Total Returns</div>
-                        <div class="fs-5 fw-semibold">@Model.ProductStats.TotalReturnsUnits</div>
-                    </div>
-                </div>
-                <div class="col-6 col-md-4 col-xl-2">
-                    <div class="border rounded p-3 h-100 bg-light">
-                        <div class="text-muted small">Most Sold</div>
-                        <div class="small fw-semibold text-truncate" title="@(Model.ProductStats.MostSold?.Name ?? "—")">@(Model.ProductStats.MostSold?.Name ?? "—")</div>
-                        <div class="text-muted small">@(Model.ProductStats.MostSold?.Value.ToString() ?? "0")</div>
-                    </div>
-                </div>
-                <div class="col-6 col-md-4 col-xl-2">
-                    <div class="border rounded p-3 h-100 bg-light">
-                        <div class="text-muted small">Least Sold</div>
-                        <div class="small fw-semibold text-truncate" title="@(Model.ProductStats.LeastSold?.Name ?? "—")">@(Model.ProductStats.LeastSold?.Name ?? "—")</div>
-                        <div class="text-muted small">@(Model.ProductStats.LeastSold?.Value.ToString() ?? "0")</div>
-                    </div>
-                </div>
-                <div class="col-6 col-md-4 col-xl-2">
-                    <div class="border rounded p-3 h-100 bg-light">
-                        <div class="text-muted small">Most Returned</div>
-                        <div class="small fw-semibold text-truncate" title="@(Model.ProductStats.MostReturned?.Name ?? "—")">@(Model.ProductStats.MostReturned?.Name ?? "—")</div>
-                        <div class="text-muted small">@(Model.ProductStats.MostReturned?.Value.ToString() ?? "0")</div>
-                    </div>
-                </div>
-                <div class="col-6 col-md-4 col-xl-2">
-                    <div class="border rounded p-3 h-100 bg-light">
-                        <div class="text-muted small">Least Returned</div>
-                        <div class="small fw-semibold text-truncate" title="@(Model.ProductStats.LeastReturned?.Name ?? "—")">@(Model.ProductStats.LeastReturned?.Name ?? "—")</div>
-                        <div class="text-muted small">@(Model.ProductStats.LeastReturned?.Value.ToString() ?? "0")</div>
+                    <div class="row g-3">
+                        <div class="col-sm-6 col-xl-3"><div class="border rounded-3 p-3 h-100" style="background-color:#eff6ff;"><div class="text-muted small">Most Sold</div><div class="fw-semibold">@(Model.ProductStats.MostSold?.Name ?? "No data")</div><div class="small text-muted">@(Model.ProductStats.MostSold?.Value ?? 0) units</div></div></div>
+                        <div class="col-sm-6 col-xl-3"><div class="border rounded-3 p-3 h-100" style="background-color:#f8fafc;"><div class="text-muted small">Least Sold</div><div class="fw-semibold">@(Model.ProductStats.LeastSold?.Name ?? "No data")</div><div class="small text-muted">@(Model.ProductStats.LeastSold?.Value ?? 0) units</div></div></div>
+                        <div class="col-sm-6 col-xl-3"><div class="border rounded-3 p-3 h-100" style="background-color:#fff7ed;"><div class="text-muted small">Most Returned</div><div class="fw-semibold">@(Model.ProductStats.MostReturned?.Name ?? "No data")</div><div class="small text-muted">@(Model.ProductStats.MostReturned?.Value ?? 0) units</div></div></div>
+                        <div class="col-sm-6 col-xl-3"><div class="border rounded-3 p-3 h-100" style="background-color:#f0fdf4;"><div class="text-muted small">Least Returned</div><div class="fw-semibold">@(Model.ProductStats.LeastReturned?.Name ?? "No data")</div><div class="small text-muted">@(Model.ProductStats.LeastReturned?.Value ?? 0) units</div></div></div>
                     </div>
                 </div>
             </div>
-
-            <div class="table-view">
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                    <a asp-controller="Vendor" asp-action="Products" class="btn btn-outline-secondary btn-sm">View all products (read-only)</a>
-                    <a asp-controller="Product" asp-action="AddProduct" class="btn btn-success btn-sm"><i class="fas fa-plus me-1"></i>Add New Product</a>
+            <div class="col-lg-4">
+                <div class="border rounded-3 p-3 h-100 bg-white">
+                    <h2 class="h5 mb-3">Operational Alerts</h2>
+                    <div class="d-flex justify-content-between align-items-center border rounded-3 px-3 py-2 mb-2 bg-light"><span>Low stock products</span><strong>@lowStockCount</strong></div>
+                    <div class="d-flex justify-content-between align-items-center border rounded-3 px-3 py-2 mb-2 bg-light"><span>Orders today</span><strong>@Model.OrderStats.OrdersTodayCount</strong></div>
+                    <div class="d-flex justify-content-between align-items-center border rounded-3 px-3 py-2 mb-2 bg-light"><span>Cancelled orders</span><strong>@Model.OrderStats.CancelledOrdersCount</strong></div>
+                    <div class="d-flex justify-content-between align-items-center border rounded-3 px-3 py-2 bg-light"><span>Products in active orders</span><strong>@Model.OrderStats.ProductsWithActiveOrders.Count</strong></div>
                 </div>
-                <div class="table-responsive border rounded">
-                    <table class="table table-striped table-hover mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Name</th>
-                                <th>Stock</th>
-                                <th>Price</th>
-                                <th>Sold</th>
-                                <th>Returns</th>
-                                <th>Edit</th>
-                                <th>Delete</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var p in Model.Products)
-                            {
-                                <tr>
-                                    <td>@p.Name</td>
-                                    <td>@p.Stock</td>
-                                    <td>@p.Price.ToString("N2")</td>
-                                    <td>@p.Sold</td>
-                                    <td>@p.ReturnsCount</td>
-                                    <td>
-                                        <a asp-controller="Product" asp-action="EditProduct" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary">Edit</a>
-                                    </td>
-                                    <td>
-                                        <form asp-controller="Vendor" asp-action="SoftDeleteProduct" method="post" class="d-inline">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="productId" value="@p.Id" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Remove this product from the catalog?');">Delete</button>
-                                        </form>
-                                    </td>
-                                </tr>
-                            }
-                            @if (!Model.Products.Any())
-                            {
-                                <tr><td colspan="7" class="text-center text-muted py-4">No products yet.</td></tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div class="chart-view mt-3" style="display: none;">
-                <div class="border rounded p-3 mb-3 bg-light">
-                    <h3 class="h6 mb-2">Sales chart</h3>
-                    <p class="small text-muted mb-3 mb-md-2">
-                        Daily <strong>units sold</strong> come from your orders (cancelled orders excluded).
-                        <strong>Returns</strong> are lifetime totals on the product — there is no per-day return history in the system.
-                    </p>
-                    <div class="row g-2 align-items-end mb-3">
-                        <div class="col-md-4 col-lg-3">
-                            <label class="form-label small mb-0" for="vendorChartScope">Product scope</label>
-                            <select id="vendorChartScope" class="form-select form-select-sm">
-                                <option value="all">All products (total sold)</option>
-                                <option value="topSold">Top sold product</option>
-                                <option value="leastSold">Least sold product</option>
-                                <option value="one">Specific product…</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4 col-lg-3" id="vendorChartProductWrap" style="display: none;">
-                            <label class="form-label small mb-0" for="vendorChartProduct">Product</label>
-                            <select id="vendorChartProduct" class="form-select form-select-sm"></select>
-                        </div>
-                        <div class="col-md-4 col-lg-3">
-                            <label class="form-label small mb-0" for="vendorChartRange">Date range</label>
-                            <select id="vendorChartRange" class="form-select form-select-sm">
-                                <option value="today">Today</option>
-                                <option value="week" selected>Last 7 days</option>
-                                <option value="month">Last 30 days</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4 col-lg-3">
-                            <button type="button" id="vendorChartApply" class="btn btn-primary btn-sm w-100 w-md-auto">Apply</button>
-                        </div>
-                    </div>
-                </div>
-                <div style="max-height: 420px;">
-                    <canvas id="vendorProductsChart"></canvas>
-                </div>
-                <p id="vendorChartEmpty" class="text-muted small mt-2 mb-0" style="display: none;">No sales in this range for the selected scope.</p>
             </div>
         </div>
 
-        @* ========== SUB-PANEL B — Orders ========== *@
-        <div>
-            <h2 class="h4 mb-3"><i class="fas fa-receipt me-2"></i>Orders</h2>
-
-            <div class="row g-3 mb-4">
-                <div class="col-md-4">
-                    <div class="border rounded p-3 bg-light">
-                        <div class="text-muted small">Orders Today</div>
-                        <div class="fs-4 fw-semibold">@Model.OrderStats.OrdersTodayCount</div>
+        <div class="table-view">
+            <div class="row g-4">
+                <div class="col-xl-8">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <h2 class="h4 mb-0"><i class="fas fa-box-open me-2"></i>Products</h2>
+                        <span class="small text-muted">Sell-through compares sold units to current stock plus sold units. Return rate compares returns to sold units.</span>
                     </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="border rounded p-3 bg-light">
-                        <div class="text-muted small">Cancelled Orders</div>
-                        <div class="fs-4 fw-semibold">@Model.OrderStats.CancelledOrdersCount</div>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="border rounded p-3 bg-light">
-                        <div class="text-muted small">Products with Active Orders</div>
-                        <div class="fs-4 fw-semibold">@Model.OrderStats.ProductsWithActiveOrders.Count</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="table-view">
-                <div class="table-responsive border rounded">
-                    <table class="table table-striped table-hover mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Order#</th>
-                                <th>Date</th>
-                                <th>Status</th>
-                                <th>Your Products</th>
-                                <th>Qty</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var o in Model.Orders)
-                            {
-                                var names = string.Join(", ", o.VendorLines.Select(l => l.ProductName).Distinct());
-                                var qty = o.VendorLines.Sum(l => l.Quantity);
+                    <div class="table-responsive border rounded-3">
+                        <table class="table table-striped table-hover align-middle mb-0">
+                            <thead class="table-light">
                                 <tr>
-                                    <td>@o.OrderNumber</td>
-                                    <td>@o.OrderDate.ToString("dd MMM yyyy HH:mm")</td>
-                                    <td><span class="badge bg-secondary">@o.Status</span></td>
-                                    <td class="small">@names</td>
-                                    <td>@qty</td>
+                                    <th>Product</th>
+                                    <th>Category</th>
+                                    <th>Stock</th>
+                                    <th>Sold</th>
+                                    <th>Returned</th>
+                                    <th>Sell-through</th>
+                                    <th>Return Rate</th>
+                                    <th>Actions</th>
                                 </tr>
-                            }
-                            @if (!Model.Orders.Any())
-                            {
-                                <tr><td colspan="5" class="text-center text-muted py-4">No orders yet.</td></tr>
-                            }
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @foreach (var p in products)
+                                {
+                                    var sellThrough = (p.Stock + p.Sold) > 0 ? (double)p.Sold * 100d / (p.Stock + p.Sold) : 0d;
+                                    var returnRate = p.Sold > 0 ? (double)p.ReturnsCount * 100d / p.Sold : 0d;
+                                    var stockBadge = p.Stock <= 5 ? "bg-danger-subtle text-danger" : p.Stock <= 15 ? "bg-warning-subtle text-warning" : "bg-success-subtle text-success";
+                                    <tr>
+                                        <td><div class="fw-semibold">@p.Name</div><div class="small text-muted">@p.Price.ToString("N2")</div></td>
+                                        <td>@(string.IsNullOrWhiteSpace(p.CategoryName) ? "Uncategorized" : p.CategoryName)</td>
+                                        <td><span class="badge @stockBadge">@p.Stock</span></td>
+                                        <td>@p.Sold</td>
+                                        <td>@p.ReturnsCount</td>
+                                        <td>@sellThrough.ToString("N1")%</td>
+                                        <td>@returnRate.ToString("N1")%</td>
+                                        <td>
+                                            <div class="d-flex flex-wrap gap-1">
+                                                <a asp-controller="Product" asp-action="EditProduct" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                                                <form asp-controller="Vendor" asp-action="SoftDeleteProduct" method="post" class="d-inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="productId" value="@p.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Remove this product from the catalog?');">Delete</button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                                @if (!products.Any())
+                                {
+                                    <tr><td colspan="8" class="text-center text-muted py-4">No products yet.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="col-xl-4">
+                    <div class="border rounded-3 p-3 h-100 bg-white">
+                        <h2 class="h5 mb-3"><i class="fas fa-clock me-2"></i>Active Order Queue</h2>
+                        @if (Model.OrderStats.ProductsWithActiveOrders.Any())
+                        {
+                            <div class="d-flex flex-column gap-2">
+                                @foreach (var item in Model.OrderStats.ProductsWithActiveOrders.Take(6))
+                                {
+                                    <div class="border rounded-3 p-2 bg-light d-flex justify-content-between align-items-center gap-2">
+                                        <div><div class="fw-semibold">@item.ProductName</div><div class="small text-muted">Product in processing / shipped orders</div></div>
+                                        <span class="badge text-bg-dark">@item.ActiveOrderCount</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="text-muted mb-0">No active vendor order lines right now.</p>
+                        }
+                    </div>
                 </div>
             </div>
+        </div>
 
-            <div class="chart-view mt-3" style="display: none;">
-                <div style="max-height: 380px;">
-                    <canvas id="vendorOrdersChart"></canvas>
+        <div class="chart-view" style="display:none;">
+            <div class="border rounded-3 p-3 mb-4 bg-white">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h2 class="h4 mb-1"><i class="fas fa-chart-line me-2"></i>Product Performance Chart</h2>
+                        <p class="text-muted small mb-0">Default view compares every product in a line chart, even when the values are zero.</p>
+                    </div>
+                    <span id="vendorChartSummary" class="badge text-bg-light border">All products overview</span>
+                </div>
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-6 col-lg-3">
+                        <label class="form-label small mb-0" for="vendorChartScope">Scope</label>
+                        <select id="vendorChartScope" class="form-select form-select-sm">
+                            <option value="all" selected>All products</option>
+                            <option value="one">Specific product</option>
+                            <option value="topSold">Highest sales</option>
+                            <option value="leastSold">Lowest sales</option>
+                            <option value="topReturned">Highest returns</option>
+                            <option value="leastReturned">Lowest returns</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 col-lg-3" id="vendorChartProductWrap" style="display:none;">
+                        <label class="form-label small mb-0" for="vendorChartProduct">Product</label>
+                        <select id="vendorChartProduct" class="form-select form-select-sm"></select>
+                    </div>
+                    <div class="col-md-6 col-lg-3">
+                        <label class="form-label small mb-0" for="vendorMetricMode">Metric focus</label>
+                        <select id="vendorMetricMode" class="form-select form-select-sm">
+                            <option value="overview" selected>Overview</option>
+                            <option value="sales">Sales vs stock</option>
+                            <option value="returns">Returns vs sold</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 col-lg-3">
+                        <button type="button" id="vendorChartApply" class="btn btn-primary btn-sm w-100">Apply</button>
+                    </div>
+                </div>
+            </div>
+            <div class="border rounded-3 p-3 bg-white">
+                <div style="height:430px;"><canvas id="vendorProductsChart"></canvas></div>
+                <p id="vendorChartEmpty" class="text-muted small mt-3 mb-0" style="display:none;">No products available for charting yet.</p>
+            </div>
+        </div>
+
+        <div class="mt-5">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="h4 mb-0"><i class="fas fa-receipt me-2"></i>Orders</h2>
+                <span class="small text-muted">Order chart stays separate so product performance stays focused on stock, sales, and returns.</span>
+            </div>
+            <div class="row g-3 mb-4">
+                <div class="col-md-4"><div class="border rounded-3 p-3 bg-light"><div class="text-muted small">Orders Today</div><div class="fs-4 fw-semibold">@Model.OrderStats.OrdersTodayCount</div></div></div>
+                <div class="col-md-4"><div class="border rounded-3 p-3 bg-light"><div class="text-muted small">Cancelled Orders</div><div class="fs-4 fw-semibold">@Model.OrderStats.CancelledOrdersCount</div></div></div>
+                <div class="col-md-4"><div class="border rounded-3 p-3 bg-light"><div class="text-muted small">Products with Active Orders</div><div class="fs-4 fw-semibold">@Model.OrderStats.ProductsWithActiveOrders.Count</div></div></div>
+            </div>
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div class="table-responsive border rounded-3">
+                        <table class="table table-striped table-hover mb-0">
+                            <thead class="table-light">
+                                <tr><th>Order#</th><th>Date</th><th>Status</th><th>Your Products</th><th>Qty</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var o in orders)
+                                {
+                                    var names = string.Join(", ", o.VendorLines.Select(l => l.ProductName).Distinct());
+                                    var qty = o.VendorLines.Sum(l => l.Quantity);
+                                    <tr>
+                                        <td>@o.OrderNumber</td>
+                                        <td>@o.OrderDate.ToString("dd MMM yyyy HH:mm")</td>
+                                        <td><span class="badge bg-secondary">@o.Status</span></td>
+                                        <td class="small">@names</td>
+                                        <td>@qty</td>
+                                    </tr>
+                                }
+                                @if (!orders.Any())
+                                {
+                                    <tr><td colspan="5" class="text-center text-muted py-4">No orders yet.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="border rounded-3 p-3 bg-white h-100">
+                        <h3 class="h6 mb-3">Order Status Mix</h3>
+                        <div style="height:320px;"><canvas id="vendorOrdersChart"></canvas></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -283,277 +280,141 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
     (function () {
-        const salesOrders = @Html.Raw(salesOrdersJson);
-        const chartMeta = @Html.Raw(chartMetaJson);
+        const productMetrics = @Html.Raw(performanceJson);
         const ordersStatusData = @Html.Raw(ordersStatusJson);
         const toggleBtn = document.getElementById('vendorViewToggle');
+        const scopeSelect = document.getElementById('vendorChartScope');
+        const productWrap = document.getElementById('vendorChartProductWrap');
+        const productSelect = document.getElementById('vendorChartProduct');
+        const metricModeSelect = document.getElementById('vendorMetricMode');
+        const applyBtn = document.getElementById('vendorChartApply');
+        const summaryBadge = document.getElementById('vendorChartSummary');
+        const emptyEl = document.getElementById('vendorChartEmpty');
+        const productCanvas = document.getElementById('vendorProductsChart');
+        const ordersCanvas = document.getElementById('vendorOrdersChart');
         let tableVisible = true;
+        let productChart = null;
         let ordersChart = null;
-        let vendorSalesChartInstance = null;
 
-        function dayKeyLocal(dt) {
-            return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
-        }
-
-        function getRangeBounds(kind) {
-            const now = new Date();
-            const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-            let start;
-            if (kind === 'today') {
-                start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-            } else if (kind === 'week') {
-                start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6, 0, 0, 0, 0);
-            } else {
-                start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29, 0, 0, 0, 0);
-            }
-            return { start, end };
-        }
-
-        function eachDayInRange(start, end, cb) {
-            const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-            const endDay = new Date(end.getFullYear(), end.getMonth(), end.getDate());
-            while (cur <= endDay) {
-                cb(new Date(cur));
-                cur.setDate(cur.getDate() + 1);
+        function destroyProductChart() {
+            if (productChart) {
+                productChart.destroy();
+                productChart = null;
             }
         }
 
-        function countRangeDays(start, end) {
-            let n = 0;
-            eachDayInRange(start, end, function () { n++; });
-            return n;
+        function sortedProducts() {
+            return productMetrics.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
         }
 
-        function inRange(dt, start, end) {
-            return dt >= start && dt <= end;
-        }
-
-        function buildDailyMap(orders, start, end, linePredicate) {
-            const byDay = new Map();
-            eachDayInRange(start, end, function (d) { byDay.set(dayKeyLocal(d), 0); });
-            for (let i = 0; i < orders.length; i++) {
-                const o = orders[i];
-                const dt = new Date(o.d);
-                if (isNaN(dt.getTime()) || !inRange(dt, start, end)) continue;
-                const key = dayKeyLocal(dt);
-                if (!byDay.has(key)) continue;
-                let sum = 0;
-                const lines = o.lines || [];
-                for (let j = 0; j < lines.length; j++) {
-                    const l = lines[j];
-                    if (linePredicate(l)) sum += l.q;
-                }
-                byDay.set(key, byDay.get(key) + sum);
+        function getScopedProducts(scope) {
+            const items = sortedProducts();
+            if (scope === 'all') return items;
+            if (!items.length) return [];
+            if (scope === 'one') {
+                const selected = items.find(function (item) { return item.id === (productSelect ? productSelect.value : ''); });
+                return selected ? [selected] : [];
             }
-            const labels = Array.from(byDay.keys()).sort();
-            const values = labels.map(function (k) { return byDay.get(k); });
-            return { labels: labels, values: values };
+            if (scope === 'topSold') return [items.slice().sort(function (a, b) { return b.sold - a.sold || a.name.localeCompare(b.name); })[0]];
+            if (scope === 'leastSold') return [items.slice().sort(function (a, b) { return a.sold - b.sold || a.name.localeCompare(b.name); })[0]];
+            if (scope === 'topReturned') return [items.slice().sort(function (a, b) { return b.returns - a.returns || a.name.localeCompare(b.name); })[0]];
+            if (scope === 'leastReturned') return [items.slice().sort(function (a, b) { return a.returns - b.returns || a.name.localeCompare(b.name); })[0]];
+            return [];
         }
 
-        function destroySalesChart() {
-            if (vendorSalesChartInstance) {
-                vendorSalesChartInstance.destroy();
-                vendorSalesChartInstance = null;
+        function buildDatasets(items, mode) {
+            const sets = [];
+            if (mode === 'overview' || mode === 'sales') {
+                sets.push({ label: 'Current stock', data: items.map(function (x) { return x.stock; }), borderColor: 'rgb(16,185,129)', backgroundColor: 'rgba(16,185,129,0.10)', fill: false, tension: 0.25, yAxisID: 'y' });
+                sets.push({ label: 'Sold units', data: items.map(function (x) { return x.sold; }), borderColor: 'rgb(37,99,235)', backgroundColor: 'rgba(37,99,235,0.10)', fill: false, tension: 0.25, yAxisID: 'y' });
+                sets.push({ label: 'Sell-through %', data: items.map(function (x) { return x.sellThrough; }), borderColor: 'rgb(124,58,237)', backgroundColor: 'rgba(124,58,237,0.10)', fill: false, tension: 0.25, borderDash: [6, 4], yAxisID: 'y1' });
             }
+            if (mode === 'overview' || mode === 'returns') {
+                sets.push({ label: 'Returned units', data: items.map(function (x) { return x.returns; }), borderColor: 'rgb(234,88,12)', backgroundColor: 'rgba(234,88,12,0.10)', fill: false, tension: 0.25, yAxisID: 'y' });
+                sets.push({ label: 'Return rate %', data: items.map(function (x) { return x.returnRate; }), borderColor: 'rgb(220,38,38)', backgroundColor: 'rgba(220,38,38,0.10)', fill: false, tension: 0.25, borderDash: [2, 5], yAxisID: 'y1' });
+            }
+            return sets;
         }
 
-        function applyVendorSalesChart() {
-            const scopeEl = document.getElementById('vendorChartScope');
-            const rangeEl = document.getElementById('vendorChartRange');
-            const productEl = document.getElementById('vendorChartProduct');
-            const emptyEl = document.getElementById('vendorChartEmpty');
-            const pCtx = document.getElementById('vendorProductsChart');
-            if (!scopeEl || !rangeEl || !emptyEl || !pCtx) return;
-
-            const scope = scopeEl.value;
-            const rangeKind = rangeEl.value;
-            const { start, end } = getRangeBounds(rangeKind);
-            const rangeDayCount = countRangeDays(start, end);
-            const useBar = rangeDayCount === 1;
-
-            let productId = '';
-            if (scope === 'topSold') productId = chartMeta.mostSoldProductId || '';
-            else if (scope === 'leastSold') productId = chartMeta.leastSoldProductId || '';
-            else if (scope === 'one') productId = productEl ? productEl.value : '';
-
-            if (scope === 'topSold' && !chartMeta.mostSoldProductId) {
-                emptyEl.textContent = 'No product data for “top sold” yet.';
+        function applyProductChart() {
+            if (!productCanvas || !scopeSelect || !metricModeSelect || !emptyEl || !summaryBadge) return;
+            const items = getScopedProducts(scopeSelect.value);
+            const mode = metricModeSelect.value;
+            summaryBadge.textContent = !items.length ? 'No product data' : (scopeSelect.value === 'all' ? 'All products' : items[0].name) + ' • ' + (mode === 'sales' ? 'sales vs stock' : mode === 'returns' ? 'returns vs sold' : 'full overview');
+            if (!items.length) {
                 emptyEl.style.display = '';
-                destroySalesChart();
-                return;
-            }
-            if (scope === 'leastSold' && !chartMeta.leastSoldProductId) {
-                emptyEl.textContent = 'No product data for “least sold” yet.';
-                emptyEl.style.display = '';
-                destroySalesChart();
-                return;
-            }
-            if (scope === 'one' && !productId) {
-                emptyEl.textContent = 'Select a specific product.';
-                emptyEl.style.display = '';
-                destroySalesChart();
-                return;
-            }
-
-            const linePredicate = scope === 'all'
-                ? function () { return true; }
-                : function (line) { return line.pid === productId; };
-
-            const series = buildDailyMap(salesOrders, start, end, linePredicate);
-            const labels = series.labels;
-            const values = series.values;
-            let totalSoldInRange = 0;
-            for (let i = 0; i < values.length; i++) totalSoldInRange += values[i];
-
-            const prodMeta = scope === 'one' ? chartMeta.products.find(function (p) { return p.id === productId; }) : null;
-            if (scope === 'one' && !prodMeta) {
-                emptyEl.textContent = 'Product not found.';
-                emptyEl.style.display = '';
-                destroySalesChart();
-                return;
-            }
-
-            const showEmptyNonSpecific = scope !== 'one' && totalSoldInRange === 0;
-            if (showEmptyNonSpecific) {
-                emptyEl.textContent = 'No sales in this range for the selected scope.';
-                emptyEl.style.display = '';
-                destroySalesChart();
+                destroyProductChart();
                 return;
             }
 
             emptyEl.style.display = 'none';
-            destroySalesChart();
-
-            let config;
-
-            if (scope === 'one' && prodMeta) {
-                if (useBar) {
-                    const dayLabel = labels[0] || dayKeyLocal(start);
-                    const soldVal = values[0] || 0;
-                    config = {
-                        type: 'bar',
-                        data: {
-                            labels: [dayLabel],
-                            datasets: [
-                                { label: 'Units sold', data: [soldVal], backgroundColor: 'rgba(37, 99, 235, 0.75)', yAxisID: 'y' },
-                                { label: 'Returns (lifetime)', data: [prodMeta.returns], backgroundColor: 'rgba(234, 88, 12, 0.75)', yAxisID: 'y' },
-                                { label: 'Current stock', data: [prodMeta.stock], backgroundColor: 'rgba(16, 185, 129, 0.75)', yAxisID: 'y1' }
-                            ]
-                        },
-                        options: {
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            scales: {
-                                y: { position: 'left', beginAtZero: true, title: { display: true, text: 'Sold / returns (units)' } },
-                                y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: 'Stock' } }
-                            }
-                        }
-                    };
-                } else {
-                    const retLine = labels.map(function () { return prodMeta.returns; });
-                    const stockLine = labels.map(function () { return prodMeta.stock; });
-                    config = {
-                        type: 'line',
-                        data: {
-                            labels: labels,
-                            datasets: [
-                                { label: 'Units sold', data: values, borderColor: 'rgb(37, 99, 235)', backgroundColor: 'rgba(37, 99, 235, 0.12)', fill: true, tension: 0.2, yAxisID: 'y' },
-                                { label: 'Returns (lifetime)', data: retLine, borderColor: 'rgb(234, 88, 12)', borderDash: [5, 5], fill: false, tension: 0, yAxisID: 'y' },
-                                { label: 'Current stock', data: stockLine, borderColor: 'rgb(16, 185, 129)', borderDash: [2, 4], fill: false, tension: 0, yAxisID: 'y1' }
-                            ]
-                        },
-                        options: {
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            scales: {
-                                y: { position: 'left', beginAtZero: true, title: { display: true, text: 'Sold / returns (units)' } },
-                                y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: 'Stock' } }
-                            }
-                        }
-                    };
+            destroyProductChart();
+            productChart = new Chart(productCanvas, {
+                type: 'line',
+                data: {
+                    labels: items.map(function (x) { return x.name; }),
+                    datasets: buildDatasets(items, mode)
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { position: 'top' } },
+                    scales: {
+                        y: { beginAtZero: true, position: 'left', title: { display: true, text: 'Units' } },
+                        y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Percentage' } }
+                    },
+                    elements: {
+                        point: { radius: items.length === 1 ? 5 : 3, hoverRadius: items.length === 1 ? 7 : 5 }
+                    }
                 }
-            } else if (useBar) {
-                config = {
-                    type: 'bar',
-                    data: {
-                        labels: [labels[0] || dayKeyLocal(start)],
-                        datasets: [{ label: 'Units sold', data: [values[0] || 0], backgroundColor: 'rgba(37, 99, 235, 0.75)' }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        scales: { y: { beginAtZero: true } }
-                    }
-                };
-            } else {
-                config = {
-                    type: 'line',
-                    data: {
-                        labels: labels,
-                        datasets: [{ label: 'Units sold', data: values, borderColor: 'rgb(37, 99, 235)', backgroundColor: 'rgba(37, 99, 235, 0.12)', fill: true, tension: 0.2 }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        scales: { y: { beginAtZero: true } }
-                    }
-                };
-            }
-
-            vendorSalesChartInstance = new Chart(pCtx, config);
+            });
         }
 
-        function initCharts() {
-            const oCtx = document.getElementById('vendorOrdersChart');
-            if (!ordersChart && oCtx) {
-                const oLabels = Object.keys(ordersStatusData);
-                const oValues = Object.values(ordersStatusData);
-                if (oLabels.length) {
-                    ordersChart = new Chart(oCtx, {
-                        type: 'pie',
-                        data: {
-                            labels: oLabels,
-                            datasets: [{ data: oValues, backgroundColor: [
-                                'rgba(37,99,235,0.75)','rgba(16,185,129,0.75)','rgba(245,158,11,0.75)','rgba(139,92,246,0.75)','rgba(239,68,68,0.75)','rgba(100,116,139,0.75)'
-                            ] }]
-                        },
-                        options: { responsive: true, maintainAspectRatio: false }
-                    });
-                }
-            }
-            applyVendorSalesChart();
+        function initOrdersChart() {
+            if (ordersChart || !ordersCanvas) return;
+            const labels = Object.keys(ordersStatusData);
+            const values = Object.values(ordersStatusData);
+            if (!labels.length) return;
+            ordersChart = new Chart(ordersCanvas, {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: ['rgba(37,99,235,0.78)','rgba(16,185,129,0.78)','rgba(245,158,11,0.78)','rgba(124,58,237,0.78)','rgba(239,68,68,0.78)','rgba(100,116,139,0.78)']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
         }
 
         function setView(showTable) {
             document.querySelectorAll('.table-view').forEach(function (el) { el.style.display = showTable ? '' : 'none'; });
             document.querySelectorAll('.chart-view').forEach(function (el) { el.style.display = showTable ? 'none' : ''; });
-            toggleBtn.textContent = showTable ? 'Switch to Chart View' : 'Switch to Table View';
+            if (toggleBtn) toggleBtn.textContent = showTable ? 'Switch to Chart View' : 'Switch to Table View';
             tableVisible = showTable;
-            if (!showTable) initCharts();
+            if (!showTable) applyProductChart();
+            initOrdersChart();
         }
 
-        const scopeSelect = document.getElementById('vendorChartScope');
-        const productWrap = document.getElementById('vendorChartProductWrap');
-        const productSelect = document.getElementById('vendorChartProduct');
-        if (productSelect && chartMeta.products) {
-            chartMeta.products.forEach(function (p) {
-                const opt = document.createElement('option');
-                opt.value = p.id;
-                opt.textContent = p.name;
-                productSelect.appendChild(opt);
+        if (productSelect) {
+            sortedProducts().forEach(function (item) {
+                const option = document.createElement('option');
+                option.value = item.id;
+                option.textContent = item.name;
+                productSelect.appendChild(option);
             });
         }
+
         if (scopeSelect && productWrap) {
             scopeSelect.addEventListener('change', function () {
                 productWrap.style.display = scopeSelect.value === 'one' ? '' : 'none';
             });
         }
-        document.getElementById('vendorChartApply').addEventListener('click', function () {
-            applyVendorSalesChart();
-        });
+        if (applyBtn) applyBtn.addEventListener('click', applyProductChart);
+        if (toggleBtn) toggleBtn.addEventListener('click', function () { setView(!tableVisible); });
 
-        toggleBtn.addEventListener('click', function () {
-            setView(!tableVisible);
-        });
+        setView(true);
     })();
 </script>

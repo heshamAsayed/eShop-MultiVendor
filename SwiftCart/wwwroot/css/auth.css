@@ -225,7 +225,9 @@
     font-size: var(--text-sm);
     font-weight: 500;
     color: var(--text-primary);
-}
+	cursor: auto !important;
+	background-color: transparent !important;
+	}
 
 .auth-field-label a {
     font-size: var(--text-sm);
@@ -703,6 +705,7 @@
     font-weight: 600;
     color: var(--text-primary);
 }
+
 
 /* ============================================
    Responsive

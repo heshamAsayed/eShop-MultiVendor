@@ -1,12 +1,15 @@
-using AutoMapper;
+﻿using AutoMapper;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SwiftCart.API.Models;
 using SwiftCart.Application.DTOs.Identity;
 using SwiftCart.Application.DTOs.Identity.Users;
 using SwiftCart.Application.DTOs.Identity.Vendor;
+using SwiftCart.Application.DTOs.Orders;
 using SwiftCart.Application.Features.Account.Login;
 using SwiftCart.Application.Features.Account.Register;
+using SwiftCart.Application.Features.Order.GetUserOrders;
 using SwiftCart.Application.Services.Interfaces.Auth;
 using SwiftCart.Application.Services.Interfaces.Vendors;
 using System.Security.Claims;
@@ -37,118 +40,114 @@ namespace SwiftCart.API.Controllers
             _logger = logger;
         }
 
-        // ==============================
-        // LOGIN
-        // ==============================
+        // POST: api/account/login
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginUserDto model)
         {
             if (!ModelState.IsValid)
-                return BadRequest(new { message = "Invalid data" });
+                return BadRequest(ApiResponse<object>.Fail("Invalid data"));
 
-            var result = await _mediator.Send(
-                new LoginCommand(_mapper.Map<LoginUserDto>(model)));
+            var result = await _mediator.Send(new LoginCommand(model));
 
             if (!result.IsSuccess)
-                return Unauthorized(new { message = "Invalid credentials" });
+                return Unauthorized(ApiResponse<object>.Fail(result.Message ?? "Invalid credentials"));
 
-            return Ok(new
-            {
-                message = "Login successful",
-                Data = result.Data
-            });
+            return Ok(ApiResponse<object>.SuccessResponse(result.Data, "Login successful"));
         }
 
-        // ==============================
-        // REGISTER
-        // ==============================
+        // POST: api/account/register
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterDto model)
         {
             if (!ModelState.IsValid)
-                return BadRequest(new { message = "Invalid data" });
+                return BadRequest(ApiResponse<object>.Fail("Invalid data"));
 
-            var result = await _mediator.Send(
-                new RegisterCommand(_mapper.Map<RegisterDto>(model)));
+            var result = await _mediator.Send(new RegisterCommand(model));
 
             if (!result.IsSuccess)
-                return BadRequest(new { message = result.Message });
+                return BadRequest(ApiResponse<object>.Fail(result.Message));
 
-            return Ok(new { message = "User registered successfully" });
+            return Ok(ApiResponse<object>.SuccessResponse(null, "User registered successfully"));
         }
 
-        // ==============================
-        // GET PROFILE
-        // ==============================
+        // GET: api/account/profile
         [Authorize]
         [HttpGet("profile")]
         public async Task<IActionResult> GetProfile()
         {
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-            if (string.IsNullOrEmpty(userId))
-                return Unauthorized();
-
-            var user = await _userService.GetUserByIdAsync(userId);
-
-            if (!user.IsSuccess)
-                return NotFound(new { message = "User not found" });
-
-            var vendorResult = await _vendorService.GetVendorProfileByUserIdAsync(userId);
-
-            return Ok(new
+            try
             {
-                user = user.Data,
-                isVendor = vendorResult.IsSuccess,
-                vendorProfile = vendorResult.Data
-            });
+                var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(userId))
+                    return Unauthorized(ApiResponse<object>.Fail("Unauthorized access"));
+
+                var userResult = await _userService.GetUserByIdAsync(userId);
+                if (!userResult.IsSuccess)
+                    return NotFound(ApiResponse<object>.Fail("User not found"));
+
+                var vendorResult = await _vendorService.GetVendorProfileByUserIdAsync(userId);
+
+                var ordersResult = await _mediator.Send(new GetUserOrdersQuery(userId));
+                var mappedOrders = ordersResult.IsSuccess
+                    ? _mapper.Map<List<GetOrderDto>>(ordersResult.Data)
+                    : new List<GetOrderDto>();
+
+                var profileResponse = new
+                {
+                    User = userResult.Data,
+                    IsVendor = vendorResult.IsSuccess,
+                    VendorProfile = vendorResult.Data,
+                    Orders = mappedOrders
+                };
+
+                return Ok(ApiResponse<object>.SuccessResponse(profileResponse, "Profile data retrieved successfully"));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error fetching profile");
+                return StatusCode(500, ApiResponse<object>.Fail("Internal server error"));
+            }
         }
 
-        // ==============================
-        // BECOME VENDOR
-        // ==============================
+        // POST: api/account/become-vendor
         [Authorize]
         [HttpPost("become-vendor")]
         public async Task<IActionResult> BecomeVendor([FromBody] CreateVendorProfileDto dto)
         {
             var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
             if (string.IsNullOrEmpty(userId))
-                return Unauthorized();
+                return Unauthorized(ApiResponse<object>.Fail("Unauthorized"));
 
             var result = await _vendorService.CreateVendorProfileAsync(userId, dto);
 
             if (!result.IsSuccess)
-                return BadRequest(new { message = result.Message });
+                return BadRequest(ApiResponse<object>.Fail(result.Message));
 
-            return Ok(new { message = "Vendor profile created successfully" });
+            return Ok(ApiResponse<object>.SuccessResponse(null, "Vendor profile created successfully"));
         }
 
-        // ==============================
-        // UPDATE PROFILE
-        // ==============================
+        // PUT: api/account/profile
         [Authorize]
         [HttpPut("profile")]
         public async Task<IActionResult> UpdateProfile([FromBody] UpdateUserDto dto)
         {
             var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
             if (string.IsNullOrEmpty(userId))
-                return Unauthorized();
+                return Unauthorized(ApiResponse<object>.Fail("Unauthorized"));
 
             try
             {
                 var result = await _userService.UpdateProfileAsync(dto);
 
                 if (!result.IsSuccess)
-                    return BadRequest(new { message = result.Message });
+                    return BadRequest(ApiResponse<object>.Fail(result.Message));
 
-                return Ok(new { message = "Profile updated successfully" });
+                return Ok(ApiResponse<object>.SuccessResponse(null, "Profile updated successfully"));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating profile");
-                return StatusCode(500, new { message = "Internal server error" });
+                return StatusCode(500, ApiResponse<object>.Fail("Internal server error"));
             }
         }
     }

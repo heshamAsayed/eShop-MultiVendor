@@ -9,7 +9,7 @@ namespace SwiftCart.Core.Entities.Products
         public string Color { get; set; } = string.Empty;
         public string Size { get; set; } = string.Empty;
         public ICollection<Resources> Images { get; set; } = new List<Resources>();
-        public Specifications Specifications { get; set; }
+        public Specifications? Specifications { get; set; }
 
         public ProductItem() { }
 

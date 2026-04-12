@@ -2,8 +2,8 @@ using AutoMapper;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SwiftCart.API.Models;
 using SwiftCart.Application.DTOs.Orders;
-using SwiftCart.Application.DTOs.Response;
 using SwiftCart.Application.Features.Order.CreateOrder;
 using SwiftCart.Application.Features.Order.GetOrderById;
 using SwiftCart.Application.Features.Order.GetUserOrders;
@@ -11,180 +11,113 @@ using System.Security.Claims;
 
 namespace SwiftCart.API.Controllers
 {
-    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class OrderController : ControllerBase
     {
         private readonly IMapper _mapper;
         private readonly IMediator _mediator;
-        private readonly ILogger<OrderController> _logger;
 
-        public OrderController(
-            IMapper mapper,
-            IMediator mediator,
-            ILogger<OrderController> logger)
+        public OrderController(IMapper mapper, IMediator mediator)
         {
             _mapper = mapper;
             _mediator = mediator;
-            _logger = logger;
         }
 
-        // ==============================
-        // Helper: Get Current User ID
-        // ==============================
-        private string? GetCurrentUserId()
-        {
-            if (!User.Identity!.IsAuthenticated)
-                return null;
+        private string? GetCurrentUserId() => User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            return string.IsNullOrEmpty(userId) ? null : userId;
-        }
-
-        // ==============================
         // GET: api/order
-        // ==============================
         [HttpGet]
-        [Authorize]
         public async Task<IActionResult> GetUserOrders()
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                if (string.IsNullOrEmpty(userId))
-                    return Unauthorized(new { message = "Please login first" });
+            var userId = GetCurrentUserId();
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
-                var result = await _mediator.Send(new GetUserOrdersQuery(userId));
+            var result = await _mediator.Send(new GetUserOrdersQuery(userId));
 
-                if (!result.IsSuccess)
-                    return BadRequest(result);
+            if (!result.IsSuccess)
+                return Ok(ApiResponse<List<GetOrderDto>>.SuccessResponse(new List<GetOrderDto>(), "No orders found"));
 
-                return Ok(result);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting user orders");
-                return StatusCode(500, new ServiceResponse<object>
-                {
-                    IsSuccess = false,
-                    Message = $"Server error: {ex.Message}"
-                });
-            }
+            var model = _mapper.Map<List<GetOrderDto>>(result.Data);
+            return Ok(ApiResponse<List<GetOrderDto>>.SuccessResponse(model, "Orders retrieved successfully"));
         }
 
-        // ==============================
         // GET: api/order/{orderId}
-        // ==============================
         [HttpGet("{orderId}")]
-        [Authorize]
-        public async Task<IActionResult> GetOrderById(string orderId)
+        public async Task<IActionResult> GetOrderDetails(string orderId)
         {
-            try
-            {
-                if (string.IsNullOrWhiteSpace(orderId))
-                    return BadRequest(new { message = "Order ID is required" });
+            if (string.IsNullOrWhiteSpace(orderId))
+                return BadRequest(ApiResponse<object>.Fail("Order ID is required"));
 
-                var userId = GetCurrentUserId();
-                if (string.IsNullOrEmpty(userId))
-                    return Unauthorized(new { message = "Please login first" });
+            var userId = GetCurrentUserId();
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
-                var result = await _mediator.Send(new GetOrderByIdQuery(orderId));
+            var result = await _mediator.Send(new GetOrderByIdQuery(orderId));
 
-                if (!result.IsSuccess || result.Data == null)
-                    return NotFound(new { message = "Order not found" });
+            if (!result.IsSuccess || result.Data == null)
+                return NotFound(ApiResponse<object>.Fail("Order not found"));
 
-                // Verify ownership
-                if (result.Data.UserId != userId)
-                    return Forbid();
+            if (result.Data.UserId != userId)
+                return Forbid();
 
-                return Ok(result);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting order by ID");
-                return StatusCode(500, new ServiceResponse<object>
-                {
-                    IsSuccess = false,
-                    Message = $"Server error: {ex.Message}"
-                });
-            }
+            var model = _mapper.Map<GetOrderDto>(result.Data);
+            return Ok(ApiResponse<GetOrderDto>.SuccessResponse(model, "Order details retrieved successfully"));
         }
 
-        // ==============================
         // POST: api/order
-        // ==============================
         [HttpPost]
-        [Authorize]
-        public async Task<IActionResult> CreateOrder([FromBody] CreateOrderDto dto)
+        public async Task<IActionResult> CreateOrder([FromBody] CreateOrderDto model)
         {
+            if (!ModelState.IsValid)
+                return BadRequest(ApiResponse<object>.Fail("Invalid order data"));
+
+            var userId = GetCurrentUserId();
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
             try
             {
-                if (!ModelState.IsValid)
-                    return BadRequest(ModelState);
-
-                var userId = GetCurrentUserId();
-                if (string.IsNullOrEmpty(userId))
-                    return Unauthorized(new { message = "Please login first" });
-
-                var result = await _mediator.Send(new CreateOrderCommand(userId, dto));
+                var result = await _mediator.Send(new CreateOrderCommand(userId, model));
 
                 if (!result.IsSuccess)
-                    return BadRequest(new { message = result.Message });
+                    return BadRequest(ApiResponse<object>.Fail(result.Message ?? "Failed to create order"));
 
-                return Ok(new
-                {
-                    isSuccess = true,
-                    message = "Order created successfully!",
-                    data = result.Data
-                });
+                return Ok(ApiResponse<object>.SuccessResponse(result.Data, "Order created successfully!"));
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error creating order");
-                return StatusCode(500, new { isSuccess = false, message = $"Server error: {ex.Message}" });
+                return StatusCode(500, ApiResponse<object>.Fail($"Server error: {ex.Message}"));
             }
         }
 
-        // ==============================
-        // GET: api/order/{orderId}/status
-        // ==============================
-        [HttpGet("{orderId}/status")]
-        [Authorize]
+        // GET: api/order/status/{orderId}
+        [HttpGet("status/{orderId}")]
         public async Task<IActionResult> GetOrderStatus(string orderId)
         {
-            try
+            if (string.IsNullOrWhiteSpace(orderId))
+                return BadRequest(ApiResponse<object>.Fail("Order ID is required"));
+
+            var userId = GetCurrentUserId();
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+            var result = await _mediator.Send(new GetOrderByIdQuery(orderId));
+
+            if (!result.IsSuccess || result.Data == null)
+                return NotFound(ApiResponse<object>.Fail("Order not found"));
+
+            if (result.Data.UserId != userId)
+                return Forbid();
+
+            var statusData = new
             {
-                if (string.IsNullOrWhiteSpace(orderId))
-                    return BadRequest(new { message = "Order ID is required" });
+                orderId = result.Data.Id,
+                status = result.Data.Status,
+                isPaid = result.Data.IsPaid,
+                totalAmount = result.Data.TotalAmount,
+                createdAt = result.Data.CreatedAt
+            };
 
-                var userId = GetCurrentUserId();
-                if (string.IsNullOrEmpty(userId))
-                    return Unauthorized(new { message = "Please login first" });
-
-                var result = await _mediator.Send(new GetOrderByIdQuery(orderId));
-
-                if (!result.IsSuccess || result.Data == null)
-                    return NotFound(new { message = "Order not found" });
-
-                // Verify ownership
-                if (result.Data.UserId != userId)
-                    return Forbid();
-
-                return Ok(new
-                {
-                    orderId = result.Data.Id,
-                    status = result.Data.Status,
-                    isPaid = result.Data.IsPaid,
-                    totalAmount = result.Data.TotalAmount,
-                    createdAt = result.Data.CreatedAt
-                });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting order status");
-                return StatusCode(500, new { isSuccess = false, message = $"Server error: {ex.Message}" });
-            }
+            return Ok(ApiResponse<object>.SuccessResponse(statusData, "Order status retrieved"));
         }
     }
 }

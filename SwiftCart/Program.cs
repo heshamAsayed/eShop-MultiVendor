@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using SwiftCart.Application.DependencyInjection;
 using SwiftCart.Application.Features.Account.Account;
 using SwiftCart.Application.Services.Implementation;
@@ -30,6 +31,9 @@ builder.Services.AddScoped<IProductSearchService, ProductSearchService>();
 builder.Services.AddAutoMapper(map => { },
     typeof(SwiftCart.Mapping.MappingProfile).Assembly,
     typeof(SwiftCart.Mapping.WebLayerDTOsMappingProfile).Assembly);
+
+// Regist   er seeding service
+builder.Services.AddScoped<IDataSeederService, DataSeederService>();
 
 // Add Service Identity
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
@@ -114,15 +118,17 @@ try
     using (var scope = app.Services.CreateScope())
     {
         var context = scope.ServiceProvider.GetRequiredService<AppDBContext>();
-        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        
-        await FullSeedData.SeedFullDataAsync(context, userManager);
-    }
+        var seederService = scope.ServiceProvider.GetRequiredService<IDataSeederService>();
+
+        await context.Database.MigrateAsync();
+
+        //await FullSeedData.SeedFullDataAsync(context, userManager);
+        await seederService.SeedAllDataAsync();
+    }   
 }
 catch (Exception ex)
 {
-    Console.WriteLine($"? Error during startup: {ex.Message}");
-    // Continue anyway
+    Console.WriteLine($"Error during startup: {ex.Message}");
 }
 
 app.Run();

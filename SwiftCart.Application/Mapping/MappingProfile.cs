@@ -19,7 +19,6 @@ using SwiftCart.Core.Entities.Products;
 using SwiftCart.Core.Entities.Products.Comments;
 using SwiftCart.Core.Entities.SubscribeOffers;
 using SwiftCart.Core.Entities.WishList;
-using System.Linq;
 
 namespace SwiftCart.Application.Mapping
 {
@@ -55,8 +54,13 @@ namespace SwiftCart.Application.Mapping
                 .ForMember(dest => dest.Vendor, opt => opt.Ignore());
             CreateMap<UpdateProduct, Product>().ReverseMap();
             CreateMap<CreateProduct, Product>()
-             .ForMember(dest => dest.Category, opt => opt.Ignore())
-             .ConstructUsing(src => new Product(src.Name, src.Description, src.Price, src.Stock, null!, null!));
+                .ForMember(dest => dest.Category, opt => opt.Ignore())
+                .ForMember(dest => dest.Thumbnail, opt => opt.Ignore())
+                .ForMember(dest => dest.Vendor, opt => opt.Ignore())
+                .ForMember(dest => dest.Items, opt => opt.Ignore())
+                .ForMember(dest => dest.ProductItems, opt => opt.Ignore())
+                .ForMember(dest => dest.Reviews, opt => opt.Ignore())
+                .ConstructUsing(src => new Product(src.Name, src.Description, src.Price, src.Stock, null!, null!));
 
             // ============================================
             // PRODUCT ITEMS MAPPINGS
@@ -83,7 +87,11 @@ namespace SwiftCart.Application.Mapping
             CreateMap<UpdateProductItemDto, ProductItem>()
                 .ForMember(dest => dest.Product, opt => opt.Ignore())
                 .ForMember(dest => dest.Specifications, opt => opt.Ignore());
-
+				
+			CreateMap<Product, VendorProductRowDto>()
+				.ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Category != null ? src.Category.Name : string.Empty))
+				.ForMember(dest => dest.ReturnsCount, opt => opt.MapFrom(src => src.Retireved))
+				.ForMember(dest => dest.ThumbnailUrl, opt => opt.MapFrom(src => src.Thumbnail != null ? src.Thumbnail.ResourceURL : string.Empty));
             // ============================================
             // SPECIFICATIONS MAPPINGS
             // ============================================
@@ -239,6 +247,8 @@ namespace SwiftCart.Application.Mapping
             // VENDOR DASHBOARD (Entity → DTO)
             // ============================================
             CreateMap<Product, VendorProductRowDto>()
+                .ForMember(dest => dest.CategoryName,
+                    opt => opt.MapFrom(src => src.Category != null ? src.Category.Name : string.Empty))
                 .ForMember(dest => dest.ReturnsCount, opt => opt.MapFrom(src => src.Retireved))
                 .ForMember(dest => dest.ThumbnailUrl,
                     opt => opt.MapFrom(src => src.Thumbnail != null ? src.Thumbnail.ResourceURL : null));

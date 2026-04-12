@@ -1,89 +1,9 @@
 @model SwiftCart.Models.ModelResponse
-
 <!-- Custom CSS -->
 @section Styles {
     <link rel="stylesheet" href="~/css/home.css">
     <link rel="stylesheet" href="~/css/components.css">
 }
-
-<!-- Mobile Menu -->
-<div class="mobile-menu-overlay"></div>
-<div class="mobile-menu">
-    <div class="mobile-menu-header">
-        <div class="header-logo">
-            <a asp-controller="Home" asp-action="Index">
-                <span class="header-logo-text">Shop<span>Hub</span></span>
-            </a>
-        </div>
-        <button class="mobile-menu-close">
-            <i class="fas fa-times"></i>
-        </button>
-    </div>
-    <div class="mobile-menu-body">
-        <div class="mobile-menu-section">
-            <div class="mobile-menu-title">Menu</div>
-            <a asp-controller="Home" asp-action="Index" class="mobile-menu-item">
-                <i class="fas fa-home"></i>
-                <span>Home</span>
-            </a>
-            <a asp-controller="Product" asp-action="Index" class="mobile-menu-item">
-                <i class="fas fa-store"></i>
-                <span>Shop</span>
-            </a>
-            <a asp-controller="Product" asp-action="Index" class="mobile-menu-item">
-                <i class="fas fa-star"></i>
-                <span>All Product</span>
-            </a>
-            <a asp-controller="Product" asp-action="Index" class="mobile-menu-item">
-                <i class="fas fa-sparkles"></i>
-                <span>New Arrivals</span>
-            </a>
-        </div>
-        <div class="mobile-menu-section">
-            <div class="mobile-menu-title">Account</div>
-            <a asp-area="Identity" asp-page="/Account/Login" class="mobile-menu-item">
-                <i class="fas fa-sign-in-alt"></i>
-                <span>Login</span>
-            </a>
-            <a asp-area="Identity" asp-page="/Account/Register" class="mobile-menu-item">
-                <i class="fas fa-user-plus"></i>
-                <span>Register</span>
-            </a>
-            <a asp-controller="Account" asp-action="Account" class="mobile-menu-item">
-                <i class="fas fa-user"></i>
-                <span>My Account</span>
-            </a>
-            <a asp-controller="Wishlist" asp-action="Index" class="mobile-menu-item">
-                <i class="fas fa-heart"></i>
-                <span>Wishlist</span>
-            </a>
-        </div>
-        <div class="mobile-menu-section">
-            <div class="mobile-menu-title">Quick Links</div>
-            <a asp-controller="Order" asp-action="Index" class="mobile-menu-item">
-                <i class="fas fa-truck"></i>
-                <span>Track Order</span>
-            </a>
-            <a asp-controller="Vendor" asp-action="Index" class="mobile-menu-item">
-                <i class="fas fa-store"></i>
-                <span>Sell on ShopHub</span>
-            </a>
-        </div>
-        <div class="mobile-menu-section">
-            <div class="mobile-menu-title">Categories</div>
-        @foreach(var category in Model.Categories)
-        {
-                <a asp-controller="Product" asp-action="Index" asp-route-categoryId="@category.Id" class="mobile-menu-item">
-                    <i class="fas fa-laptop"></i>
-                    <span>@category.Name</span>
-                </a>
-            <span style="font-size:10px;opacity:0.7;">@category.Description</span>
-
-        }
-            
-        </div>
-    </div>
-</div>
 
     <!-- Categories Section -->
     <section class="categories-section">

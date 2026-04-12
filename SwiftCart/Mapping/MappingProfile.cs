@@ -9,6 +9,7 @@ using SwiftCart.Application.DTOs.Offers;
 using SwiftCart.Application.DTOs.Orders;
 using SwiftCart.Application.DTOs.Product;
 using SwiftCart.Application.DTOs.Subscribes;
+using SwiftCart.Application.DTOs.Vendor;
 using SwiftCart.Application.DTOs.WishLists;
 using SwiftCart.Core.Entities.Categories;
 using SwiftCart.Core.Entities.Identity;
@@ -84,6 +85,13 @@ namespace SwiftCart.Mapping
                     ? src.Reviews.Average(r => (double)r.Rating)
                     : 0d))
                 .ForMember(dest => dest.ProductItems, opt => opt.MapFrom(src => src.ProductItems != null ? src.ProductItems.ToList() : new List<ProductItem>()));
+
+            CreateMap<Product, VendorProductRowDto>()
+                .ForMember(dest => dest.CategoryName,
+                    opt => opt.MapFrom(src => src.Category != null ? src.Category.Name : string.Empty))
+                .ForMember(dest => dest.ReturnsCount, opt => opt.MapFrom(src => src.Retireved))
+                .ForMember(dest => dest.ThumbnailUrl,
+                    opt => opt.MapFrom(src => src.Thumbnail != null ? src.Thumbnail.ResourceURL : null));
 
             // ============================================
             // IDENTITY MAPPINGS
