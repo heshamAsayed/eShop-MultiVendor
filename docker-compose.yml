@@ -1,5 +1,4 @@
 version: '3.8'
-
 services:
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2019-latest
@@ -19,17 +18,35 @@ services:
       timeout: 5s
       retries: 5
 
-  eshop:
+  eshop_mvc:
     build:
       context: .
-      dockerfile: Dockerfile
-    container_name: eshop_app
+      dockerfile: Dockerfile.mvc
+    container_name: eshop_mvc
     ports:
       - "5001:5093"
     environment:
       ASPNETCORE_URLS: http://+:5093
       ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__DefaultConnection: "Server=sqlserver;Database=eShopDB;User Id=sa;Password=YourPassword123!;"
+      ConnectionStrings__DefaultConnection: "Server=sqlserver;Database=eShopDB;User Id=sa;Password=YourPassword123!;TrustServerCertificate=True"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    networks:
+      - eshop_network
+    restart: unless-stopped
+
+  eshop_api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: eshop_api
+    ports:
+      - "5002:5094"
+    environment:
+      ASPNETCORE_URLS: http://+:5094
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: "Server=sqlserver;Database=eShopDB;User Id=sa;Password=YourPassword123!;TrustServerCertificate=True"
     depends_on:
       sqlserver:
         condition: service_healthy
@@ -39,7 +56,6 @@ services:
 
 volumes:
   sqlserver_data:
-
 networks:
   eshop_network:
     driver: bridge

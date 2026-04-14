@@ -1,0 +1,18 @@
+FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS base
+WORKDIR /app
+EXPOSE 5094
+
+FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+WORKDIR /src
+COPY ["eShop.API/eShop.API.csproj", "eShop.API/"]
+COPY ["eShop.Application/eShop.Application.csproj", "eShop.Application/"]
+COPY ["eShop.Core/eShop.Core.csproj", "eShop.Core/"]
+COPY ["eShop.Infrastructure/eShop.Infrastructure.csproj", "eShop.Infrastructure/"]
+RUN dotnet restore "eShop.API/eShop.API.csproj"
+COPY . .
+RUN dotnet publish "eShop.API/eShop.API.csproj" -c Release -o /app/publish /p:UseAppHost=false
+
+FROM base AS final
+WORKDIR /app
+COPY --from=build /app/publish .
+ENTRYPOINT ["dotnet", "eShop.API.dll"]
