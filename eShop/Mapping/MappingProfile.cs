@@ -145,7 +145,7 @@ namespace eShop.Mapping
             CreateMap<BecomeVendorModel, BecomeVendorDto>().ReverseMap();
 
             CreateMap<ApplicationUser, GenerateTokenRequest>()
-                .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.FullName ?? src.UserName))
+                .ForMember(dest => dest.FullName, opt => opt.MapFrom(src => src.FullName ?? src.UserName))
                 .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.Id))
                 .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.Email))
                 .ForMember(dest => dest.Roles, opt => opt.Ignore());

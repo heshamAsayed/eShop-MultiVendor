@@ -199,31 +199,41 @@
                 <div class="tab-pane fade show active" id="desc-pane" role="tabpanel"><div class="product-description">@Html.Raw(Html.Encode(Model.Description).Replace("\n", "<br />"))</div></div>
                 <div class="tab-pane fade" id="spec-pane" role="tabpanel">
                     @{
-                        var specRows = new List<(string Label, string Value)>();
+                        var specMap = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+                        void AddSpecValue(string label, string? value)
+                        {
+                            if (string.IsNullOrWhiteSpace(value)) return;
+                            if (!specMap.TryGetValue(label, out var values))
+                            {
+                                values = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                                specMap[label] = values;
+                            }
+                            values.Add(value.Trim());
+                        }
+
                         foreach (var pi in Model.ProductItems ?? new List<eShop.Models.Products.GetProductItemModel>())
                         {
-                            void AddRow(string label, string? val)
-                            {
-                                if (string.IsNullOrWhiteSpace(val)) return;
-                                specRows.Add((label, val));
-                            }
-                            AddRow("Color", pi.Color);
-                            AddRow("Size", pi.Size);
+                            AddSpecValue("Color", pi.Color);
+                            AddSpecValue("Size", pi.Size);
                             var sp = pi.Specifications;
                             if (sp != null)
                             {
-                                AddRow("Spec key", sp.SpecKey);
-                                AddRow("Spec value", sp.SpecValue);
-                                AddRow("CPU", sp.CPU);
-                                AddRow("RAM", sp.RAM);
-                                AddRow("Storage", sp.Storage);
-                                AddRow("Display", sp.Display);
-                                AddRow("Battery", sp.Battery);
-                                AddRow("OS", sp.OperatingSystem);
+                                AddSpecValue("Spec key", sp.SpecKey);
+                                AddSpecValue("Spec value", sp.SpecValue);
+                                AddSpecValue("CPU", sp.CPU);
+                                AddSpecValue("RAM", sp.RAM);
+                                AddSpecValue("Storage", sp.Storage);
+                                AddSpecValue("Display", sp.Display);
+                                AddSpecValue("Battery", sp.Battery);
+                                AddSpecValue("OS", sp.OperatingSystem);
                             }
                         }
+
+                        var specRows = specMap
+                            .Select(kvp => (Label: kvp.Key, Value: string.Join(" / ", kvp.Value.OrderBy(v => v))))
+                            .ToList();
                     }
-                    @if (specRows.Count > 0)
+                    @if (specRows.Any())
                     {
                         <div class="table-responsive">
                             <table class="table table-sm table-bordered">

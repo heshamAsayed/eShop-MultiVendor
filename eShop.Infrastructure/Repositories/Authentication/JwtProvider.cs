@@ -45,8 +45,10 @@ namespace eShop.Infrastructure.Repositories.Authentication
             if (!string.IsNullOrEmpty(request.Email))
                 claims.Add(new Claim(ClaimTypes.Email, request.Email));
 
-            if (!string.IsNullOrEmpty(request.Name))
-                claims.Add(new Claim(ClaimTypes.Name, request.Name));
+            if (!string.IsNullOrEmpty(request.FullName)){
+                claims.Add(new Claim("full_name", request.FullName));
+                claims.Add(new Claim(ClaimTypes.Name, request.FullName));
+            }
 
             claims.Add(new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()));
 

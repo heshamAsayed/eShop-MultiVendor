@@ -1,12 +1,12 @@
-﻿using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using eShop.Application.DependencyInjection;
+﻿using eShop.Application.DependencyInjection;
 using eShop.Application.Features.Account.Account;
 using eShop.Core.Entities.Identity;
 using eShop.Core.Statics.Payments;
 using eShop.Infrastructure.DependencyInjection;
 using eShop.Infrastructure.Persistence;
 using eShop.Infrastructure.Persistence.SeedData;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
@@ -104,12 +104,12 @@ try
     using (var scope = app.Services.CreateScope())
     {
         var context = scope.ServiceProvider.GetRequiredService<AppDBContext>();
-        var seederService = scope.ServiceProvider.GetRequiredService<IDataSeederService>();
+        //var seederService = scope.ServiceProvider.GetRequiredService<IDataSeederService>();
 
         await context.Database.MigrateAsync();
 
-        //await FullSeedData.SeedFullDataAsync(context, userManager);
-        await seederService.SeedAllDataAsync();
+        await FullSeedData.SeedFullDataAsync(context, scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>());
+        Console.WriteLine("✅ Database migrated successfully");
     }
 }
 catch (Exception ex)

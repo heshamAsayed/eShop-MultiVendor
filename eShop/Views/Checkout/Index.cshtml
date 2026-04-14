@@ -119,33 +119,8 @@
                             </div>
                         </div>
 
-                        <!-- Card Fields -->
-                        <div id="card-fields" style="display:none;">
-                            <hr>
-                            <div class="row g-3">
-                                <div class="col-12">
-                                    <label class="form-label">Cardholder Name</label>
-                                    <input type="text" class="form-control" id="cardName" placeholder="Ahmed Mohamed">
-                                </div>
-                                <div class="col-12">
-                                    <label class="form-label">Card Number</label>
-                                    <input type="text" class="form-control" id="cardNumber"
-                                           placeholder="4242 4242 4242 4242" maxlength="19"
-                                           oninput="formatCardNumber(this)">
-                                </div>
-                                <div class="col-6">
-                                    <label class="form-label">Expiry</label>
-                                    <input type="text" class="form-control" id="cardExpiry"
-                                           placeholder="MM / YY" maxlength="7"
-                                           oninput="formatExpiry(this)">
-                                </div>
-                                <div class="col-6">
-                                    <label class="form-label">CVV</label>
-                                    <input type="password" class="form-control" id="cardCvv"
-                                           placeholder="•••" maxlength="4">
-                                </div>
-                            </div>
-                        </div>
+                        <!-- Card Fields Removed -->
+
 
                         <!-- COD Message -->
                         <div id="cod-message" class="alert alert-info mt-3" style="display:none;">
@@ -331,9 +306,6 @@
         checkoutState.selectedMethodName = el.dataset.name;
         checkoutState.selectedRedirect   = el.dataset.redirect;
 
-        const isVisa = el.dataset.redirect === 'true';
-
-        document.getElementById('card-fields').style.display = isVisa ? 'block' : 'none';
         document.getElementById('cod-message').style.display = 'none';
     }
 
@@ -341,12 +313,10 @@
     function buildReview() {
         const addr = `${document.getElementById('shippingAddress').value}, ${document.getElementById('city').value}, ${document.getElementById('country').value}`;
         const contact = `${document.getElementById('email').value} | ${document.getElementById('phone').value}`;
-        const cardNum = document.getElementById('cardNumber').value;
-        const last4 = cardNum ? ' •••• ' + cardNum.replace(/\s/g,'').slice(-4) : '';
 
         document.getElementById('review-address').textContent = addr;
         document.getElementById('review-contact').textContent = contact;
-        document.getElementById('review-payment').textContent = checkoutState.selectedMethodName + last4;
+        document.getElementById('review-payment').textContent = checkoutState.selectedMethodName;
     }
 
     // ===== FORMAT HELPERS =====

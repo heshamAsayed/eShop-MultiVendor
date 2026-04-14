@@ -100,7 +100,8 @@
 
                         @if (User.Identity.IsAuthenticated)
                         {
-                            <span class="user-name">@User.Identity.Name</span>
+                            @* <span class="user-name">@User.Identity.FullName</span> *@
+                            <span class="user-name">@(User.FindFirst("full_name")?.Value?? User.Identity.Name )</span>
                         }
                         else
                         {

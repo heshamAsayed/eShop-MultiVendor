@@ -1,16 +1,17 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
-//using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.OpenApi.Models;
-using eShop.Application.DependencyInjection;
+﻿using eShop.Application.DependencyInjection;
 using eShop.Application.Features.Account.Account;
 using eShop.Application.Services.Interfaces.Auth.GenerateToken;
 using eShop.Core.Entities.Identity;
 using eShop.Core.Statics.Payments;
 using eShop.Infrastructure.DependencyInjection;
 using eShop.Infrastructure.Persistence;
+using eShop.Infrastructure.Persistence.SeedData;
 using eShop.Infrastructure.Repositories.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+//using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -141,6 +142,7 @@ try
         var context = scope.ServiceProvider.GetRequiredService<AppDBContext>();
 
         await context.Database.MigrateAsync();
+        await FullSeedData.SeedFullDataAsync(context, scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>());
         Console.WriteLine("✅ Database migrated successfully");
     }
 }

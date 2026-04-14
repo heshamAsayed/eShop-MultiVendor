@@ -195,13 +195,11 @@ dotnet ef database update
 dotnet run
 ```
 
-Access: **https://localhost:5001** (MVC)  
-API: **https://localhost:5002** (REST + Swagger)
 
 ### Default Accounts (After Seeding)
-- **Customer:** customer@test.com / Password123
-- **Vendor:** vendor@test.com / Password123
-- **Admin:** admin@test.com / Password123
+- **Customer:** buyer1@swiftcart.com to buyer1@swiftcart.com
+- **Vendor:** vendor1@swiftcart.com  to vendor10@swiftcart.com
+- **Password:** Test@1234
 
 ---
 
@@ -234,50 +232,37 @@ Add your screenshots here:
 
 | Screenshot | Description |
 |-----------|-------------|
-| ![Homepage](./screenshots/homepage.png) | Product listing with search & filters |
-| ![Product Details](./screenshots/product.png) | Product page with reviews |
-| ![Shopping Cart](./screenshots/cart.png) | Cart management and checkout |
-| ![Vendor Dashboard](./screenshots/vendor.png) | Analytics and order management |
-
+| ![Homepage](./eShop/wwwroot/Images/home.png) | Product listing with search & filters |
+| ![Product Details](./eShop/wwwroot/Images/product.png) | Product page with reviews |
+| ![Shopping Cart](./eShop/wwwroot/Images/cart.png) | Cart management and checkout |
+| ![Vendor Dashboard](./eShop/wwwroot/Images/vendor1.png) | Analytics and order management |
+| ![Vendor Dashboard](./eShop/wwwroot/Images/vendor2.png) | Charts |
 --- 
 
-## 🎥 LinkedIn Post with Demo Video
+<!-- ## 🎥 LinkedIn Post with Demo Access   -->
 
-**Share on LinkedIn:**
-- Post the LinkedIn content from `LINKEDIN_POST.md`
-- Attach your demo video (2-3 minutes) showing:
-  - Homepage & product browsing
-  - Adding items to cart
-  - Checkout process
-  - Vendor dashboard
+## 🌐 Live Demo
 
-- **[📹 Watch Demo Video](https://youtube.com/your-demo-link)**
+- **[🔗 Live Application](https://vendorhub-shop.runasp.net)**
+
+## 🎥 LinkedIn Post (Demo)
+
+**📢 Full Demo Video Available on LinkedIn**
+
 - **[💼 LinkedIn Post](https://linkedin.com/your-post)**
 
----
-
-## 🐳 Docker
-
-Run the entire application with Docker Compose:
-
-```bash
-docker-compose up -d
-```
-
-This will start:
-- **SQL Server** on port 1433
-- **eShop App** on port 5001
-
-**Default credentials:**
-- Database: `sa` / `YourPassword123!`
-- App accounts: See [Setup](#-setup) section
-
-To stop:
-```bash
-docker-compose down
-```
 
 ---
+### 🧪 What you can check:
+- Homepage & product browsing  
+- Adding items to cart  
+- Checkout process  
+- Vendor dashboard  
+
+---
+
+
+
 
 ## 🤝 Contributing
 
@@ -296,3 +281,4 @@ MIT License - see [LICENSE](LICENSE) file
 ---
 
 Made with ❤️ by the eShop Team
+	

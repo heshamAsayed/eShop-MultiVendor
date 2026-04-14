@@ -94,7 +94,20 @@ namespace eShop.Controllers
             if (string.IsNullOrEmpty(userId))
                 return Unauthorized();
 
+            if (orderDto == null)
+                return Ok(new { isSuccess = false, message = "Invalid order request" });
+
+            var cartItems = await _cartService.GetCartItems(userId);
+            if (cartItems?.Data == null || !cartItems.Data.Any())
+                return Ok(new { isSuccess = false, message = "Cart is empty" });
+
             orderDto.UserId = userId;
+            orderDto.Items = cartItems!.Data.Select(i => new CreateOrderItemDto
+            {
+                ProductId = i.ProductId,
+                Quantity = i.Quantity,
+                Price = i.ProductPrice
+            }).ToList();
 
             var result = await _mediator.Send(new CreateOrderCommand(userId, orderDto));
 
