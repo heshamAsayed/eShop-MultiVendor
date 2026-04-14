@@ -1,0 +1,183 @@
+@{
+    ViewData["Title"] = "My Account - eShop";
+}
+
+<!-- Custom CSS -->
+@section Styles {
+    <link rel="stylesheet" href="~/css/components.css">
+}
+
+<!-- Main Content -->
+<main class="account-page">
+    <div class="container">
+        <!-- Breadcrumb -->
+        <nav class="breadcrumb-nav" style="padding: 20px 0;">
+            <ol class="breadcrumb">
+                <li><a asp-controller="Home" asp-action="Index">Home</a></li>
+                <li>/</li>
+                <li style="font-weight: 500;">My Account</li>
+            </ol>
+        </nav>
+
+        <!-- Account Layout -->
+        <div class="account-layout">
+            <!-- Account Sidebar -->
+            <aside class="account-sidebar">
+                <div class="account-card">
+                    <div class="account-header">
+                        <img src="https://ui-avatars.com/api/?name=User&background=2563eb&color=fff&size=80" alt="User Avatar" class="account-avatar" id="sidebar-avatar">
+                        <h3 class="account-name" id="sidebar-name">@User.Identity?.Name ?? "User"</h3>
+                        <p class="account-email" id="sidebar-email">@User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value</p>
+                    </div>
+                    <nav class="account-nav">
+                        <a href="#" class="account-nav-item active" data-section="dashboard" onclick="switchSection('dashboard'); return false;">
+                            <i class="fas fa-tachometer-alt"></i>
+                            <span>Dashboard</span>
+                        </a>
+                        <a href="#" class="account-nav-item" data-section="orders" onclick="switchSection('orders'); return false;">
+                            <i class="fas fa-box"></i>
+                            <span>My Orders</span>
+                        </a>
+                        <a href="#" class="account-nav-item" data-section="wishlist" onclick="switchSection('wishlist'); return false;">
+                            <i class="fas fa-heart"></i>
+                            <span>My Wishlist</span>
+                        </a>
+                        <a href="#" class="account-nav-item" data-section="settings" onclick="switchSection('settings'); return false;">
+                            <i class="fas fa-cog"></i>
+                            <span>Settings</span>
+                        </a>
+                        <div class="account-nav-divider"></div>
+                        <form method="post" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home")">
+                            <button type="submit" class="account-nav-item logout">
+                                <i class="fas fa-sign-out-alt"></i>
+                                <span>Logout</span>
+                            </button>
+                        </form>
+                    </nav>
+                </div>
+            </aside>
+
+            <!-- Account Content -->
+            <div class="account-content">
+                <!-- Dashboard Section -->
+                <section class="account-section" id="section-dashboard">
+                    <div class="account-section-header">
+                        <h2 class="account-section-title">Dashboard</h2>
+                    </div>
+                    <div class="account-section-body">
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Welcome back! We're glad to see you again.</span>
+                        </div>
+
+                        <!-- Stats Cards -->
+                        <div class="dashboard-stats">
+                            <div class="stat-card">
+                                <div class="stat-icon"><i class="fas fa-box"></i></div>
+                                <div class="stat-value" id="stat-orders">0</div>
+                                <div class="stat-label">Total Orders</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon"><i class="fas fa-heart"></i></div>
+                                <div class="stat-value" id="stat-wishlist">0</div>
+                                <div class="stat-label">Wishlist Items</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon"><i class="fas fa-wallet"></i></div>
+                                <div class="stat-value" id="stat-spent">$0</div>
+                                <div class="stat-label">Total Spent</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Orders Section -->
+                <section class="account-section" id="section-orders" style="display: none;">
+                    <div class="account-section-header">
+                        <h2 class="account-section-title">My Orders</h2>
+                    </div>
+                    <div class="account-section-body">
+                        <div class="table-responsive">
+                            <table class="orders-table">
+                                <thead>
+                                    <tr>
+                                        <th>Order ID</th>
+                                        <th>Date</th>
+                                        <th>Status</th>
+                                        <th>Total</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="all-orders-table">
+                                    <tr><td colspan="5" class="text-center">No orders yet</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Wishlist Section -->
+                <section class="account-section" id="section-wishlist" style="display: none;">
+                    <div class="account-section-header">
+                        <h2 class="account-section-title">My Wishlist</h2>
+                    </div>
+                    <div class="account-section-body">
+                        <div class="text-center">
+                            <i class="far fa-heart" style="font-size: 4rem; color: #ccc; margin-bottom: 15px;"></i>
+                            <h3>Your wishlist is empty</h3>
+                            <p>Start adding items you love to your wishlist!</p>
+                            <a asp-controller="Product" asp-action="Index" class="btn btn-primary">Browse Products</a>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Settings Section -->
+                <section class="account-section" id="section-settings" style="display: none;">
+                    <div class="account-section-header">
+                        <h2 class="account-section-title">Account Settings</h2>
+                    </div>
+                    <div class="account-section-body">
+                        <h3 style="font-size: 18px; margin-bottom: 20px;">
+                            <i class="fas fa-user" style="margin-right: 10px;"></i>
+                            Profile Information
+                        </h3>
+                        <form id="profile-form">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">Full Name</label>
+                                    <input type="text" class="form-control" value="@User.Identity?.Name" readonly>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Email Address</label>
+                                    <input type="email" class="form-control" value="@User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value" readonly>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+</main>
+
+@section Scripts {
+    <script>
+        function switchSection(section) {
+            // Hide all sections
+            document.querySelectorAll('.account-section').forEach(s => s.style.display = 'none');
+
+            // Remove active class from nav items
+            document.querySelectorAll('.account-nav-item').forEach(item => item.classList.remove('active'));
+
+            // Show selected section
+            const sectionId = `section-${section}`;
+            const sectionElement = document.getElementById(sectionId);
+            if (sectionElement) {
+                sectionElement.style.display = 'block';
+            }
+
+            // Add active class to clicked nav item
+            event.target.closest('.account-nav-item')?.classList.add('active');
+        }
+    </script>
+}

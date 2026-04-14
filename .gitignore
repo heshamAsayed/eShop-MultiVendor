@@ -57,4 +57,4 @@ nunit-*.xml
 *.Backup.tmp
 *.csproj.user
 app.db
-SwiftCart/wwwroot/lib/
+eShop/wwwroot/lib/

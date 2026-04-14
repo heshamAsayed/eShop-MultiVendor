@@ -1,0 +1,122 @@
+﻿
+.checkout-steps {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 2rem;
+}
+
+.checkout-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.step-number {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid #dee2e6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 500;
+    color: #6c757d;
+    background: #fff;
+}
+
+.checkout-step.active .step-number {
+    border-color: #0d6efd;
+    color: #0d6efd;
+}
+
+.checkout-step.completed .step-number {
+    background: #198754;
+    border-color: #198754;
+    color: #fff;
+}
+
+.step-label {
+    font-size: 12px;
+    color: #6c757d;
+}
+
+.checkout-step.active .step-label {
+    color: #0d6efd;
+    font-weight: 500;
+}
+
+.checkout-step.completed .step-label {
+    color: #198754;
+    font-weight: 500;
+}
+
+.step-divider {
+    flex: 1;
+    height: 2px;
+    background: #dee2e6;
+    margin: 0 12px;
+    margin-bottom: 20px;
+    max-width: 80px;
+}
+
+    .step-divider.completed {
+        background: #198754;
+    }
+
+.method-card {
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 16px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+}
+
+    .method-card:hover {
+        border-color: #0d6efd;
+    }
+
+    .method-card.selected {
+        border: 2px solid #0d6efd;
+        background: #f0f5ff;
+    }
+
+    .method-card i {
+        font-size: 24px;
+        margin-bottom: 6px;
+        display: block;
+        color: #495057;
+    }
+
+    .method-card.selected i {
+        color: #0d6efd;
+    }
+
+    .method-card span {
+        font-size: 13px;
+        color: #495057;
+    }
+
+.panel {
+    display: none;
+}
+
+    .panel.active {
+        display: block;
+    }
+
+.order-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: 14px;
+}
+
+    .order-item:last-child {
+        border-bottom: none;
+    }
+

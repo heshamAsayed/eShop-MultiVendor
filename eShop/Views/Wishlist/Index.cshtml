@@ -1,0 +1,143 @@
+@model eShop.Models.WishLists.GetWishlistModel
+
+@{
+    ViewData["Title"] = "My Wishlist - VenderHub";
+}
+
+<section class="page-header" style="background-color: var(--bg-secondary); padding: 2rem 0; margin-bottom: 0;">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb" style="margin: 0 0 1rem 0; padding: 0; list-style: none; display: flex; gap: 0.5rem; font-size: 0.875rem;">
+                <li><a asp-controller="Home" asp-action="Index" style="color: var(--text-secondary);"><i class="fas fa-home"></i> Home</a></li>
+                <li style="color: var(--text-muted);">/</li>
+                <li style="color: var(--text-primary); font-weight: 500;">My Wishlist</li>
+            </ol>
+        </nav>
+        <h1 class="page-title" style="font-size: 2rem; font-weight: 700; margin: 0; color: var(--text-primary);">My Wishlist</h1>
+    </div>
+</section>
+
+<section style="padding: 2rem 0;">
+    <div class="container">
+        @if (!Model.Products.Any())
+        {
+            <div class="text-center" style="padding: 3rem 1rem;">
+                <div style="font-size: 4rem; color: var(--gray-300); margin-bottom: 1rem;">
+                    <i class="far fa-heart"></i>
+                </div>
+                <h3 style="margin-bottom: 0.5rem;">Your wishlist is empty</h3>
+                <p class="text-muted" style="margin-bottom: 1.5rem;">Save items you love by clicking the heart icon on any product.</p>
+                <a asp-controller="Product" asp-action="Index" class="btn btn-primary">
+                    <i class="fas fa-shopping-bag"></i>
+                    Start Shopping
+                </a>
+            </div>
+        }
+        else
+        {
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border-color);">
+                <div>
+                    <h2 style="margin: 0 1rem 0 0;">Your Saved Items</h2>
+                </div>
+                <div style="display: flex; gap: 1rem;">
+                    <a asp-controller="Product" asp-action="Index" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left"></i>
+                        Continue Shopping
+                    </a>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.5rem;">
+                @foreach (var product in Model.Products)
+                {
+                    <div style="background-color: white; border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column;">
+                        <div style="position: relative; background-color: var(--bg-secondary); height: 200px; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+                            <img src="@product.ThumbnailUrl" 
+                                 onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 400%22%3E%3Crect fill=%22%23f0f0f0%22 width=%22400%22 height=%22400%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 font-size=%2280%22 fill=%22%23999%22 text-anchor=%22middle%22 dominant-baseline=%22middle%22%3E???%3C/text%3E%3C/svg%3E'"
+                                 alt="@product.Name" style="width: 100%; height: 100%; object-fit: cover;">
+                            <button type="button" style="position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 50%; background-color: rgba(255, 255, 255, 0.9); border: none; cursor: pointer; color: var(--danger-color); display: flex; align-items: center; justify-content: center; z-index: 10;" onclick="removeFromWishlist('@product.Id')" title="Remove from Wishlist">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div style="padding: 1rem; flex: 1; display: flex; flex-direction: column;">
+                            <h3 style="font-size: 0.95rem; font-weight: 600; margin: 0 0 0.5rem 0; line-height: 1.4;">
+                                <a asp-controller="Product" asp-action="Details" asp-route-id="@product.Id" style="color: var(--text-primary); text-decoration: none;">@product.Name</a>
+                            </h3>
+                            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
+                                <span style="font-size: 1.1rem; font-weight: 700; color: var(--primary-color);">@product.Price.ToString("C")</span>
+                            </div>
+                            <div style="font-size: 0.8rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.3rem; color: @(product.Stock > 0 ? "var(--success-color)" : "var(--danger-color)");">
+                                @if (product.Stock > 0)
+                                {
+                                    <i class="fas fa-check-circle"></i>
+                                    <span>In Stock (@product.Stock available)</span>
+                                }
+                                else
+                                {
+                                    <i class="fas fa-times-circle"></i>
+                                    <span>Out of Stock</span>
+                                }
+                            </div>
+                            <div style="margin-top: auto;">
+                                <button type="button" class="btn btn-primary" style="width: 100%;" onclick="addToCart('@product.Id')" @(product.Stock <= 0 ? "disabled" : "")>
+                                    <i class="fas fa-shopping-cart"></i>
+                                    Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        async function removeFromWishlist(productId) {
+            try {
+                const response = await fetch('/Wishlist/RemoveProduct', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ productId: productId })
+                });
+
+                const data = await response.json();
+
+                if (data.isSuccess) {
+                    location.reload();
+                } else {
+                    alert(data.message || 'Failed to remove from wishlist');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error removing from wishlist');
+            }
+        }
+
+        async function addToCart(productId) {
+            try {
+                const response = await fetch('/Cart/AddProduct', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ productId: productId })
+                });
+
+                const data = await response.json();
+
+                if (data.isSuccess) {
+                    alert('Added to cart!');
+                } else {
+                    alert(data.message || 'Failed to add to cart');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error adding to cart');
+            }
+        }
+    </script>
+}

@@ -1,0 +1,345 @@
+@model IList<eShop.Models.Category.GetCategories>
+
+@section styles {
+    <link rel="stylesheet" href="~/css/header.css">
+}
+
+
+<!-- Main Header -->
+<div class="header-main" style="z-index:10">
+    <div class="container">
+        <div class="header-main-content">
+            <!-- Logo -->
+            <div class="header-logo">
+                <a asp-controller="Home" asp-action="Index">
+                    <span class="header-logo-text">Vender<span>Hub</span></span>
+                </a>
+            </div>
+
+            <!-- Search Bar with Category Dropdown -->
+            <div class="header-search">
+                <div class="search-wrapper">
+                    <div class="search-category">
+                        <button class="search-category-btn" id="categoryBtn">
+                            <span id="selectedCategory">All Categories</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="search-category-menu" id="categoryMenu">
+                            <div class="search-category-header">All Categories</div>
+                            <div class="search-category-item active" data-category="all">
+                                <div class="cat-icon"><i class="fas fa-th-large"></i></div>
+                                <span>All Categories</span>
+                            </div>
+                            @foreach (var category in Model)
+                            {
+                                <a asp-controller="Product" asp-action="Index" asp-route-categoryId="@category.Id" class="nav-dropdown-item">
+                                    <i class="fas fa-laptop"></i> 
+                                    <span>@category.Name</span>
+                                    <span style="font-size:10px;opacity:0.7;">@category.Description</span>
+                                </a>
+                            }
+
+                            @* <div class="search-category-item" data-category="fashion">
+                                    <div class="cat-icon"><i class="fas fa-tshirt"></i></div>
+                                    <span>Fashion</span>
+                                </div>
+                                <div class="search-category-item" data-category="home">
+                                    <div class="cat-icon"><i class="fas fa-home"></i></div>
+                                    <span>Home & Garden</span>
+                                </div>
+                                <div class="search-category-item" data-category="beauty">
+                                    <div class="cat-icon"><i class="fas fa-spa"></i></div>
+                                    <span>Beauty</span>
+                                </div>
+                                <div class="search-category-item" data-category="sports">
+                                    <div class="cat-icon"><i class="fas fa-futbol"></i></div>
+                                    <span>Sports</span>
+                                </div>
+                                <div class="search-category-item" data-category="toys">
+                                    <div class="cat-icon"><i class="fas fa-gamepad"></i></div>
+                                    <span>Toys & Games</span>
+                                </div> *@
+                        </div>
+                    </div>
+                    <div class="search-input-wrapper">
+                        <input type="text" class="search-input" placeholder="Search for products, brands and more..." id="searchInput">
+                    </div>
+                    <button class="search-btn" id="searchBtn">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Header Actions -->
+            <div class="header-actions">
+                <!-- Wishlist -->
+                <a asp-controller="Wishlist" asp-action="Index" class="header-action-btn" title="My Wishlist">
+                    <i class="far fa-heart"></i>
+                    <span class="header-action-text">Wishlist</span>
+                    <span class="header-action-count wishlist-count" id="wishlistCount">
+                        @(ViewBag.WishlistItemsCount ?? 0)
+                    </span>
+                </a>
+
+                <!-- Cart -->
+               <a asp-controller="Cart" asp-action="Index" class="header-action-btn">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span class="header-action-text">Cart</span>
+                    @* <span class="header-action-count cart-count" id="cartCount">
+                        @(ViewBag.CartItemsCount ?? 0)
+                    </span>  *@
+                    <span id="cartCount" class="header-action-count cart-count" data-server-count="@ViewBag.CartItemsCount">
+                        @ViewBag.CartItemsCount 
+                    </span>
+                </a>
+
+                <!-- User Dropdown -->
+                <div class="user-dropdown">
+                    <button class="user-dropdown-btn">
+                        <i class="far fa-user"></i>
+
+                        @if (User.Identity.IsAuthenticated)
+                        {
+                            <span class="user-name">@User.Identity.Name</span>
+                        }
+                        else
+                        {
+                            <span class="user-name">Guest</span>
+                        }
+
+                        <i class="fas fa-chevron-down dropdown-arrow"></i>
+                    </button>
+
+                    <div class="user-dropdown-menu">
+                        <div class="user-dropdown-header">
+
+                            @if (User.Identity.IsAuthenticated)
+                            {
+                                <div class="user-dropdown-name">
+                                    Welcome, @User.Identity.Name!
+                                </div>
+
+                                <div class="user-dropdown-divider"></div>
+
+                                <a asp-controller="Profile" asp-action="Index" class="user-dropdown-item">
+                                    <i class="fas fa-user"></i>
+                                    <span>My Account</span>
+                                </a>
+
+                                <a asp-controller="Order" asp-action="Index" class="user-dropdown-item">
+                                    <i class="fas fa-box"></i>
+                                    <span>My Orders</span>
+                                </a>
+
+                                <a asp-controller="Wishlist" asp-action="Index" class="user-dropdown-item">
+                                    <i class="fas fa-heart"></i>
+                                    <span>Wishlist</span>
+                                </a>
+
+                                <div class="user-dropdown-divider"></div>
+
+                                <form asp-controller="Account" asp-action="Logout" method="post">
+                                    <button type="submit" class="user-dropdown-item" style="border:none; background:none; width:100%; text-align:left;">
+                                        <i class="fas fa-sign-out-alt"></i>
+                                        <span>Logout</span>
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <div class="user-dropdown-name">Welcome!</div>
+                                <span class="user-dropdown-email">Sign in to your account</span>
+
+                                <a asp-controller="Account" asp-action="Login" class="user-dropdown-item">
+                                    <i class="fas fa-sign-in-alt"></i>
+                                    <span>Login</span>
+                                </a>
+
+                                <a asp-controller="Account" asp-action="Register" class="user-dropdown-item">
+                                    <i class="fas fa-user-plus"></i>
+                                    <span>Register</span>
+                                </a>
+                            }
+
+                        </div>
+                    </div>
+                </div>
+                <!-- Mobile Menu Toggle -->
+                <button class="mobile-menu-toggle">
+                    <div class="hamburger">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="category-drawer-overlay" id="categoryDrawerOverlay"></div>
+<aside class="category-drawer" id="categoryDrawer" aria-hidden="true">
+    <div class="category-drawer-header">
+        <div>
+            <div class="fw-semibold">All Categories</div>
+            <div class="small text-muted">Browse the full catalog</div>
+        </div>
+        <button type="button" class="category-drawer-close" id="categoryDrawerClose" aria-label="Close categories">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+    <div class="category-drawer-body">
+        <a asp-controller="Product" asp-action="Index" class="category-drawer-item category-drawer-item-all">
+            <i class="fas fa-th-large"></i>
+            <div>
+                <div class="category-drawer-name">All Products</div>
+                <div class="category-drawer-desc">View everything in the store</div>
+            </div>
+        </a>
+        @foreach (var category in Model)
+        {
+            <a asp-controller="Product" asp-action="Index" asp-route-categoryId="@category.Id" class="category-drawer-item">
+                <i class="fas fa-grid-2"></i>
+                <div>
+                    <div class="category-drawer-name">@category.Name</div>
+                    <div class="category-drawer-desc">@category.Description</div>
+                </div>
+            </a>
+        }
+    </div>
+</aside>
+
+<!-- Navigation Bar -->
+<nav class="header-nav">
+    <div class="container">
+        <div class="header-nav-content">
+            <button type="button" class="nav-categories-btn" id="navCategoriesBtn">
+                <i class="fas fa-bars"></i>
+                <span>All Categories</span>
+            </button>
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a asp-controller="Home" asp-action="Index" class="nav-link">Home</a>
+                </li>
+                <li class="nav-item">
+                    <a asp-controller="Product" asp-action="Index" class="nav-link">
+                        <span>Shop</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </a>
+                    <div class="nav-dropdown">
+                        @foreach (var category in Model)
+                        {
+                            <a asp-controller="Product" asp-action="GetProductsByCategory" asp-route-categoryName="@category.Name" class="nav-dropdown-item">
+                                <i class="fas fa-laptop"></i>
+                                <span>@category.Name</span>
+                                <span style="font-size:10px;opacity:0.7;">@category.Description</span>
+                            </a>
+                        }
+                    </div>
+                </li>
+                <li class="nav-item">
+                    <a asp-controller="Product" asp-action="Index" class="nav-link">All Product</a>
+                </li>
+                <li class="nav-item">
+                    <a asp-controller="Product" asp-action="Index" class="nav-link">New Arrivals</a>
+                </li>
+                <li class="nav-item">
+                    <a asp-controller="About" asp-action="Index" class="nav-link">About Us</a>
+                </li>
+                <li class="nav-item">
+                    <a asp-controller="Contact" asp-action="Index" class="nav-link">Contact</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="mobile-menu-overlay"></div>
+<div class="mobile-menu">
+    <div class="mobile-menu-header">
+        <div class="header-logo">
+            <a asp-controller="Home" asp-action="Index">
+                <span class="header-logo-text">Vender<span>Hub</span></span>
+            </a>
+        </div>
+        <button class="mobile-menu-close" type="button">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+    <div class="mobile-menu-body">
+        <div class="mobile-menu-section">
+            <div class="mobile-menu-title">Menu</div>
+            <a asp-controller="Home" asp-action="Index" class="mobile-menu-item"><i class="fas fa-home"></i><span>Home</span></a>
+            <a asp-controller="Product" asp-action="Index" class="mobile-menu-item"><i class="fas fa-store"></i><span>Shop</span></a>
+            <a asp-controller="Product" asp-action="Index" class="mobile-menu-item"><i class="fas fa-box-open"></i><span>All Products</span></a>
+            <a asp-controller="About" asp-action="Index" class="mobile-menu-item"><i class="fas fa-circle-info"></i><span>About Us</span></a>
+            <a asp-controller="Contact" asp-action="Index" class="mobile-menu-item"><i class="fas fa-envelope"></i><span>Contact</span></a>
+        </div>
+
+        <div class="mobile-menu-section">
+            <div class="mobile-menu-title">Account</div>
+            @if (User.Identity != null && User.Identity.IsAuthenticated)
+            {
+                <a asp-controller="Profile" asp-action="Index" class="mobile-menu-item"><i class="fas fa-user"></i><span>My Account</span></a>
+                <a asp-controller="Order" asp-action="Index" class="mobile-menu-item"><i class="fas fa-box"></i><span>My Orders</span></a>
+                <a asp-controller="Wishlist" asp-action="Index" class="mobile-menu-item"><i class="fas fa-heart"></i><span>Wishlist</span></a>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="mobile-menu-item mobile-menu-item-button"><i class="fas fa-sign-out-alt"></i><span>Logout</span></button>
+                </form>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Login" class="mobile-menu-item"><i class="fas fa-sign-in-alt"></i><span>Login</span></a>
+                <a asp-controller="Account" asp-action="Register" class="mobile-menu-item"><i class="fas fa-user-plus"></i><span>Register</span></a>
+            }
+        </div>
+
+        <div class="mobile-menu-section">
+            <div class="mobile-menu-title">Categories</div>
+            <a asp-controller="Product" asp-action="Index" class="mobile-menu-item"><i class="fas fa-th-large"></i><span>All Categories</span></a>
+            @foreach (var category in Model)
+            {
+                <a asp-controller="Product" asp-action="Index" asp-route-categoryId="@category.Id" class="mobile-menu-item">
+                    <i class="fas fa-grid-2"></i>
+                    <span>@category.Name</span>
+                </a>
+            }
+        </div>
+    </div>
+</div>
+
+@section ScriptsHeader {
+    <script>
+		window.addEventListener('scroll', function() {
+    const header = document.querySelector('.header');
+    if (!header) return;
+    if (window.scrollY > 150) {
+        header.classList.add('sticky');
+    } else {
+        header.classList.remove('sticky');
+    }
+});
+
+window.updateHeaderCartCountValue = function (count) {
+    const cartCountEl = document.getElementById('cartCount');
+    if (!cartCountEl) return;
+
+    const safeCount = Number.isFinite(Number(count)) ? Math.max(0, Number(count)) : 0;
+    cartCountEl.textContent = safeCount.toString();
+    cartCountEl.setAttribute('data-server-count', safeCount.toString());
+    cartCountEl.style.display = 'flex';
+};
+
+window.refreshHeaderCartCount = async function () {
+    try {
+        const res = await fetch('/Cart/GetCartCount', { method: 'GET', cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        window.updateHeaderCartCountValue(data?.count ?? 0);
+        window.dispatchEvent(new CustomEvent('cart:count-updated', { detail: { count: data?.count ?? 0 } }));
+    } catch (error) {
+        console.error('Failed to refresh cart count:', error);
+    }
+};
+    </script>
+}

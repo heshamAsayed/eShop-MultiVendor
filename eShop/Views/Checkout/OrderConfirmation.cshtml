@@ -1,0 +1,105 @@
+﻿@model eShop.Application.DTOs.Orders.GetOrderDto
+@{
+    ViewData["Title"] = "Order Confirmation - eShop";
+    var isPendingPayment = !Model.IsPaid && (Model.Status?.Equals("Pending", StringComparison.OrdinalIgnoreCase) == true
+        || Model.Status?.Equals("NotActived", StringComparison.OrdinalIgnoreCase) == true);
+    var headerTitle = isPendingPayment ? "Order Created - Waiting For Payment" : "Order Placed Successfully!";
+    var headerMessage = isPendingPayment
+        ? "Your order was created, but payment has not been confirmed yet. Please complete payment using the provided reference."
+        : "Thank you for your order. We'll send you a confirmation email shortly.";
+    var headerIconClass = isPendingPayment ? "fas fa-clock text-warning" : "fas fa-check-circle text-success";
+}
+
+<div class="container py-5">
+
+    <!-- Success Header -->
+    <div class="text-center mb-5">
+        <div class="mb-3">
+            <i class="@headerIconClass" style="font-size: 4rem;"></i>
+        </div>
+        <h2 class="fw-bold">@headerTitle</h2>
+        <p class="text-muted">@headerMessage</p>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+
+            <!-- Order Info -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="fas fa-receipt me-2"></i>Order Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <span class="text-muted small">Order Number</span>
+                            <div class="fw-bold">#@Model.OrderNumber</div>
+                        </div>
+                        <div class="col-md-6">
+                            <span class="text-muted small">Date</span>
+                            <div class="fw-bold">@Model.CreatedAt.ToString("dd MMM yyyy")</div>
+                        </div>
+                        <div class="col-md-6">
+                            <span class="text-muted small">Status</span>
+                            <div>
+                                <span class="badge bg-warning text-dark">@Model.Status</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <span class="text-muted small">Payment</span>
+                            <div>
+                                @if (Model.IsPaid)
+                                {
+                                    <span class="badge bg-success">Paid</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Unpaid</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <span class="text-muted small">Shipping Address</span>
+                            <div class="fw-bold">@Model.ShippingAddress</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Items -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="fas fa-box me-2"></i>Items</h5>
+                </div>
+                <div class="card-body p-0">
+                    @foreach (var item in Model.Items)
+                    {
+                        <div class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom">
+                            <div>
+                                <div class="fw-medium">@item.ProductName</div>
+                                <small class="text-muted">× @item.Quantity — $@item.PriceAtPurchase.ToString("F2") each</small>
+                            </div>
+                            <span class="fw-bold">$@((item.PriceAtPurchase * item.Quantity).ToString("F2"))</span>
+                        </div>
+                    }
+                    <div class="d-flex justify-content-between align-items-center px-4 py-3">
+                        <span class="fw-bold fs-5">Total</span>
+                        <span class="fw-bold fs-5 text-success">$@Model.TotalAmount.ToString("F2")</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="d-flex justify-content-between">
+                <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">
+                    <i class="fas fa-home me-1"></i> Back to Home
+                </a>
+                <a asp-controller="Order" asp-action="Index" class="btn btn-primary">
+                    <i class="fas fa-list me-1"></i> My Orders
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+</div>

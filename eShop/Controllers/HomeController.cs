@@ -1,0 +1,82 @@
+using AutoMapper;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+using eShop.Application.Features.Category.GetCategories;
+using eShop.Application.Features.Product.Product;
+using eShop.Models;
+using eShop.Models.Category;
+using eShop.Models.Product;
+using System.Diagnostics;
+
+namespace eShop.Controllers;
+
+public class HomeController : Controller
+{
+    private readonly ILogger<HomeController> _logger;
+    private readonly IMediator _mediator;
+    private readonly IMapper _mapper;
+    public HomeController(ILogger<HomeController> logger, IMediator mediator, IMapper mapper)
+    {
+        _logger = logger;
+        _mediator = mediator;
+        _mapper = mapper;
+    }
+
+    /// <summary>
+    // *****************************************************************************
+    #region This Controller Just for Categories and New Products and Offers
+    // *****************************************************************************
+    /// </summary>
+
+    // Testing For Onther Updated Version
+    [HttpGet]
+    public async Task<IActionResult> Index()
+    {
+        var categories = await _mediator.Send(new GetCategoriesQuery());
+        if (categories.Data == null)
+            return NotFound("Not Found Categories");
+
+        var products = await _mediator.Send(new ProductQuery());
+        if (products.Data == null)
+            return NotFound("Not Found Products");
+
+        var categoryList = _mapper.Map<IList<GetCategories>>(categories.Data.ToList());
+        var productList = _mapper.Map<IList<GetProducts>>(products.Data.ToList());
+
+        var productCounts = productList
+            .Where(p => !string.IsNullOrWhiteSpace(p.CategoryId))
+            .GroupBy(p => p.CategoryId)
+            .ToDictionary(g => g.Key!, g => g.Count());
+
+        foreach (var category in categoryList)
+        {
+            category.ProductCount = productCounts.ContainsKey(category.Id)
+                ? productCounts[category.Id]
+                : 0;
+        }
+
+        var serviceResponse = new ModelResponse
+        {
+            Categories = categoryList,
+            Products = productList
+        };
+
+        return View(serviceResponse);
+    }
+
+
+    #endregion
+
+
+
+    public IActionResult Privacy()
+    {
+        return View();
+    }
+
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult Error()
+    {
+        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+    }
+}

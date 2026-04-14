@@ -1,0 +1,141 @@
+﻿@model eShop.Models.Identity.LoginModel
+@section styles {
+    <link rel="stylesheet" href="~/css/auth.css">
+}
+
+
+<!-- Auth Page -->
+<main class="auth-page">
+    <div class="auth-container">
+        <!-- Auth Sidebar -->
+        <div class="auth-sidebar">
+            <div class="auth-sidebar-content">
+                <!-- Logo -->
+                <div class="auth-sidebar-logo">
+                    <span class="auth-sidebar-logo-text">Shop<span>Hub</span></span>
+                </div>
+
+                <!-- Title -->
+                <h2 class="auth-sidebar-title">Welcome Back!</h2>
+                <p class="auth-sidebar-desc">
+                    Sign in to access your account, track orders, and enjoy exclusive member benefits.
+                </p>
+
+                <!-- Features List -->
+                <div class="auth-sidebar-features">
+                    <div class="auth-feature">
+                        <i class="fas fa-check"></i>
+                        <span>Access your order history</span>
+                    </div>
+                    <div class="auth-feature">
+                        <i class="fas fa-check"></i>
+                        <span>Track your shipments in real-time</span>
+                    </div>
+                    <div class="auth-feature">
+                        <i class="fas fa-check"></i>
+                        <span>Save items to your wishlist</span>
+                    </div>
+                    <div class="auth-feature">
+                        <i class="fas fa-check"></i>
+                        <span>Get exclusive member discounts</span>
+                    </div>
+                    <div class="auth-feature">
+                        <i class="fas fa-check"></i>
+                        <span>Faster checkout experience</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Auth Form Container -->
+        <div class="auth-form-container">
+            <div class="auth-form-header">
+                <h1 class="auth-form-title">Sign In</h1>
+                <p class="auth-form-subtitle">Enter your credentials to access your account</p>
+            </div>
+
+            <!-- Error Message -->
+            <div class="auth-error" id="auth-error" style="display: none;">
+                <i class="fas fa-exclamation-circle"></i>
+                <span id="error-message"></span>
+            </div>
+
+            <!-- Success Message -->
+            <div class="auth-success" id="auth-success" style="display: none;">
+                <i class="fas fa-check-circle"></i>
+                <span id="success-message"></span>
+            </div>
+
+            <form class="auth-form" id="login-form" asp-action="Login" asp-controller="Account" method="post">
+                <!-- Social Login Buttons -->
+                <div class="social-login">
+                    <button type="button" class="social-btn google" onclick="socialLogin('google')">
+                        <i class="fab fa-google"></i>
+                        <span>Continue with Google</span>
+                    </button>
+                    <button type="button" class="social-btn facebook" onclick="socialLogin('facebook')">
+                        <i class="fab fa-facebook-f"></i>
+                        <span>Continue with Facebook</span>
+                    </button>
+                </div>
+
+                <!-- Divider -->
+                <div class="auth-divider">
+                    <span>or sign in with email</span>
+                </div>
+
+                <!-- Email Field -->
+                <div class="auth-field">
+                    <div class="auth-field-label">
+                        @* <label asp-for="Email">Email Address</label> *@
+                        @Html.LabelFor(Model => Model.Email)
+                    </div>
+                    <div class="auth-input-wrapper">
+                        @* <input asp-for="Email" placeholder="Enter your email" class="form-control" />
+                        <span asp-validation-for="Email" class="text-danger"></span> *@
+                        @Html.TextBoxFor(Model => Model.Email, new { @class = "form-control" })
+                        @Html.ValidationMessageFor(Model => Model.Email, "", new { @class = "text-danger" })
+                    </div>
+
+                </div>
+
+                <!-- Password Field -->
+                <div class="auth-field">
+                    <div class="auth-field-label">
+                        @* <label asp-for="Password" class="placeholder">Password</label> *@
+                        @Html.LabelFor(Model => Model.Password)
+                        <a href="#" class="forgot-password" onclick="showForgotPassword()">Forgot Password?</a>
+                    </div>
+                    <div class="auth-input-wrapper">
+                        <i class="fas fa-lock"></i>
+                        @* <input asp-for="Password" name="password" placeholder="Enter your password" required> *@
+                        @Html.PasswordFor(Model => Model.Password, new { @class = "form-control", id = "password" })
+                        <i class="fas fa-eye toggle-password" onclick="togglePassword('password')"></i>
+                        @* <span asp-validation-for="Password" class="text-danger"></span> *@
+                        @Html.ValidationMessageFor(Model => Model.Password, "", new { @class = "text-danger" })
+                    </div>
+                </div>
+
+                <!-- Remember Me -->
+                <div class="auth-remember">
+                    @* <input type="checkbox" asp-for="RememberMe" id="remember">
+                    <label asp-for="RememberMe">Remember me for 30 days</label> *@
+                    @Html.CheckBoxFor(Model => Model.RememberMe, new { id = "remember" })
+                    @Html.LabelFor(Model => Model.RememberMe, "Remember me for 30 days", new { @class = "remember-label" })
+
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" class="btn btn-primary auth-submit">
+                    <span id="login-btn-text">Sign In</span>
+                    <i class="fas fa-spinner fa-spin" id="login-spinner" style="display: none;"></i>
+                </button>
+
+                <!-- Auth Footer -->
+                <div class="auth-footer">
+                    Don't have an account? <a asp-action="register" asp-controller="Account"> Create Account</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>

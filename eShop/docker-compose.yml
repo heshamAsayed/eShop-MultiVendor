@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2019-latest
+    container_name: eshop_sqlserver
+    environment:
+      SA_PASSWORD: "YourPassword123!"
+      ACCEPT_EULA: "Y"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    networks:
+      - eshop_network
+    healthcheck:
+      test: ["CMD", "/opt/mssql-tools/bin/sqlcmd", "-S", "localhost", "-U", "sa", "-P", "YourPassword123!", "-Q", "SELECT 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  eshop:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: eshop_app
+    ports:
+      - "5001:5093"
+    environment:
+      ASPNETCORE_URLS: http://+:5093
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: "Server=sqlserver;Database=eShopDB;User Id=sa;Password=YourPassword123!;"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    networks:
+      - eshop_network
+    restart: unless-stopped
+
+volumes:
+  sqlserver_data:
+
+networks:
+  eshop_network:
+    driver: bridge

@@ -1,0 +1,241 @@
+@* @model eShop.Models.Carts.GetCartModel *@
+@model eShop.Models.Carts.GetCartModel
+
+@{
+    ViewData["Title"] = "Shopping Cart - VenderHub";
+}
+
+<section class="page-header" style="background-color: var(--bg-secondary); padding: 2rem 0; margin-bottom: 0;">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb" style="margin: 0 0 1rem 0; padding: 0; list-style: none; display: flex; gap: 0.5rem; font-size: 0.875rem;">
+                <li><a asp-controller="Home" asp-action="Index" style="color: var(--text-secondary);"><i class="fas fa-home"></i> Home</a></li>
+                <li style="color: var(--text-muted);">/</li>
+                <li style="color: var(--text-primary); font-weight: 500;">Shopping Cart</li>
+            </ol>
+        </nav>
+        <h1 class="page-title" style="font-size: 2rem; font-weight: 700; margin: 0; color: var(--text-primary);">Shopping Cart</h1>
+    </div>
+</section>
+
+<section style="padding: 2rem 0;">
+    <div class="container">
+        <div class="row g-4">
+
+            <!-- Cart Items -->
+            <div class="col-lg-8">
+                <div class="card" style="border: 1px solid var(--border-color); border-radius: 8px;">
+                    <!-- Cart Header -->
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; padding: 1.5rem; border-bottom: 1px solid var(--border-color);">
+                        <h2 style="margin: 0; font-size: 1.25rem;">Your Cart Items</h2>
+                        <span class="badge bg-primary" id="cart-items-count">
+                            @Model.Items.Sum(i => i.Quantity) item@(Model.Items.Sum(i => i.Quantity) != 1 ? "s" : "")
+                        </span>
+                    </div>
+
+                    <!-- Cart Items List (AJAX partial) -->
+                    <div id="cart-container">
+                        @Html.Partial("_CartItemsPartial", Model)
+                    </div>
+
+                    <!-- Cart Actions -->
+                    @if (Model.Items.Any())
+                    {
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 1.5rem; background-color: var(--bg-secondary);">
+                            <div>
+                                <a asp-controller="Product" asp-action="Index" class="btn btn-outline-secondary">
+                                    <i class="fas fa-arrow-left"></i>
+                                    Continue Shopping
+                                </a>
+                            </div>
+                            <div>
+                                <button type="button" class="btn btn-outline-danger" onclick="clearCart()">
+                                    <i class="fas fa-trash-alt"></i>
+                                    Clear Cart
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Cart Sidebar / Summary -->
+            <div class="col-lg-4">
+                <div style="background-color: var(--white); border-radius: 8px; padding: 1.5rem; border: 1px solid var(--border-color); height: fit-content;">
+                    <h3 style="margin: 0 0 1rem 0; font-size: 1.1rem;">Order Summary</h3>
+
+                   <!-- Summary Rows -->
+					<div style="display: flex; justify-content: space-between; margin-bottom: 1rem; font-size: 0.95rem;">
+						<span>Subtotal</span>
+						<span id="cart-subtotal">@Model.Items.Sum(i => i.TotalPrice).ToString("C")</span>
+					</div>
+					<div style="display: flex; justify-content: space-between; margin-bottom: 1rem; font-size: 0.95rem;">
+						<span>Shipping</span>
+						<span id="cart-shipping">$0.00</span>
+					</div>
+					<div style="display: flex; justify-content: space-between; margin-bottom: 1rem; font-size: 0.95rem;">
+						<span>Tax</span>
+						<span id="cart-tax">$0.00</span>
+					</div>
+					<div style="display: flex; justify-content: space-between; margin-bottom: 1rem; font-size: 0.95rem;">
+						<span>Discount</span>
+						<span id="cart-discount">$0.00</span>
+					</div>
+
+					<div style="height: 1px; background-color: var(--border-color); margin: 1rem 0;"></div>
+
+					<!-- Total -->
+					<div style="display: flex; justify-content: space-between; font-size: 1.25rem; font-weight: 700; color: var(--primary-color);">
+						<span>Total</span>
+						<span id="cart-total">@Model.Items.Sum(i => i.TotalPrice).ToString("C")</span>
+					</div>
+
+                    <!-- Coupon Form -->
+                    @*<form style="display: flex; gap: 0.5rem; margin: 1rem 0;" onsubmit="applyCoupon(event)">
+                        <input type="text" class="form-control" id="coupon-input" placeholder="Enter coupon code">
+                        <button type="submit" style="padding: 0.75rem 1.5rem; background-color: var(--primary-color); color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: 500;">Apply</button>
+                    </form>*@
+
+                    <!-- Checkout Button -->
+                    @if (Model.Items.Any())
+                    {
+                        <a asp-controller="Checkout" asp-action="Index" class="btn btn-primary" style="width: 100%; padding: 1rem; margin-top: 1rem;">
+                            <i class="fas fa-lock"></i>
+                            Proceed to Checkout
+                        </a>
+                    }
+
+                    <!-- Shipping Info -->
+                    <div style="display: flex; align-items: center; gap: 0.5rem; padding: 1rem; background-color: var(--primary-light); border-radius: 4px; margin-top: 1rem; color: var(--primary-dark); font-size: 0.875rem;">
+                        <i class="fas fa-truck"></i>
+                        <span>Free shipping on orders over $50</span>
+                    </div>
+
+                    <!-- Trust Badges -->
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-color);">
+                        <div style="text-align: center; font-size: 0.875rem;">
+                            <i class="fas fa-shield-alt" style="font-size: 1.5rem; color: var(--primary-color); margin-bottom: 0.5rem; display: block;"></i>
+                            <span>Secure Payment</span>
+                        </div>
+                        <div style="text-align: center; font-size: 0.875rem;">
+                            <i class="fas fa-undo" style="font-size: 1.5rem; color: var(--primary-color); margin-bottom: 0.5rem; display: block;"></i>
+                            <span>Easy Returns</span>
+                        </div>
+                        <div style="text-align: center; font-size: 0.875rem;">
+                            <i class="fas fa-headset" style="font-size: 1.5rem; color: var(--primary-color); margin-bottom: 0.5rem; display: block;"></i>
+                            <span>24/7 Support</span>
+                        </div>
+                    </div>
+
+                    <!-- Payment Methods -->
+                    <div style="display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; padding: 1rem; background-color: white; border-radius: 8px; border: 1px solid var(--border-color);">
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">We Accept:</span>
+                        <div style="display: flex; gap: 0.5rem; font-size: 1.25rem; color: var(--text-secondary);">
+                            <i class="fab fa-cc-visa"></i>
+                            <i class="fab fa-cc-mastercard"></i>
+                            <i class="fab fa-cc-paypal"></i>
+                            <i class="fab fa-apple-pay"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        async function updateQuantity(itemId, quantity) {
+
+            if (quantity <= 0) {
+                await removeItem(itemId);
+                return;
+            }
+
+            try {
+                const response = await fetch('/Cart/UpdateProduct', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        CartItemId: itemId,
+                        quantity: parseInt(quantity)
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    location.reload(); 
+                } else {
+                    alert(data.message || 'Failed to update quantity');
+                }
+
+            } catch (error) {
+                console.error(error);
+                alert('Error updating quantity');
+            }
+        }
+
+        async function increaseQuantity(itemId) {
+            const input = document.querySelector(`input[data-item-id="${itemId}"]`);
+            const newVal = parseInt(input.value) + 1;
+
+            input.value = newVal;
+            await updateQuantity(itemId, newVal);
+        }
+
+        async function decreaseQuantity(itemId) {
+            const input = document.querySelector(`input[data-item-id="${itemId}"]`);
+            const newVal = parseInt(input.value) - 1;
+
+            if (newVal < 1) {
+                await removeItem(itemId);
+                return;
+            }
+
+            input.value = newVal;
+            await updateQuantity(itemId, newVal);
+        }
+
+        async function removeItem(itemId) {
+            try {
+                const response = await fetch('/Cart/RemoveProduct', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ productId: itemId })
+                });
+
+                const data = await response.json();
+
+                if (data.isSuccess) {
+                    location.reload();
+                } else {
+                    alert(data.message || 'Failed to remove item');
+                }
+
+            } catch (err) {
+                console.error(err);
+                alert('Error removing item');
+            }
+        }
+
+        async function clearCart() {
+            if (!confirm('Are you sure?')) return;
+
+            const response = await fetch('/Cart/ClearCart', {
+                method: 'POST'
+            });
+
+            const data = await response.json();
+
+            if (data.isSuccess) {
+                location.reload();
+            }
+        }
+    </script>
+}

@@ -1,0 +1,532 @@
+@model eShop.Application.DTOs.Orders.CreateOrderDto
+@{
+    ViewData["Title"] = "Checkout - eShop";
+    var User = ViewBag.UserData as eShop.Models.Identity.GetUserModel;
+
+    var cartTotal = decimal.Parse(ViewBag.CartTotal?.ToString() ?? "0");
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/checkout.css" />
+}
+
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
+            <li class="breadcrumb-item"><a asp-controller="Cart" asp-action="Index">Cart</a></li>
+            <li class="breadcrumb-item active">Checkout</li>
+        </ol>
+    </nav>
+
+    <h2 class="mb-4">Checkout</h2>
+
+    <!-- Steps -->
+    <div class="checkout-steps">
+        <div class="checkout-step active" id="step-1">
+            <div class="step-number"><span>1</span></div>
+            <div class="step-label">Shipping</div>
+        </div>
+        <div class="step-divider" id="div-1"></div>
+        <div class="checkout-step" id="step-2">
+            <div class="step-number"><span>2</span></div>
+            <div class="step-label">Payment</div>
+        </div>
+        <div class="step-divider" id="div-2"></div>
+        <div class="checkout-step" id="step-3">
+            <div class="step-number"><span>3</span></div>
+            <div class="step-label">Review</div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+
+        <!-- Left: Form -->
+        <div class="col-lg-8">
+
+            <!-- Panel 1: Shipping -->
+            <div class="panel active" id="panel-1">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0"><i class="fas fa-truck me-2"></i>Shipping Address</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">First Name *</label>
+                                <input type="text" class="form-control" id="firstName" placeholder="Frist Name" value="@(User?.FullName?.Split(' ').FirstOrDefault() ?? "")">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Last Name *</label>
+                                <input type="text" class="form-control" id="lastName" placeholder="Mohamed" value="@(User?.FullName?.Split(' ').Length > 1 ? User.FullName.Split(' ')[1] : "")">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Email *</label>
+                                <input type="email" class="form-control" id="email" placeholder="ahmed@email.com" value="@(User?.Email ?? "")">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Phone *</label>
+                                <input type="tel" class="form-control" id="phone" placeholder="01012345678" value="@User?.PhoneNumber">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Street Address *</label>
+                                <input type="text" class="form-control" id="shippingAddress" placeholder="123 El Nasr Street">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">City *</label>
+                                <input type="text" class="form-control" id="city" placeholder="Cairo">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Country *</label>
+                                <select class="form-select" id="country">
+                                    <option value="">Select Country</option>
+                                    <option value="EG">Egypt</option>
+                                    <option value="SA">Saudi Arabia</option>
+                                    <option value="AE">UAE</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Postal Code *</label>
+                                <input type="text" class="form-control" id="postalCode" placeholder="11511">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-white d-flex justify-content-between">
+                        <a href="/Cart" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-1"></i> Return to Cart
+                        </a>
+                        <button type="button" class="btn btn-primary" onclick="goToStep(2)">
+                            Continue to Payment <i class="fas fa-arrow-right ms-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel 2: Payment -->
+            <div class="panel" id="panel-2">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0"><i class="fas fa-credit-card me-2"></i>Payment Method</h5>
+                    </div>
+                    <div class="card-body">
+
+                        <!-- Methods -->
+                        <div class="row g-2 mb-4" id="methods-container">
+                            <div class="col-12 text-center py-3">
+                                <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+                                <span class="text-muted">Loading payment methods...</span>
+                            </div>
+                        </div>
+
+                        <!-- Card Fields -->
+                        <div id="card-fields" style="display:none;">
+                            <hr>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label class="form-label">Cardholder Name</label>
+                                    <input type="text" class="form-control" id="cardName" placeholder="Ahmed Mohamed">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Card Number</label>
+                                    <input type="text" class="form-control" id="cardNumber"
+                                           placeholder="4242 4242 4242 4242" maxlength="19"
+                                           oninput="formatCardNumber(this)">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">Expiry</label>
+                                    <input type="text" class="form-control" id="cardExpiry"
+                                           placeholder="MM / YY" maxlength="7"
+                                           oninput="formatExpiry(this)">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">CVV</label>
+                                    <input type="password" class="form-control" id="cardCvv"
+                                           placeholder="•••" maxlength="4">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- COD Message -->
+                        <div id="cod-message" class="alert alert-info mt-3" style="display:none;">
+                            <i class="fas fa-info-circle me-2"></i>
+                            Pay when your order arrives. Our agent will collect payment in cash.
+                        </div>
+
+                    </div>
+                    <div class="card-footer bg-white d-flex justify-content-between">
+                        <button type="button" class="btn btn-outline-secondary" onclick="goToStep(1)">
+                            <i class="fas fa-arrow-left me-1"></i> Back
+                        </button>
+                        <button type="button" class="btn btn-primary" onclick="goToStep(3)">
+                            Review Order <i class="fas fa-arrow-right ms-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel 3: Review -->
+            <div class="panel" id="panel-3">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0"><i class="fas fa-check-circle me-2"></i>Review Your Order</h5>
+                    </div>
+                    <div class="card-body">
+                        <h6 class="text-muted mb-2">Shipping to</h6>
+                        <p id="review-address" class="mb-1"></p>
+                        <p id="review-contact" class="text-muted small mb-3"></p>
+                        <hr>
+                        <h6 class="text-muted mb-2">Payment</h6>
+                        <p id="review-payment" class="mb-0"></p>
+                    </div>
+                    <div class="card-footer bg-white d-flex justify-content-between">
+                        <button type="button" class="btn btn-outline-secondary" onclick="goToStep(2)">
+                            <i class="fas fa-arrow-left me-1"></i> Back
+                        </button>
+                        <button type="button" class="btn btn-success" id="place-order-btn" onclick="placeOrder()">
+                            <i class="fas fa-lock me-1"></i> Place Order
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right: Order Summary -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Order Summary</h5>
+                </div>
+                <div class="card-body">
+                    @if (ViewBag.CartItems != null)
+                    {
+                        foreach (var item in ViewBag.CartItems)
+                        {
+                            <div class="order-item">
+                                <div>
+                                    <div class="fw-medium">@item.ProductName</div>
+                                    <small class="text-muted">× @item.Quantity</small>
+                                </div>
+                                <span>$@(((decimal)item.TotalPrice).ToString("F2"))</span>
+                            </div>
+                        }
+                    }
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between mb-2 text-muted small">
+                        <span>Subtotal</span>
+                        <span>$@(cartTotal.ToString("F2"))</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 text-muted small">
+                        <span>Shipping</span>
+                        <span>$0.00</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 text-muted small">
+                        <span>Tax</span>
+                        <span>$0.00</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between fw-bold fs-5">
+                        <span>Total</span>
+                        <span>$@(cartTotal.ToString("F2"))</span>
+                    </div>
+                </div>
+                <div class="card-footer bg-white text-center text-muted small">
+                    <i class="fas fa-shield-alt me-1"></i> Secured with 256-bit SSL
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    var checkoutState = {
+        selectedMethodId: null,
+        selectedMethodName: '',
+        selectedRedirect: null,
+        userId: '@Model.UserId'
+    };
+
+    // ===== STEPS =====
+    function goToStep(n) {
+        if (n === 2 && !validateShipping()) return;
+        if (n === 3 && !validatePayment()) return;
+
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        document.getElementById('panel-' + n).classList.add('active');
+
+        for (let i = 1; i <= 3; i++) {
+            const s = document.getElementById('step-' + i);
+            s.classList.remove('active', 'completed');
+            if (i < n) {
+                s.classList.add('completed');
+                s.querySelector('.step-number').innerHTML = '<i class="fas fa-check"></i>';
+            } else if (i === n) {
+                s.classList.add('active');
+            }
+            if (i < 3) {
+                document.getElementById('div-' + i)?.classList.toggle('completed', i < n);
+            }
+        }
+
+        if (n === 2) loadPaymentMethods();
+        if (n === 3) buildReview();
+    }
+
+    // ===== VALIDATION =====
+    function validateShipping() {
+        const ids = ['firstName','lastName','email','phone','shippingAddress','city','country','postalCode'];
+        for (const id of ids) {
+            if (!document.getElementById(id).value.trim()) {
+                alert('Please fill all shipping fields');
+                document.getElementById(id).focus();
+                return false;
+            }
+        }
+        return true;
+    }
+
+    function validatePayment() {
+        if (!checkoutState.selectedMethodId) {
+            alert('Please select a payment method');
+            return false;
+        }
+        return true;
+    }
+
+    // ===== LOAD PAYMENT METHODS =====
+    async function loadPaymentMethods() {
+        const container = document.getElementById('methods-container');
+        if (container.dataset.loaded) return;
+
+        try {
+            const res = await fetch('/Payment/GetPaymentMethod');
+            const methods = await res.json();
+
+            container.innerHTML = methods.map(m => `
+                <div class="col-4">
+                    <div class="method-card" data-id="${m.paymentId}" data-name="${m.nameEn}" data-redirect="${m.redirect}" onclick="selectMethod(this)">
+                        <img src="${m.logo}" style="width:60px; height:40px; object-fit:contain;">
+                        <span>${m.nameEn}</span>
+                    </div>
+                </div>
+            `).join('');
+
+            container.dataset.loaded = 'true';
+        } catch {
+            container.innerHTML = '<p class="text-danger">Failed to load payment methods.</p>';
+        }
+    }
+
+    // ===== SELECT METHOD =====
+    function selectMethod(el) {
+        document.querySelectorAll('.method-card').forEach(c => c.classList.remove('selected'));
+        el.classList.add('selected');
+
+        checkoutState.selectedMethodId   = el.dataset.id;
+        checkoutState.selectedMethodName = el.dataset.name;
+        checkoutState.selectedRedirect   = el.dataset.redirect;
+
+        const isVisa = el.dataset.redirect === 'true';
+
+        document.getElementById('card-fields').style.display = isVisa ? 'block' : 'none';
+        document.getElementById('cod-message').style.display = 'none';
+    }
+
+    // ===== BUILD REVIEW =====
+    function buildReview() {
+        const addr = `${document.getElementById('shippingAddress').value}, ${document.getElementById('city').value}, ${document.getElementById('country').value}`;
+        const contact = `${document.getElementById('email').value} | ${document.getElementById('phone').value}`;
+        const cardNum = document.getElementById('cardNumber').value;
+        const last4 = cardNum ? ' •••• ' + cardNum.replace(/\s/g,'').slice(-4) : '';
+
+        document.getElementById('review-address').textContent = addr;
+        document.getElementById('review-contact').textContent = contact;
+        document.getElementById('review-payment').textContent = checkoutState.selectedMethodName + last4;
+    }
+
+    // ===== FORMAT HELPERS =====
+    function formatCardNumber(el) {
+        let v = el.value.replace(/\D/g, '').substring(0, 16);
+        el.value = v.replace(/(.{4})/g, '$1 ').trim();
+    }
+
+    function formatExpiry(el) {
+        let v = el.value.replace(/\D/g, '');
+        if (v.length >= 2) v = v.substring(0, 2) + ' / ' + v.substring(2, 4);
+        el.value = v;
+    }
+
+    function getInvoiceData(data) {
+        return data?.data ?? data ?? {};
+    }
+
+    function getPaymentData(invoiceData) {
+        return invoiceData?.paymentData ?? invoiceData?.payment_data ?? {};
+    }
+
+    function pickValue(obj, keys) {
+        if (!obj) return '';
+        for (const key of keys) {
+            const value = obj[key];
+            if (value !== null && value !== undefined && String(value).trim() !== '') {
+                return String(value);
+            }
+        }
+        return '';
+    }
+
+    function buildInvoiceUrl(orderId, data, invoiceNumber) {
+        const invoiceData = getInvoiceData(data);
+        const paymentData = getPaymentData(invoiceData);
+        const params = new URLSearchParams({
+            orderId: orderId ?? '',
+            paymentMethodName: checkoutState.selectedMethodName || 'Payment',
+            invoiceId: pickValue(invoiceData, ['invoiceId', 'invoice_id', 'InvoiceId']),
+            invoiceKey: pickValue(invoiceData, ['invoiceKey', 'invoice_key', 'InvoiceKey']),
+            invoiceNumber: invoiceNumber ?? '',
+            fawryCode: pickValue(paymentData, ['fawryCode', 'fawry_code', 'FawryCode', 'code', 'paymentCode']),
+            expireDate: pickValue(paymentData, ['expireDate', 'expire_date', 'expiryDate', 'ExpireDate']),
+            meezaReference: pickValue(paymentData, ['meezaReference', 'meeza_reference', 'MeezaReference', 'reference']),
+            meezaQrCode: pickValue(paymentData, ['meezaQrCode', 'meeza_qr_code', 'MeezaQrCode', 'qrCode', 'qr_code']),
+            redirectUrl: pickValue(paymentData, ['redirectUrl', 'redirectTo', 'redirect_to', 'RedirectUrl'])
+        });
+
+        return '/Payment/Invoice?' + params.toString();
+    }
+
+    function parseExpireDate(value) {
+        if (!value) return null;
+        const parsed = new Date(value);
+        return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+    }
+
+    function buildPendingOrderBody(invoiceNumber, data) {
+        const invoiceData = getInvoiceData(data);
+        const paymentData = getPaymentData(invoiceData);
+
+        return {
+            UserId: checkoutState.userId,
+            ShippingAddress: `${document.getElementById('shippingAddress').value}, ${document.getElementById('city').value}, ${document.getElementById('country').value}`,
+            Status: 'Pending',
+            PaymentMethodName: checkoutState.selectedMethodName,
+            PaymentInvoiceNumber: invoiceNumber,
+            PaymentInvoiceId: pickValue(invoiceData, ['invoiceId', 'invoice_id', 'InvoiceId']),
+            PaymentInvoiceKey: pickValue(invoiceData, ['invoiceKey', 'invoice_key', 'InvoiceKey']),
+            PaymentReferenceCode: pickValue(paymentData, ['fawryCode', 'fawry_code', 'FawryCode', 'meezaReference', 'meeza_reference', 'MeezaReference', 'reference']),
+            PaymentReferenceQrCode: pickValue(paymentData, ['meezaQrCode', 'meeza_qr_code', 'MeezaQrCode', 'qrCode', 'qr_code']),
+            PaymentReferenceExpiresAt: parseExpireDate(pickValue(paymentData, ['expireDate', 'expire_date', 'expiryDate', 'ExpireDate'])),
+            Items: @Html.Raw(ViewBag.OrderItemsJson)
+        };
+    }
+
+    // ===== PLACE ORDER =====
+    async function placeOrder() {
+        const btn = document.getElementById('place-order-btn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
+
+        try {
+            const invoiceNumber = 'INV-' + Date.now();
+            const payBody = {
+                payment_method_id: parseInt(checkoutState.selectedMethodId),
+                invoice_number: invoiceNumber,
+                currency: 'EGP',
+                cartTotal: '@(cartTotal.ToString("F2"))',
+                customer: {
+                    first_name: document.getElementById('firstName').value,
+                    last_name:  document.getElementById('lastName').value,
+                    email:      document.getElementById('email').value,
+                    phone:      document.getElementById('phone').value,
+                    address:    document.getElementById('shippingAddress').value
+                },
+                redirectionUrls: {
+                    successUrl: window.location.origin + '/Payment/Success',
+                    failUrl:    window.location.origin + '/Payment/Fail',
+                    pendingUrl: window.location.origin + '/Payment/Pending'
+                },
+                cartItems: @Html.Raw(ViewBag.CartItemsJson)
+            };
+
+            const payRes  = await fetch('/Payment/Pay', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payBody)
+            });
+            const payData = await payRes.json();
+
+            if (!payData.isSuccess) {
+                alert(payData.message || 'Payment failed');
+                return;
+            }
+
+            const d = payData.data;
+            const invoiceData = getInvoiceData(d);
+            const paymentData = getPaymentData(invoiceData);
+            const selectedMethodId = parseInt(checkoutState.selectedMethodId);
+            const selectedMethodName = (checkoutState.selectedMethodName || '').toLowerCase();
+            const isPendingReferencePayment =
+                selectedMethodId === 3 ||
+                selectedMethodId === 4 ||
+                selectedMethodName.includes('fawry') ||
+                selectedMethodName.includes('wallet');
+
+            const redirectUrl = pickValue(paymentData, ['redirectUrl', 'redirectTo', 'redirect_to', 'RedirectUrl']);
+            if (redirectUrl) {
+                window.location.href = redirectUrl;
+                return;
+            }
+
+            if (isPendingReferencePayment) {
+                const orderRes = await fetch('/Checkout/ProcessCheckout', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(buildPendingOrderBody(invoiceNumber, d))
+                });
+                const orderData = await orderRes.json();
+                if (orderData.isSuccess) {
+                    window.location.href = buildInvoiceUrl(orderData.orderId, d, invoiceNumber);
+                    return;
+                }
+                alert(orderData.message || 'Order failed');
+                return;
+            }
+
+            const orderBody = {
+                UserId: checkoutState.userId,
+                ShippingAddress: `${document.getElementById('shippingAddress').value}, ${document.getElementById('city').value}, ${document.getElementById('country').value}`,
+                Items: @Html.Raw(ViewBag.OrderItemsJson)
+            };
+
+            const orderRes = await fetch('/Checkout/ProcessCheckout', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(orderBody)
+            });
+
+            if (orderRes.redirected) {
+                window.location.href = orderRes.url;
+                return;
+            }
+
+            const orderData = await orderRes.json();
+            if (orderData.isSuccess) {
+                window.location.href = '/Checkout/OrderConfirmation?orderId=' + encodeURIComponent(orderData.orderId);
+            } else {
+                alert(orderData.message || 'Order failed');
+            }
+
+        } catch (err) {
+            console.error(err);
+            alert('Something went wrong. Please try again.');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-lock me-1"></i> Place Order';
+        }
+    }
+</script>
+}

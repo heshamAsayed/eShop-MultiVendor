@@ -1,0 +1,88 @@
+@model eShop.Application.DTOs.Payment.Response.PaymentInvoiceViewDto
+@{
+    ViewData["Title"] = "Payment Invoice - eShop";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-4">
+                    <h2 class="mb-1">Payment Invoice</h2>
+                    <p class="text-muted mb-0">Complete your payment using the details below.</p>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-4">
+                            <div class="text-muted small">Method</div>
+                            <div class="fw-bold">@Model.PaymentMethodName</div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-muted small">Invoice ID</div>
+                            <div class="fw-bold">@(Model.InvoiceId ?? "-")</div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-muted small">Invoice Number</div>
+                            <div class="fw-bold">@(Model.InvoiceNumber ?? "-")</div>
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.FawryCode))
+                    {
+                        <div class="alert alert-warning text-center mb-4">
+                            <div class="small text-muted mb-2">Fawry Code</div>
+                            <div class="display-6 fw-bold">@Model.FawryCode</div>
+                            <div class="mt-2">Expires: @(Model.ExpireDate ?? "-")</div>
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(Model.MeezaReference) || !string.IsNullOrWhiteSpace(Model.MeezaQrCode))
+                    {
+                        <div class="card bg-light border-0 mb-4">
+                            <div class="card-body text-center">
+                                <h5 class="mb-3">Mobile Wallet Payment</h5>
+                                @if (!string.IsNullOrWhiteSpace(Model.MeezaQrCode))
+                                {
+                                    <img src="data:image/png;base64,@Model.MeezaQrCode" alt="Meeza QR Code" style="max-width: 220px;" class="img-fluid mb-3" />
+                                }
+                                <div class="text-muted small">Reference</div>
+                                <div class="fw-bold">@(!string.IsNullOrWhiteSpace(Model.MeezaReference) ? Model.MeezaReference : "-")</div>
+                            </div>
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(Model.FawryCode) || !string.IsNullOrWhiteSpace(Model.MeezaReference))
+                    {
+                        <div class="alert alert-secondary">
+                            <div class="fw-semibold mb-2">Payment Status</div>
+                            <div>Your order is currently waiting for payment confirmation from the provider.</div>
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(Model.RedirectUrl))
+                    {
+                        <div class="alert alert-info">
+                            <div class="fw-semibold mb-2">Online Payment Link</div>
+                            <a href="@Model.RedirectUrl" class="btn btn-primary" target="_blank" rel="noopener noreferrer">Continue Payment</a>
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(Model.InvoiceKey))
+                    {
+                        <div class="mt-3">
+                            <div class="text-muted small">Invoice Key</div>
+                            <div class="fw-bold text-break">@Model.InvoiceKey</div>
+                        </div>
+                    }
+                </div>
+                <div class="card-footer bg-white d-flex justify-content-between">
+                    <a asp-controller="Checkout" asp-action="Index" class="btn btn-outline-secondary">Back to Checkout</a>
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-dark">Back to Home</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    console.log("Invoice Data:", @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(Model)));
+</script>
